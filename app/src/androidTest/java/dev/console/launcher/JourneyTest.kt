@@ -251,6 +251,10 @@ class JourneyTest {
         assertTrue("prayer place untouched", prayerBefore.autoLocate == prayerAfter.autoLocate && prayerBefore.lat == prayerAfter.lat && prayerBefore.lng == prayerAfter.lng)
         robot.ui { vm.setWeatherAuto(true) }
         assertTrue("weather follows again", vm.weatherPlace.value.auto)
+        // Back on AUTO it checks the location ("CHECKING LOCATION…" on the command line); the
+        // emulator has no fix, so every provider times out (~40 s) before the prompt returns.
+        rule.waitUntil(70_000) { robot.exists("Query apps…") }
+        robot.shot("after-location-check")
         home()
         // The full view opens only with a reading; the emulator's network can be slow.
         val reading = runCatching { rule.waitUntil(45_000) { vm.weather.value.data != null } }.isSuccess
