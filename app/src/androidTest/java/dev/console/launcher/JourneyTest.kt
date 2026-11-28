@@ -232,7 +232,12 @@ class JourneyTest {
         home()
         val prayerBefore = vm.prayer.value
         robot.ui { vm.openSettings() }
-        robot.tap("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET")
+        robot.waitFor("SYS / CONFIG")
+        // Settings remembers which groups are open: close PRAYER & ATHAN (it has its own
+        // [KEEP THIS PLACE]) and make sure HOME, with the WEATHER section, is open.
+        if (robot.exists("THE ATHAN FOLLOW YOU", substring = true)) robot.tap("TIMES · LOCATION · ALERTS · RECORDINGS")
+        if (!robot.exists("SENDS ONLY THE WEATHER LOCATION", substring = true)) robot.tap("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET")
+        robot.waitFor("SENDS ONLY THE WEATHER LOCATION", substring = true)
         if (robot.exists("[KEEP THIS PLACE]")) {
             robot.node("[KEEP THIS PLACE]").let { runCatching { it.performScrollTo() } }
             robot.shot("settings-weather-location")
