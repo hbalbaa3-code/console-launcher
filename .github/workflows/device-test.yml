@@ -1,0 +1,124 @@
+name: Device test
+
+# The CI robot: builds Console, boots an Android 15 emulator and runs ci/device-test.sh
+# (scripted journeys with screenshots, logcat scan; with monkey events also cold starts,
+# kill/restart and monkey stress on the release build). The report zip goes to the
+# "device-report" pre-release (replaced every run).
+#
+# Run on demand only (it costs ~12 Actions minutes a run): when a feature lands, it is started
+# for that feature's journeys ("journeys": j09b_weather_place). Blank journeys = the full walk.
+
+on:
+  workflow_dispatch:
+    inputs:
+      journeys:
+        description: Journeys to run, comma-separated (blank = all)
+        default: ''
+      events:
+        description: Monkey events on the release build (0 = skip the release build and monkey)
+        default: '0'
+      seed:
+        description: Monkey seed (blank = random)
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-test
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch fonts
+        continue-on-error: true
+        run: bash ci/fetch-fonts.sh
+
+      - name: Signing keys
+        env:
+          NEED: console
+          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
+          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
+          CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
+          CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
+        run: bash ci/signing.sh
+
+      - name: Build app and journeys
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          # The release build is only needed for the monkey.
+          REL=""; [ "${{ github.event.inputs.events || '0' }}" != "0" ] && REL=assemblePersonalRelease
+          ./gradlew --no-daemon assemblePersonalDebug assemblePersonalDebugAndroidTest $REL \
+            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          { grep -E '^e: |error:|What went wrong|Could not|FAILED' build.log | head -60; echo "---- tail ----"; tail -20 build.log; } > errors.txt
+          python3 - <<'PY'
+          text = open("errors.txt").read()[:60000]
+          print("::error title=Device test build errors::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
+
+      # The runner has ~6.5 GB free after the build; the emulator wants more. Drop big
+      # preinstalled toolchains this job never uses.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the robot
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MONKEY_EVENTS: ${{ github.event.inputs.events || '0' }}
+          JOURNEYS: ${{ github.event.inputs.journeys }}
+          MONKEY_SEED: ${{ github.event.inputs.seed }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 4096M
+          ram-size: 3072M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          script: bash ci/device-test.sh
+
+      - name: Publish report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f out/device-report.zip ] || { echo "::warning title=Device test::no report produced"; exit 0; }
+          gh release view device-report >/dev/null 2>&1 || gh release create device-report \
+            --prerelease --title "Device test report" \
+            --notes "Latest CI robot report (journeys, screenshots, monkey, logcat). Replaced on every run."
+          gh release upload device-report out/device-report.zip out/report.md --clobber
+          echo "::notice title=Device report::https://github.com/${{ github.repository }}/releases/tag/device-report"
+
+      - name: Verdict
+        if: always()
+        run: |
+          [ -f out/fails ] || exit 1
+          test "$(cat out/fails)" = "0"

@@ -1,0 +1,65 @@
+package dev.console.launcher
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+
+/**
+ * Small helpers for the CI journeys: find-by-text taps that wait for the screen, and real
+ * screenshots (the whole display, popups included) saved under the app's files/shots, which
+ * ci/device-test.sh pulls into the report.
+ */
+class Robot(private val rule: AndroidComposeTestRule<*, *>) {
+    private val target = InstrumentationRegistry.getInstrumentation().targetContext
+    val dir: File = File(target.filesDir, "shots").apply { mkdirs() }
+    private val log = File(dir, "journey.txt")
+
+    fun note(line: String) {
+        log.appendText(line + "\n")
+        android.util.Log.i("ConsoleRobot", line)
+    }
+
+    fun exists(text: String, substring: Boolean = false): Boolean =
+        rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+
+    fun waitFor(text: String, substring: Boolean = false, ms: Long = 8_000) {
+        rule.waitUntil(ms) { exists(text, substring) }
+    }
+
+    fun node(text: String, substring: Boolean = false): SemanticsNodeInteraction {
+        waitFor(text, substring)
+        return rule.onAllNodesWithText(text, substring = substring).onFirst()
+    }
+
+    /** Scrolls the node into view when it sits in a scrolling column, then taps it. */
+    fun tap(text: String, substring: Boolean = false) {
+        val nd = node(text, substring)
+        runCatching { nd.performScrollTo() }
+        nd.performClick()
+        rule.waitForIdle()
+        note("  tap $text")
+    }
+
+    /** Runs [block] on the main thread (view-model calls change Compose state). */
+    fun ui(block: () -> Unit) {
+        rule.runOnUiThread(block)
+        rule.waitForIdle()
+    }
+
+    fun shot(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(350) // let animations settle so the picture is what a person would see
+        val bmp: Bitmap? = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val no = (dir.list()?.count { it.endsWith(".png") } ?: 0) + 1
+        val file = File(dir, "%03d-%s.png".format(no, name))
+        if (bmp == null) { note("  shot $name: FAILED"); return }
+        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        note("  shot ${file.name}")
+    }
+}

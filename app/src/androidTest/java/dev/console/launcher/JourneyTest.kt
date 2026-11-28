@@ -1,0 +1,271 @@
+package dev.console.launcher
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import dev.console.launcher.data.Command
+import dev.console.launcher.data.Commands
+import dev.console.launcher.i18n.I18n
+import dev.console.launcher.i18n.Script
+import dev.console.launcher.ui.LauncherViewModel
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+
+/**
+ * The CI robot's scripted walk through Console on an emulator: the things a person does in
+ * the first ten minutes, with a screenshot at every stop. Runs in order (j01 first: setup).
+ * Every failure also leaves a FAIL-<test>.png of the screen at that moment.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class JourneyTest {
+    private val rule = createAndroidComposeRule<MainActivity>()
+    private val instr = InstrumentationRegistry.getInstrumentation()
+    private val ctx = instr.targetContext
+
+    private val watcher = object : TestWatcher() {
+        override fun starting(d: Description) = robotNote("== ${d.methodName}")
+        override fun succeeded(d: Description) = robotNote("   PASS ${d.methodName}")
+        override fun failed(e: Throwable, d: Description) {
+            robotNote("   FAIL ${d.methodName}: ${e.toString().take(300)}")
+            runCatching {
+                val dir = File(ctx.filesDir, "shots").apply { mkdirs() }
+                instr.uiAutomation.takeScreenshot()?.let { b ->
+                    File(dir, "FAIL-${d.methodName}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+        }
+    }
+
+    // The watcher sits inside the compose rule so a failure's screenshot shows the live screen.
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(rule).around(watcher)
+
+    private val robot by lazy { Robot(rule) }
+    private val vm: LauncherViewModel get() = ViewModelProvider(rule.activity)[LauncherViewModel::class.java]
+    private val device: UiDevice get() = UiDevice.getInstance(instr)
+
+    private fun robotNote(s: String) {
+        runCatching { File(File(ctx.filesDir, "shots").apply { mkdirs() }, "journey.txt").appendText(s + "\n") }
+    }
+
+    /** Back to a plain home screen (setup finished, boot readout gone, nothing open). */
+    private fun home() {
+        rule.waitUntil(10_000) { !vm.bootPending }
+        if (vm.onboarding) robot.ui { vm.finishOnboarding() } // j01 failed: don't cascade
+        robot.ui { vm.onBack(); vm.onBack(); vm.onBack(); vm.onBack() }
+        robot.waitFor("Query apps…")
+    }
+
+    @Test fun j01_setup() {
+        if (!vm.onboarding) { robot.note("  setup already done"); return }
+        assertFalse("boot readout must not cover setup", vm.bootPending)
+        robot.waitFor("BEGIN")
+        robot.shot("setup-welcome")
+        var guard = 0
+        while (!robot.exists("START") && guard++ < 8) {
+            robot.tap(if (robot.exists("BEGIN")) "BEGIN" else "NEXT")
+            robot.shot("setup-step")
+        }
+        robot.tap("START")
+        robot.waitFor("Query apps…")
+        assertFalse("setup finished", vm.onboarding)
+        robot.shot("home-first")
+    }
+
+    @Test fun j02_home() {
+        home()
+        assertTrue(robot.exists("[SYS]"))
+        robot.shot("home")
+    }
+
+    @Test fun j03_search() {
+        home()
+        robot.tap("Query apps…")
+        rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        val field = rule.onNode(hasSetTextAction())
+        robot.shot("search-open")
+        fun type(q: String) {
+            field.performTextClearance()
+            if (q.isNotEmpty()) field.performTextInput(q)
+            rule.waitForIdle()
+        }
+        // Maths: what the screen shows must match the calculator's own answer.
+        for (q in listOf(
+            "5x5", "2500 + 14%", "(3+4)/2", "257k * 2",
+            // One conversion per kind, as typed on a phone.
+            "257k mi to km", "1 sq m to sq ft", "1 gal to l", "5kg to lb", "37 c to f", "1 bar to psi",
+            "100 km/h to mph", "60 m3/h to l/min", "90 min to h", "1 kWh to MJ", "100 kW to hp",
+            "1 kN to lbf", "400 Nm to lb ft", "180 deg to rad", "1500 MB to GB", "5000 م إلى كم",
+        )) {
+            type(q)
+            val value = ((Commands.parse(q) ?: Commands.implicit(q)) as? Command.Calc)?.value
+            if (value != null) robot.waitFor("= $value")
+            robot.note("  $q -> $value")
+            assertTrue("no answer for $q", value != null)
+            if (q in setOf("5x5", "257k mi to km", "400 Nm to lb ft", "5000 م إلى كم")) robot.shot("search-calc")
+        }
+        type("zzqxv qqq")
+        robot.shot("search-nothing")
+        type("0100 123 4567")
+        robot.shot("search-number")
+        type("set")
+        robot.shot("search-set")
+        type("")
+        robot.shot("search-all-apps")
+        home()
+    }
+
+    @Test fun j04_settings() {
+        home()
+        robot.tap("[SYS]")
+        robot.waitFor("SYS / CONFIG")
+        robot.shot("settings")
+        for (summary in listOf(
+            "DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET",
+            "LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION",
+            "TIMES · LOCATION · ALERTS · RECORDINGS",
+            "LAYOUT FILE · BACKUPS · ICONS · CONTROLS · DIAGNOSTICS",
+        )) {
+            robot.tap(summary)
+            robot.shot("settings-group")
+            robot.tap(summary) // close again so the next one is near the top
+        }
+        // The report a person would send, built on a real device.
+        var report = ""
+        robot.ui { report = vm.bugReport() }
+        File(robot.dir, "bug-report.txt").writeText(report)
+        assertTrue(report.startsWith("CONSOLE REPORT"))
+        assertFalse("report failed: " + report.take(200), report.startsWith("Report failed"))
+        home()
+    }
+
+    @Test fun j05_looks() {
+        home()
+        for (look in listOf("paper", "night", "ink", "telemetry")) {
+            robot.ui { vm.setLook(look) }
+            robot.shot("look-$look")
+            robot.ui { vm.openSettings() }
+            robot.shot("look-$look-settings")
+            home()
+        }
+    }
+
+    @Test fun j06_arabic() {
+        home()
+        try {
+            robot.ui { Script.set(ctx, Script.Item.PRAYER, "ar") }
+            robot.shot("prayer-widget-arabic")
+            robot.ui { I18n.set(ctx, "ar") }
+            robot.shot("arabic-home")
+            robot.ui { vm.openSettings() }
+            robot.shot("arabic-settings")
+            robot.ui { vm.onBack(); vm.openDrawer() }
+            robot.shot("arabic-search")
+        } finally {
+            robot.ui { I18n.set(ctx, "en"); Script.set(ctx, Script.Item.PRAYER, "auto") }
+            home()
+        }
+    }
+
+    @Test fun j07_text_size() {
+        home()
+        try {
+            for (s in listOf(1.3f, 0.85f)) {
+                robot.ui { vm.setTextScale(s) }
+                robot.shot("text-$s")
+            }
+        } finally {
+            robot.ui { vm.setTextScale(1f) }
+        }
+    }
+
+    @Test fun j08_dock_rows() {
+        home()
+        val tab = vm.layout.value.tabs.first { it.id == vm.layout.value.activeId }
+        try {
+            for (extra in 1..3) {
+                robot.ui { vm.setRows(vm.layout.value.tabs.first { it.id == tab.id }, tab.rows + extra) }
+                robot.note("  rows ${tab.rows + extra}")
+                robot.shot("rows-${tab.rows + extra}")
+            }
+        } finally {
+            robot.ui { vm.setRows(vm.layout.value.tabs.first { it.id == tab.id }, tab.rows) }
+        }
+        robot.shot("rows-restored")
+    }
+
+    @Test fun j09_panels() {
+        home()
+        robot.ui { vm.expand("weather") }
+        robot.shot("atmos-sheet")
+        // Tap readings for what they mean (only when the emulator got a reading).
+        for (g in listOf("HUMIDITY", "WIND", "UV")) {
+            if (!robot.exists(g)) break
+            robot.tap(g)
+            robot.waitFor("WHAT IT IS")
+            robot.shot("explain-" + g.lowercase())
+        }
+        home()
+        robot.ui { vm.expand("scratch") }
+        robot.shot("scratchpad")
+        home()
+    }
+
+    /** The weather keeps its own place: fixing it never moves prayer times, and back again. */
+    @Test fun j09b_weather_place() {
+        home()
+        val prayerBefore = vm.prayer.value
+        robot.ui { vm.openSettings() }
+        robot.tap("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET")
+        if (robot.exists("[KEEP THIS PLACE]")) {
+            robot.node("[KEEP THIS PLACE]").let { runCatching { it.performScrollTo() } }
+            robot.shot("settings-weather-location")
+            robot.tap("[KEEP THIS PLACE]")
+            assertFalse("weather fixed", vm.weatherPlace.value.auto)
+            robot.shot("weather-kept")
+        } else {
+            robot.ui { vm.setWeatherAuto(false) }
+        }
+        val prayerAfter = vm.prayer.value
+        assertTrue("prayer place untouched", prayerBefore.autoLocate == prayerAfter.autoLocate && prayerBefore.lat == prayerAfter.lat && prayerBefore.lng == prayerAfter.lng)
+        robot.ui { vm.setWeatherAuto(true) }
+        assertTrue("weather follows again", vm.weatherPlace.value.auto)
+        home()
+        robot.ui { vm.expand("weather") }
+        robot.waitFor("FOLLOWS YOU", substring = true)
+        robot.shot("atmos-place-status")
+        home()
+    }
+
+    /** Quick open/close churn: the kind of thing that finds state left half-set. */
+    @Test fun j10_churn() {
+        home()
+        repeat(15) {
+            robot.ui { vm.openDrawer() }
+            robot.ui { vm.closeDrawer() }
+            robot.ui { vm.openSettings() }
+            robot.ui { vm.closeSettings() }
+            robot.ui { vm.expand("weather") }
+            robot.ui { vm.expand(null) }
+        }
+        device.pressHome()
+        robot.waitFor("Query apps…")
+        robot.shot("after-churn")
+    }
+}

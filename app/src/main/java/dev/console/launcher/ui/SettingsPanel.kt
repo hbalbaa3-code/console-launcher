@@ -1,0 +1,762 @@
+package dev.console.launcher.ui
+
+import androidx.core.net.toUri
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.selection.selectable
+import dev.console.launcher.athan.Athan
+import dev.console.launcher.data.ALERT_MODES
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import dev.console.launcher.data.HighLatRule
+import dev.console.launcher.data.Hijri
+import dev.console.launcher.data.Prayer
+import dev.console.launcher.data.PrayerMethod
+import dev.console.launcher.ui.theme.Accent
+import dev.console.launcher.ui.theme.Look
+import dev.console.launcher.ui.theme.Shapes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.console.launcher.data.AppIndex
+import dev.console.launcher.data.BackupFile
+import dev.console.launcher.ui.theme.LocalType
+import dev.console.launcher.ui.theme.Palette
+import java.time.LocalDate
+import java.util.Locale
+import dev.console.launcher.i18n.Script
+import dev.console.launcher.i18n.tr
+import dev.console.launcher.data.Weather
+
+@Composable
+fun SettingsPanel(vm: LauncherViewModel, index: AppIndex) {
+    AnimatedVisibility(
+        visible = vm.settingsOpen,
+        enter = fadeIn(MotionSpec.fast()) + slideInVertically(MotionSpec.enter()) { it / 14 },
+        exit = fadeOut(MotionSpec.exit()),
+    ) {
+        BackHandler { vm.closeSettings() }
+        SettingsContent(vm, index)
+    }
+}
+
+@Composable
+private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
+    val type = LocalType.current
+    val ctx = LocalContext.current
+    val actions = LocalActions.current
+    val slot = rememberWidgetSlot()
+    val widget by slot.state.collectAsStateWithLifecycle()
+    val layout by vm.layout.collectAsStateWithLifecycle()
+    val prayer by vm.prayer.collectAsStateWithLifecycle()
+    val weatherPlace by vm.weatherPlace.collectAsStateWithLifecycle()
+    // Which place asked for location access: prayer times' or the weather's.
+    var askingFor by remember { mutableStateOf("prayer") }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Both ways in ([ALLOW], [AUTO]) mean "follow the phone".
+        val forWeather = askingFor == "weather"
+        when {
+            granted && forWeather -> vm.setWeatherAuto(true)
+            granted -> vm.setAutoLocate(true)
+            else -> vm.showFlash(tr("LOCATION DENIED — USING {0}", if (forWeather) weatherPlace.placeLabel else prayer.placeLabel), alert = true)
+        }
+    }
+
+    var isHome by remember { mutableStateOf(vm.isDefaultHome()) }
+    var backups by remember { mutableStateOf<List<BackupFile>>(emptyList()) }
+    var cacheBytes by remember { mutableLongStateOf(0L) }
+    var refresh by remember { mutableStateOf(0) }
+
+    val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val athanPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importAthan(uri, fajr = false)
+    }
+    val fajrPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importAthan(uri, fajr = true)
+    }
+    var exact by remember { mutableStateOf(Athan.canExact(ctx)) }
+    var canNotify by remember { mutableStateOf(Athan.canNotify(ctx)) }
+    var batteryRestricted by remember { mutableStateOf(dev.console.launcher.athan.AthanLog.batteryRestricted(ctx)) }
+    var athanLog by remember { mutableStateOf(dev.console.launcher.athan.AthanLog.read(ctx)) }
+    val playing by Athan.playing.collectAsStateWithLifecycle()
+    val previewTag by Athan.previewTag.collectAsStateWithLifecycle()
+    val armed by Athan.armed.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        exact = Athan.canExact(ctx)
+        canNotify = Athan.canNotify(ctx)
+        batteryRestricted = dev.console.launcher.athan.AthanLog.batteryRestricted(ctx)
+        Athan.schedule(ctx, prayer)
+        athanLog = dev.console.launcher.athan.AthanLog.read(ctx)
+        isHome = vm.isDefaultHome()
+        onPauseOrDispose { }
+    }
+    // Re-read after any action; the status flash marks when async work has finished.
+    LaunchedEffect(refresh, vm.flash?.id) {
+        backups = vm.backups()
+        cacheBytes = vm.iconCacheBytes()
+    }
+
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportTo(uri)
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            vm.importFrom(uri)
+            refresh++
+        }
+    }
+
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
+    }
+    // Four groups; HOME starts open (and PRAYER while it has no location). Several can be open.
+    // Remembered for the session: [SYS] opens as you left it.
+    var openGroups by remember { mutableStateOf(vm.sysGroups ?: if (prayer.located) setOf("home") else setOf("home", "prayer")) }
+    LaunchedEffect(openGroups) { vm.sysGroups = openGroups }
+    val weather by vm.weather.collectAsStateWithLifecycle()
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Palette.Canvas)
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(tr("SYS / CONFIG"), style = type.header.copy(color = Palette.Amber))
+            Spacer(Modifier.weight(1f))
+            BracketButton(tr("CLOSE"), onClick = vm::closeSettings)
+        }
+        vm.flash?.let { f ->
+            BasicText("> " + f.text, style = type.mono.copy(color = if (f.alert) Palette.Alert else Palette.Phosphor))
+        }
+
+        Group(tr("HOME"), tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET"), open = "home" in openGroups, onToggle = { openGroups = openGroups.toggle("home") }) {
+            Section(tr("HOME")) {
+                Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
+                    BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
+                }
+                Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS WHEN ONLY ONE APP MATCHES BY NAME, WORD OR INITIALS (2+ LETTERS)") else tr("OFF · ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch) {
+                    BracketButton(if (layout.autoLaunch) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setAutoLaunch(!layout.autoLaunch) })
+                }
+                Line(
+                    tr("SCRATCHPAD MATHS"),
+                    if (layout.scratchMath) tr("ON · 245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع") else tr("OFF"),
+                    ok = layout.scratchMath, valueColorDim = !layout.scratchMath,
+                ) {
+                    BracketButton(if (layout.scratchMath) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setScratchMath(!layout.scratchMath) })
+                }
+                Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = !layout.frequentRow) {
+                    BracketButton(if (layout.frequentRow) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setFrequentRow(!layout.frequentRow) })
+                }
+            }
+
+            Section(tr("HOME LAYOUT")) {
+                val preset = dev.console.launcher.data.HomePreset.matching(layout)
+                Line(tr("PRESET"), preset?.let { tr(it.label) } ?: tr("CUSTOM"), ok = true, valueColorDim = true) {
+                    dev.console.launcher.data.HomePreset.entries.forEach { p ->
+                        BracketButton(tr(p.label), onClick = { vm.applyPreset(p) }, color = if (preset == p) Palette.Amber else Palette.Dim)
+                    }
+                }
+                BasicText(
+                    tr("MINIMAL: CLOCK, PRAYER, DOCK · CONSOLE: + TELEMETRY, WEATHER, SCRATCHPAD · POWER: + FREQUENT ROW. TABS, PINS AND NOTES ARE NEVER CHANGED."),
+                    style = type.readoutLabel,
+                    modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                )
+                dev.console.launcher.data.HomeSection.entries.forEach { sec ->
+                    val shown = sec.key !in layout.hidden
+                    Line(tr(sec.label), if (shown) tr("SHOWN") else tr("HIDDEN"), ok = shown, valueColorDim = !shown) {
+                        BracketButton(if (shown) tr("HIDE") else tr("SHOW"), onClick = { vm.setSectionHidden(sec, shown) })
+                    }
+                }
+            }
+
+            Section(tr("WEATHER")) {
+                val w = weather.data
+                val status = when {
+                    "weather" in layout.hidden -> tr("HIDDEN · NOTHING IS FETCHED")
+                    weather.loading -> tr("UPDATING…")
+                    w == null -> weather.error?.let { tr("NO READING · {0}", tr(it)) } ?: tr("NO READING YET")
+                    else -> Weather.ageLabel(Weather.ageMinutes(w, System.currentTimeMillis())).let { (k, a) -> tr("UPDATED {0}", tr(k, *a.toTypedArray())) } +
+                        (weather.error?.let { " · " + tr(it) } ?: "")
+                }
+                Line(tr("ATMOS"), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
+                    if ("weather" !in layout.hidden) BracketButton(tr("UPDATE"), onClick = vm::refreshWeather, color = Palette.Amber)
+                }
+                // The weather's own place: follows the phone, or stays where it's set. Prayer
+                // times keep theirs (PRAYER & ATHAN → LOCATION); neither moves the other.
+                val canLocate = vm.hasLocationPermission()
+                Line(
+                    tr("LOCATION"),
+                    when {
+                        weatherPlace.auto && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+                        weatherPlace.auto -> tr("AUTO · {0}", weatherPlace.placeLabel)
+                        else -> tr("FIXED · {0}", weatherPlace.placeLabel)
+                    },
+                    ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
+                ) {
+                    if (weatherPlace.auto && !canLocate) {
+                        BracketButton(tr("ALLOW"), onClick = { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
+                    } else if (weatherPlace.auto) {
+                        BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setWeatherAuto(false) })
+                    } else {
+                        BracketButton(tr("AUTO"), onClick = {
+                            if (canLocate) vm.setWeatherAuto(true) else { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+                        }, color = Palette.Amber)
+                    }
+                    BracketButton(tr("ENTER"), onClick = vm::openWeatherCoordPrompt)
+                }
+                BasicText(
+                    tr("EVERY 30 MIN WHILE HOME IS ON SCREEN, OR [UPDATE]. SENDS ONLY THE WEATHER LOCATION, ROUNDED TO ~1 KM, TO OPEN-METEO.COM. NO ACCOUNT, NO KEY. ITS LOCATION IS ITS OWN: PRAYER TIMES KEEP THEIRS."),
+                    style = type.readoutLabel,
+                    modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                )
+            }
+
+            Section(tr("WIDGET")) {
+                if (widget.id == null) {
+                    Line(tr("HOME WIDGET"), tr("NONE · E.G. PRAYER TIMES"), ok = true, valueColorDim = true) {
+                        BracketButton(tr("ADD"), onClick = vm::openWidgetPicker, color = Palette.Amber)
+                    }
+                } else {
+                    Line(tr("HOME WIDGET"), tr("{0}DP TALL", widget.heightDp), ok = true) {
+                        BracketButton("−", onClick = { slot.resize(-20) })
+                        BracketButton("+", onClick = { slot.resize(+20) })
+                    }
+                    Line("", "", ok = true) {
+                        BracketButton(tr("REPLACE"), onClick = vm::openWidgetPicker)
+                        BracketButton(tr("REMOVE"), onClick = slot::remove, color = Palette.Alert)
+                    }
+                }
+            }
+        }
+
+        val inkLook = Look.of(layout.look).ink
+        Group(tr("LOOK"), if (inkLook) tr("LANGUAGE · LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION"), open = "look" in openGroups, onToggle = { openGroups = openGroups.toggle("look") }) {
+            Section(tr("LOOK")) {
+                Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true) {
+                    listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع").forEach { (k, l) ->
+                        BracketButton(l, onClick = { dev.console.launcher.i18n.I18n.set(ctx, k) }, color = if (dev.console.launcher.i18n.I18n.setting == k) Palette.Amber else Palette.Dim)
+                    }
+                }
+                // The prayer widget can be Arabic in an English launcher (or the other way round).
+                val pv = Script.setting(Script.Item.PRAYER)
+                Line(
+                    tr("PRAYER WIDGET"),
+                    when (pv) {
+                        "ar" -> "العربية · الفجر ٠٤:٥٢"
+                        "en" -> "ENGLISH · FJR 04:52"
+                        else -> tr("AUTO · FOLLOWS LANGUAGE")
+                    },
+                    ok = true, valueColorDim = pv == "auto",
+                ) {
+                    listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع").forEach { (k, l) ->
+                        BracketButton(l, onClick = { Script.set(ctx, Script.Item.PRAYER, k) }, color = if (pv == k) Palette.Amber else Palette.Dim)
+                    }
+                }
+                Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true) {
+                    listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")).forEach { (k, l) ->
+                        BracketButton(l, onClick = { vm.setLook(k) }, color = if (layout.look == k) Palette.Amber else Palette.Dim)
+                    }
+                }
+                // The INK looks have no colour: no accent to pick, and their own icon choices.
+                if (!inkLook) {
+                    Line(tr("ACCENT"), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true) {
+                        Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Accent.entries.forEach { a ->
+                                val on = a.key == layout.accent
+                                Box(
+                                    Modifier
+                                        .size(if (on) 26.dp else 22.dp)
+                                        .background(a.color, Shapes.Tile)
+                                        .border(if (on) 2.dp else 0.dp, if (on) Palette.Text else Palette.Canvas, Shapes.Tile)
+                                        .selectable(
+                                            selected = on,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = androidx.compose.ui.semantics.Role.RadioButton,
+                                        ) { vm.setAccent(a.key) }
+                                        .semantics { contentDescription = tr("Accent {0}", tr(a.label)) },
+                                )
+                            }
+                        }
+                    }
+                    Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true) {
+                        listOf("mono" to tr("MONO"), "color" to tr("COLOR"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
+                            BracketButton(l, onClick = { vm.setIconMode(k) }, color = if (layout.iconMode == k) Palette.Amber else Palette.Dim)
+                        }
+                    }
+                } else {
+                    Line(tr("ICONS"), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true) {
+                        listOf("grey" to tr("GREY"), "mono" to tr("GLYPH"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
+                            BracketButton(l, onClick = { vm.setInkIconMode(k) }, color = if (layout.inkIconMode == k) Palette.Amber else Palette.Dim)
+                        }
+                    }
+                }
+                Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
+                    BracketButton("12H", onClick = { vm.setClock24h(false) }, color = if (!layout.clock24h) Palette.Amber else Palette.Dim)
+                    BracketButton("24H", onClick = { vm.setClock24h(true) }, color = if (layout.clock24h) Palette.Amber else Palette.Dim)
+                }
+                Line(tr("HAPTICS"), if (layout.haptics) tr("ON · TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics) {
+                    BracketButton(if (layout.haptics) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setHaptics(!layout.haptics) })
+                }
+                Line(tr("TEXT SIZE"), "×" + "%.2f".format(Locale.US, layout.textScale), ok = true) {
+                    BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
+                    BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
+                }
+                Line(tr("MOTION"), if (!layout.motion) tr("OFF") else if (inkLook) tr("BOOT · ENTRANCE") else tr("BOOT · ENTRANCE · SWEEP"), ok = layout.motion) {
+                    BracketButton(if (layout.motion) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setMotion(!layout.motion) })
+                }
+            }
+        }
+
+        Group(tr("PRAYER & ATHAN"), tr("TIMES · LOCATION · ALERTS · RECORDINGS"), open = "prayer" in openGroups, onToggle = { openGroups = openGroups.toggle("prayer") }) {
+            Section(tr("PRAYER")) {
+                Line(tr("SHOW IN HUD"), if (prayer.enabled) tr("ON") else tr("OFF"), ok = prayer.enabled) {
+                    BracketButton(if (prayer.enabled) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setPrayerEnabled(!prayer.enabled) })
+                }
+                // AUTO follows the phone (prayer times and weather); FIXED keeps one place.
+                val canLocate = vm.hasLocationPermission()
+                Line(
+                    tr("LOCATION"),
+                    when {
+                        prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+                        prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
+                        else -> tr("FIXED · {0}", prayer.placeLabel)
+                    },
+                    ok = prayer.located && (!prayer.autoLocate || canLocate),
+                ) {
+                    if (prayer.autoLocate && !canLocate) {
+                        BracketButton(tr("ALLOW"), onClick = { askingFor = "prayer"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
+                    } else if (prayer.autoLocate) {
+                        BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setAutoLocate(false) })
+                    } else {
+                        BracketButton(tr("AUTO"), onClick = {
+                            if (canLocate) vm.setAutoLocate(true) else { askingFor = "prayer"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+                        }, color = Palette.Amber)
+                    }
+                    BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
+                }
+                BasicText(
+                    tr("AUTO: CHECKED WHILE HOME IS ON SCREEN. PRAYER TIMES AND THE ATHAN FOLLOW YOU. THE WEATHER HAS ITS OWN LOCATION (HOME → WEATHER). TYPED COORDINATES SWITCH TO FIXED."),
+                    style = type.readoutLabel,
+                    modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                )
+                val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
+                Line(
+                    tr("METHOD"),
+                    (if (prayer.method == "auto") tr("AUTO · ") else "") + tr(prayer.resolvedMethod.label) +
+                        tr(" · FAJR {0}° · ISHA ", prayer.resolvedMethod.fajr) +
+                        (if (prayer.resolvedMethod.ishaMinutes > 0) "+${prayer.resolvedMethod.ishaMinutes}m" else "${prayer.resolvedMethod.isha}°"),
+                    ok = true, valueColorDim = true,
+                ) {
+                    BracketButton("‹", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, -1)) } })
+                    BracketButton("›", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, +1)) } })
+                }
+                Line(tr("ASR"), if (prayer.asrFactor == 2) tr("HANAFI · LATER") else tr("STANDARD · SHAFI'I, MALIKI, HANBALI"), ok = true, valueColorDim = true) {
+                    BracketButton(tr("STD"), onClick = { vm.updatePrayer { it.copy(asrFactor = 1) } }, color = if (prayer.asrFactor == 1) Palette.Amber else Palette.Dim)
+                    BracketButton(tr("HANAFI"), onClick = { vm.updatePrayer { it.copy(asrFactor = 2) } }, color = if (prayer.asrFactor == 2) Palette.Amber else Palette.Dim)
+                }
+                val rules = HighLatRule.entries.map { it.key }
+                Line(tr("HIGH LATITUDE"), tr(HighLatRule.of(prayer.highLat).label) + tr(" · ONLY MATTERS FAR NORTH/SOUTH"), ok = true, valueColorDim = true) {
+                    BracketButton("›", onClick = { vm.updatePrayer { it.copy(highLat = cycle(rules, it.highLat, +1)) } })
+                }
+                Line(tr("TIME FORMAT"), if (prayer.use24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
+                    BracketButton("12H", onClick = { vm.setPrayer24h(false) }, color = if (!prayer.use24h) Palette.Amber else Palette.Dim)
+                    BracketButton("24H", onClick = { vm.setPrayer24h(true) }, color = if (prayer.use24h) Palette.Amber else Palette.Dim)
+                }
+                var adjusting by remember { mutableStateOf(false) }
+                val adjusted = prayer.offsets.any { it != 0 }
+                Line(
+                    tr("MINUTE ADJUSTMENTS"),
+                    if (adjusted) Prayer.entries.zip(prayer.offsets).filter { it.second != 0 }
+                        .joinToString(" ") { Script.prayerShort(it.first) + (if (it.second > 0) "+" else "") + it.second }
+                    else tr("NONE · MATCH YOUR LOCAL MOSQUE"),
+                    ok = true, valueColorDim = !adjusted,
+                ) {
+                    BracketButton(if (adjusting) tr("DONE") else tr("EDIT"), onClick = { adjusting = !adjusting })
+                }
+                if (adjusting) {
+                    Prayer.entries.forEachIndexed { i, p ->
+                        val v = prayer.offsets[i]
+                        Line(Script.prayer(p), (if (v > 0) "+" else "") + tr("{0} MIN", v), ok = true, valueColorDim = v == 0) {
+                            BracketButton("−", onClick = { vm.updatePrayer { c -> c.copy(offsets = c.offsets.mapIndexed { j, x -> if (j == i) (x - 1).coerceAtLeast(-30) else x }) } })
+                            BracketButton("+", onClick = { vm.updatePrayer { c -> c.copy(offsets = c.offsets.mapIndexed { j, x -> if (j == i) (x + 1).coerceAtMost(30) else x }) } })
+                        }
+                    }
+                    Line("", "", ok = true) {
+                        BracketButton(tr("RESET ALL"), onClick = { vm.updatePrayer { it.copy(offsets = List(5) { 0 }) } }, color = Palette.Dim)
+                    }
+                }
+                Line(
+                    tr("HIJRI DATE"),
+                    if (!prayer.showHijri) tr("OFF") else Hijri.label(java.time.LocalDate.now(), prayer.hijriAdjust, Script.hijriArabic, Script.arabicDigits(Script.hijriArabic)) +
+                        if (prayer.hijriAdjust != 0) "  (${if (prayer.hijriAdjust > 0) "+" else ""}${prayer.hijriAdjust} D)" else "",
+                    ok = prayer.showHijri, valueColorDim = !prayer.showHijri,
+                ) {
+                    if (prayer.showHijri) {
+                        BracketButton("−", onClick = { vm.updatePrayer { it.copy(hijriAdjust = (it.hijriAdjust - 1).coerceAtLeast(-2)) } })
+                        BracketButton("+", onClick = { vm.updatePrayer { it.copy(hijriAdjust = (it.hijriAdjust + 1).coerceAtMost(2)) } })
+                    }
+                    BracketButton(if (prayer.showHijri) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.updatePrayer { it.copy(showHijri = !it.showHijri) } })
+                }
+            }
+
+            Section(tr("ATHAN")) {
+                val anySound = prayer.alerts.any { it == "beep" || it == "athan" }
+                val anyAlert = prayer.alerts.any { it != "off" }
+                Prayer.entries.forEach { p ->
+                    val mode = prayer.alertFor(p)
+                    val detail = when (mode) {
+                        "notify" -> tr("NOTIFICATION · PHONE'S SOUND")
+                        "beep" -> tr("BEEP · PIP PIP PEEP")
+                        "athan" -> when {
+                            p == Prayer.FAJR && prayer.fajrName != null -> tr("FULL ATHAN · YOUR FAJR RECORDING")
+                            p == Prayer.FAJR -> tr("FULL ATHAN · BUILT-IN FAJR ATHAN")
+                            prayer.athanName != null -> tr("FULL ATHAN · YOUR RECORDING")
+                            else -> tr("FULL ATHAN · BUILT-IN ATHAN")
+                        }
+                        else -> tr("SILENT")
+                    }
+                    Line(Script.prayer(p), detail, ok = true, valueColorDim = mode == "off") {
+                        BracketButton(
+                            tr(mode.uppercase(Locale.US)),
+                            onClick = { vm.setAlert(p, cycle(ALERT_MODES, mode, +1)) },
+                            color = if (mode == "off") Palette.Dim else Palette.Amber,
+                            description = tr("{0} alert: {1}. Tap to change", Script.prayer(p), tr(mode.uppercase(Locale.US))),
+                        )
+                    }
+                }
+                Line(tr("ALL PRAYERS"), "", ok = true) {
+                    listOf("off", "notify", "beep", "athan").forEach { m ->
+                        BracketButton(tr(m.uppercase(Locale.US)), onClick = { vm.updatePrayer { it.copy(alerts = List(5) { m }) } }, color = Palette.Dim)
+                    }
+                }
+                Line(
+                    tr("ATHAN RECORDING"),
+                    prayer.athanName ?: tr("BUILT IN · DHUHR, ASR, MAGHRIB, ISHA"),
+                    ok = true, valueColorDim = prayer.athanName == null,
+                ) {
+                    BracketButton(if (previewTag == "regular") "■" else "▶", onClick = {
+                        if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.DHUHR, "athan", "regular")
+                    }, description = tr("Preview athan"))
+                    BracketButton(tr("OWN FILE"), onClick = { athanPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
+                    if (prayer.athanName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = false) }, color = Palette.Dim, description = tr("Back to the built-in athan"))
+                }
+                Line(
+                    tr("FAJR RECORDING"),
+                    prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «الصلاة خير من النوم»"),
+                    ok = true, valueColorDim = prayer.fajrName == null,
+                ) {
+                    BracketButton(if (previewTag == "fajr") "■" else "▶", onClick = {
+                        if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.FAJR, "athan", "fajr")
+                    }, description = tr("Preview Fajr athan"))
+                    BracketButton(tr("OWN FILE"), onClick = { fajrPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
+                    if (prayer.fajrName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = true) }, color = Palette.Dim, description = tr("Back to the built-in Fajr athan"))
+                }
+                Line(tr("BEEP"), tr("BUILT IN · TAP TO HEAR"), ok = true, valueColorDim = true) {
+                    BracketButton(if (previewTag == "beep") "■" else "▶", onClick = {
+                        if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.ASR, "beep", "beep")
+                    })
+                }
+                Line(
+                    tr("SILENT / VIBRATE MODE"),
+                    if (prayer.respectSilent) tr("RESPECTED · NOTIFICATION ONLY") else tr("IGNORED · PLAYS AT ALARM VOLUME"),
+                    ok = true, valueColorDim = true,
+                ) {
+                    BracketButton(if (prayer.respectSilent) tr("IGNORE") else tr("RESPECT"), onClick = { vm.updatePrayer { it.copy(respectSilent = !it.respectSilent) } })
+                }
+                if (anyAlert) {
+                    Line(
+                        tr("EXACT TIMING"),
+                        if (exact) tr("ON · ON THE MINUTE") else tr("NOT ALLOWED · MAY RUN SEVERAL MINUTES LATE"),
+                        ok = exact,
+                    ) {
+                        if (!exact && android.os.Build.VERSION.SDK_INT >= 31) {
+                            BracketButton(tr("ALLOW"), onClick = { openSetting(ctx, Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri = true) }, color = Palette.Amber)
+                        }
+                    }
+                    Line(
+                        tr("NOTIFICATIONS"),
+                        if (canNotify) tr("ALLOWED · STOP BUTTON SHOWS WHILE PLAYING") else tr("BLOCKED · NO STOP BUTTON, NO NOTICES"),
+                        ok = canNotify,
+                    ) {
+                        if (!canNotify && android.os.Build.VERSION.SDK_INT >= 33) {
+                            BracketButton(tr("ALLOW"), onClick = { notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }, color = Palette.Amber)
+                        }
+                    }
+                    // Samsung can hold back (or "put to sleep") apps that aren't Unrestricted;
+                    // that is the usual reason an athan comes late or not at all.
+                    Line(
+                        tr("BATTERY"),
+                        if (batteryRestricted) tr("OPTIMIZED · THE ATHAN MAY BE DELAYED. SET BATTERY TO UNRESTRICTED") else tr("UNRESTRICTED · NOTHING HOLDS THE ATHAN BACK"),
+                        ok = !batteryRestricted,
+                    ) {
+                        if (batteryRestricted) BracketButton(tr("FIX"), onClick = { openSetting(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri = true) }, color = Palette.Amber)
+                    }
+                    val a = armed
+                    Line(
+                        tr("NEXT ALERT"),
+                        if (a == null) tr("NONE") else tr("{0} · {1}", Script.prayer(a.first), a.second.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "EEE HH:mm" else "EEE h:mm a", Locale.US)).uppercase(Locale.US)),
+                        ok = a != null, valueColorDim = true,
+                    )
+                    if (anySound) {
+                        BasicText(tr("STOP: NOTIFICATION BUTTON, OR [STOP] ON THE HOME PRAYER BAR. VOLUME = ALARM VOLUME."), style = type.readoutLabel, modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                    }
+                    // What the athan actually did, newest first: armed / arrived / played / skipped.
+                    Line(tr("ATHAN LOG"), if (athanLog.isEmpty()) tr("EMPTY") else tr("LAST {0}", minOf(athanLog.size, 12)), ok = true, valueColorDim = true) {
+                        if (athanLog.isNotEmpty()) BracketButton(tr("CLEAR"), onClick = {
+                            dev.console.launcher.athan.AthanLog.clear(ctx)
+                            athanLog = emptyList()
+                        }, color = Palette.Dim)
+                    }
+                    athanLog.takeLast(12).asReversed().forEach { e ->
+                        val c = when (e.kind) {
+                            dev.console.launcher.athan.AthanLog.Kind.FAILED -> Palette.Alert
+                            dev.console.launcher.athan.AthanLog.Kind.SKIPPED -> Palette.Amber
+                            dev.console.launcher.athan.AthanLog.Kind.PLAYED -> Palette.Phosphor
+                            else -> Palette.Dim
+                        }
+                        BasicText(
+                            dev.console.launcher.athan.AthanLog.clock(e.at) + "  " + e.kind.name + "  " + (e.prayer?.let { Script.prayer(it) } ?: "") + "  " + e.detail,
+                            style = type.readoutLabel.copy(color = c),
+                            modifier = Modifier.padding(end = 10.dp, bottom = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Group(tr("SYSTEM"), tr("LAYOUT FILE · BACKUPS · ICONS · CONTROLS · DIAGNOSTICS"), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
+            Section(tr("LAYOUT")) {
+                Line(tr("EXPORT TO FILE"), tr("JSON"), ok = true) {
+                    BracketButton(tr("EXPORT"), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
+                }
+                Line(tr("IMPORT FROM FILE"), tr("REPLACES CURRENT"), ok = true) {
+                    BracketButton(tr("IMPORT"), onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+                }
+            }
+
+            Section(tr("BACKUPS · AUTO, LAST {0}", backups.size)) {
+                if (backups.isEmpty()) {
+                    BasicText(tr("NONE YET — CREATED ON EVERY LAYOUT CHANGE"), style = type.readoutLabel)
+                }
+                backups.forEach { b ->
+                    Line(b.label, "", ok = true) {
+                        BracketButton(tr("RESTORE"), onClick = {
+                            vm.restore(b)
+                            refresh++
+                        })
+                    }
+                }
+            }
+
+            Section(tr("ICON CACHE")) {
+                Line(
+                    tr("CACHE"),
+                    tr("{0} MB · {1} APPS", "%.1f".format(Locale.US, cacheBytes / 1_048_576f), index.apps.size),
+                    ok = true,
+                ) {
+                    BracketButton(tr("REBUILD"), onClick = {
+                        vm.rebuildIcons()
+                        refresh++
+                    })
+                }
+            }
+
+            Section(tr("CONTROLS")) {
+                listOf(
+                    tr("SWIPE UP") to tr("APP DRAWER"),
+                    tr("SWIPE DOWN") to tr("NOTIFICATIONS"),
+                    tr("SWIPE DOCK ← →") to tr("NEXT / PREVIOUS TAB"),
+                    tr("LONG-PRESS TAB") to tr("RENAME · ROWS · MOVE · DELETE"),
+                    tr("TAP [+] BY TABS") to tr("NEW TAB"),
+                    tr("TAP EMPTY SLOT") to tr("ASSIGN APP"),
+                    tr("LONG-PRESS APP") to tr("PIN · MOVE · INFO · UNINSTALL"),
+                    tr("ENTER IN SEARCH") to tr("RUNS THE ROW MARKED ↵"),
+                    tr("HOME BUTTON") to tr("RESET TO DOCK"),
+                ).forEach { (k, v) -> Line(k, v, ok = true, valueColorDim = true) }
+            }
+
+            var crash by remember { mutableStateOf(dev.console.launcher.CrashLog.read(ctx)) }
+            Section(tr("DIAGNOSTICS")) {
+                var statsRev by remember { mutableStateOf(0) }
+                val st = remember(statsRev, refresh) { dev.console.launcher.data.SearchStats }
+                Line(
+                    tr("SEARCH TIME"),
+                    if (st.count == 0) tr("NO SEARCHES YET")
+                    else tr("LAST {0} · AVG {1} · MAX {2} · {3} SEARCHES · {4} APPS",
+                        ms(st.lastMicros), ms(st.avgMicros), ms(st.maxMicros), st.count, st.appCount),
+                    ok = st.count == 0 || st.maxMicros < 16_000, valueColorDim = st.count == 0,
+                ) {
+                    BracketButton(tr("RESET"), onClick = { dev.console.launcher.data.SearchStats.reset(); statsRev++ })
+                }
+                Line(tr("BUG REPORT"), tr("DEVICE · SETTINGS · LAST ACTIONS · NO PERSONAL TEXT"), ok = true, valueColorDim = true) {
+                    BracketButton(tr("SEND REPORT"), onClick = {
+                        dev.console.launcher.Trail.log("send report")
+                        val text = vm.bugReport()
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, "Console report")
+                            .putExtra(Intent.EXTRA_TEXT, text)
+                        runCatching { ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }, color = Palette.Amber)
+                }
+                if (crash != null) {
+                    Line(tr("LAST CRASH"), crash!!.lineSequence().drop(1).firstOrNull().orEmpty(), ok = false) {
+                        BracketButton(tr("SHARE"), onClick = {
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, crash)
+                            runCatching { ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }, color = Palette.Amber)
+                        BracketButton(tr("CLEAR"), onClick = {
+                            dev.console.launcher.CrashLog.clear(ctx)
+                            crash = null
+                        })
+                    }
+                }
+            }
+        }
+
+        BasicText(tr("CONSOLE v{0}", version), style = type.readoutLabel, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Microseconds as "0.42 ms". */
+private fun ms(us: Long): String = "%.2f ms".format(Locale.US, us / 1000.0)
+
+private fun cycle(list: List<String>, current: String, step: Int): String {
+    val i = list.indexOf(current).coerceAtLeast(0)
+    return list[(i + step + list.size) % list.size]
+}
+
+private fun openSetting(ctx: Context, action: String, packageUri: Boolean = false) {
+    val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (packageUri) intent.data = ("package:" + ctx.packageName).toUri()
+    runCatching { ctx.startActivity(intent) }.onFailure {
+        runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + ctx.packageName).toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+}
+
+private fun Set<String>.toggle(k: String) = if (k in this) this - k else this + k
+
+/** A collapsible group of sections: ▸ TITLE / one-line summary of what's inside. */
+@Composable
+private fun Group(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val type = LocalType.current
+    val haptics = rememberHaptics()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .panel(border = if (open) Palette.Amber.copy(alpha = 0.45f) else Palette.Line)
+                .clickable(role = Role.Button, onClickLabel = if (open) tr("Collapse") else tr("Expand")) {
+                    haptics.tap()
+                    onToggle()
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(if (open) "▾" else "▸", style = type.mono.copy(color = Palette.Amber))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                BasicText(title, style = type.chip.copy(color = if (open) Palette.Amber else Palette.Text))
+                Spacer(Modifier.height(2.dp))
+                BasicText(summary, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically(MotionSpec.enter()) + fadeIn(MotionSpec.fast()),
+            exit = shrinkVertically(MotionSpec.exit()) + fadeOut(MotionSpec.exit()),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    val type = LocalType.current
+    Column(Modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)) {
+        BasicText(title, style = type.header)
+        Spacer(Modifier.height(6.dp))
+        content()
+    }
+}
+
+@Composable
+private fun Line(
+    label: String,
+    value: String,
+    ok: Boolean,
+    valueColorDim: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val type = LocalType.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            BasicText(label, style = type.mono.copy(fontSize = type.mono.fontSize))
+            if (value.isNotEmpty()) {
+                BasicText(
+                    value,
+                    style = type.readoutLabel.copy(
+                        color = when {
+                            valueColorDim -> Palette.Dim
+                            ok -> Palette.Phosphor
+                            else -> Palette.Alert
+                        }
+                    ),
+                )
+            }
+        }
+        action?.invoke()
+    }
+}

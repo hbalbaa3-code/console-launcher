@@ -1,0 +1,119 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  # Queue pushes instead of cancelling: a cancelled run could stop between build and publish.
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # JetBrains Mono + Space Grotesk (SIL OFL) from google/fonts, cut to static weights.
+      # If this fails the app falls back to the system mono/sans, so the build carries on.
+      - name: Fetch fonts
+        continue-on-error: true
+        run: |
+          bash ci/fetch-fonts.sh
+
+      - name: Signing keys
+        env:
+          NEED: all
+          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
+          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
+          CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
+          CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
+        run: bash ci/signing.sh
+
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalDebug assemblePersonalRelease bundlePlayRelease lintPersonalRelease -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+
+      # Surface compiler/Gradle errors as one annotation so they're readable without the raw log.
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            grep -E '^e: |error:|What went wrong|Could not|AAPT|FAILED|Test.*>.*FAILED|AssertionError|expected:' build.log | head -80
+            # Failing unit tests: the first lines of each report.
+            for f in app/build/test-results/*/TEST-*.xml; do
+              [ -f "$f" ] && grep -q '<failure' "$f" && grep -A4 '<failure' "$f" | head -30
+            done
+            echo "---- tail ----"
+            tail -25 build.log
+          } > errors.txt
+          python3 - <<'PY'
+          text = open("errors.txt").read()[:60000]
+          esc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Build errors::{esc}")
+          PY
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t=f=e=s=0
+          for p in glob.glob("app/build/test-results/**/TEST-*.xml", recursive=True):
+              r=ET.parse(p).getroot()
+              t+=int(r.get("tests",0)); f+=int(r.get("failures",0)); e+=int(r.get("errors",0)); s+=int(r.get("skipped",0))
+          print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors, {s} skipped")
+          PY
+
+      - name: Lint summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, collections, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/reports/lint-results*.xml") + glob.glob("app/build/intermediates/lint_intermediate_text_report/**/*.xml", recursive=True)
+          files = [f for f in files if f.endswith(".xml")]
+          if not files:
+              print("::notice title=Lint::no report produced"); raise SystemExit
+          sev = collections.Counter(); ids = collections.Counter(); lines = []
+          for p in files[:1]:
+              for i in ET.parse(p).getroot().iter("issue"):
+                  sev[i.get("severity")] += 1; ids[(i.get("severity"), i.get("id"))] += 1
+                  if i.get("severity") in ("Error", "Fatal") and len(lines) < 25:
+                      loc = i.find("location")
+                      where = (loc.get("file","").split("/app/src/")[-1] + ":" + loc.get("line","?")) if loc is not None else "?"
+                      lines.append(f"{i.get('id')} {where} {i.get('message')[:140]}")
+          top = ", ".join(f"{k[1]}×{v}" for k, v in ids.most_common(12))
+          print(f"::notice title=Lint::{dict(sev)} · top: {top}")
+          if lines:
+              text = "%0A".join(l.replace("%","%25") for l in lines)
+              print(f"::notice title=Lint errors::{text}")
+          PY
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$((${{ github.run_number }} + 100))
+          TAG="build-$N"
+          cp app/build/outputs/apk/personal/release/app-personal-release.apk console.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab console-play.aab
+          MSG=$(git log -1 --pretty=%s)
+          gh release create "$TAG" console.apk console-play.aab \
+            --title "Console 0.1.$N" \
+            --notes "$MSG" \
+            --latest

@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+app/build/
+local.properties
+captures/
+*.iml
+.DS_Store
+fontsrc/
+
+# Signing keys never go in this repository (the owner keeps them; CI reads Actions secrets).
+*.jks
+*.keystore

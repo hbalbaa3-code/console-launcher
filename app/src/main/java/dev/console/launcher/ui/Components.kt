@@ -1,0 +1,257 @@
+package dev.console.launcher.ui
+
+import android.app.ActivityOptions
+import android.graphics.Rect
+import android.os.Bundle
+import android.view.View
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.console.launcher.data.AppEntry
+import dev.console.launcher.ui.theme.LocalType
+import dev.console.launcher.ui.theme.Palette
+import dev.console.launcher.ui.theme.Shapes
+import androidx.compose.ui.geometry.Rect as ComposeRect
+
+val LocalIcons = staticCompositionLocalOf<IconSource> { error("IconSource missing") }
+
+// ---- Icon treatment ------------------------------------------------------------------
+
+private fun luminanceTo(color: Color, gain: Float): ColorMatrix {
+    val r = color.red * gain
+    val g = color.green * gain
+    val b = color.blue * gain
+    return ColorMatrix(
+        floatArrayOf(
+            0.2126f * r, 0.7152f * r, 0.0722f * r, 0f, 0f,
+            0.2126f * g, 0.7152f * g, 0.0722f * g, 0f, 0f,
+            0.2126f * b, 0.7152f * b, 0.0722f * b, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+}
+
+/**
+ * Greyscale with a little extra contrast, the way an E-Ink panel renders artwork: luminance
+ * only, mid-greys pushed apart so icons stay crisp on the page.
+ */
+private fun inkGrey(contrast: Float): ColorMatrix {
+    val off = (1f - contrast) * 127.5f
+    val r = 0.2126f * contrast
+    val g = 0.7152f * contrast
+    val b = 0.0722f * contrast
+    return ColorMatrix(
+        floatArrayOf(
+            r, g, b, 0f, off,
+            r, g, b, 0f, off,
+            r, g, b, 0f, off,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+}
+
+/**
+ * How app icons are drawn. On the TELEMETRY look: "mono" (default, grayscale with a hint of
+ * the accent), "color" (the app's own artwork) or "hidden" (labels only). On the INK looks:
+ * "grey" (the app's artwork in greyscale), "glyph" (ink glyphs) or "hidden".
+ */
+object IconLook {
+    var mode by mutableStateOf("mono")
+    val shown: Boolean get() = mode != "hidden"
+
+    /** The drawing mode for a layout: the INK looks have their own icon setting. */
+    fun modeOf(s: dev.console.launcher.data.LayoutState): String =
+        if (dev.console.launcher.ui.theme.Look.of(s.look).ink) {
+            when (s.inkIconMode) { "mono" -> "glyph"; "hidden" -> "hidden"; else -> "grey" }
+        } else {
+            s.iconMode
+        }
+
+    fun apply(s: dev.console.launcher.data.LayoutState, cache: dev.console.launcher.data.IconCache) {
+        val mode = modeOf(s)
+        if (this.mode == mode) return
+        // "color" and "grey" both draw the full artwork; greyscale is a filter at draw time.
+        cache.colorMode = mode == "color" || mode == "grey"
+        this.mode = mode
+    }
+}
+
+/** Display preferences read deep in the tree (clock, haptics); set from the layout by the activities. */
+object UiPrefs {
+    var clock24h by mutableStateOf(true)
+    @Volatile var haptics = true
+
+    fun apply(s: dev.console.launcher.data.LayoutState) {
+        if (clock24h != s.clock24h) clock24h = s.clock24h
+        haptics = s.haptics
+    }
+}
+
+/** Blend of a neutral light grey with ~10% of the accent, so idle glyphs sit in the palette. */
+private fun idleTint(): Color {
+    val base = Color(0xFFD2D5DC)
+    val a = Palette.Amber
+    val t = 0.10f
+    return Color(base.red + (a.red - base.red) * t, base.green + (a.green - base.green) * t, base.blue + (a.blue - base.blue) * t)
+}
+
+/**
+ * Luminance mapped into [floor]..1 and tinted: black parts of an icon come out as a dark grey
+ * instead of vanishing into the OLED black, white stays white. Offsets are in 0..255.
+ */
+private fun liftedMono(color: Color, floor: Float): ColorMatrix {
+    val m = luminanceTo(color, 1f - floor)
+    val off = floor * 255f
+    val v = m.values
+    v[4] = off * color.red; v[9] = off * color.green; v[14] = off * color.blue
+    return m
+}
+
+private val glyphIdle = HashMap<Color, ColorFilter>()
+private fun GlyphIdle(): ColorFilter = glyphIdle.getOrPut(Palette.Amber) { ColorFilter.tint(idleTint()) }
+private val glyphActive = HashMap<Color, ColorFilter>()
+private fun GlyphActive(): ColorFilter = glyphActive.getOrPut(Palette.Amber) { ColorFilter.tint(Palette.Amber) }
+private val fullIdle = HashMap<Color, ColorFilter>()
+private fun FullIdle(): ColorFilter = fullIdle.getOrPut(Palette.Amber) { ColorFilter.colorMatrix(liftedMono(idleTint(), 0.35f)) }
+private val GreyIdle = ColorFilter.colorMatrix(inkGrey(1.12f))
+private val GreyActive = ColorFilter.colorMatrix(inkGrey(1.45f))
+private val inkGlyph = HashMap<Color, ColorFilter>()
+private fun InkGlyph(c: Color): ColorFilter = inkGlyph.getOrPut(c) { ColorFilter.tint(c) }
+private val fullActive = HashMap<Color, ColorFilter>()
+private fun FullActive(): ColorFilter = fullActive.getOrPut(Palette.Amber) { ColorFilter.colorMatrix(liftedMono(Palette.Amber, 0.3f)) }
+
+/**
+ * Monochrome app glyph. Uses the app's own monochrome layer when it has one, otherwise
+ * a desaturated render; both turn amber when [active].
+ */
+@Composable
+fun AppIcon(app: AppEntry, size: Dp, active: Boolean, modifier: Modifier = Modifier) {
+    val mode = IconLook.mode
+    if (mode == "hidden") return
+    val source = LocalIcons.current
+    // State is re-created whenever the app (or the icon mode) changes, so a reused slot
+    // (e.g. the same dock position in another tab) never keeps the previous app's icon.
+    val iconState = remember(app.key, app.versionCode, mode) { mutableStateOf(source.peek(app)) }
+    LaunchedEffect(app.key, app.versionCode, mode) {
+        if (iconState.value == null) iconState.value = source.load(app)
+    }
+    val icon = iconState.value
+    val current = icon
+    if (current == null) {
+        // Until the icon is drawn: its first letter in the same footprint, so nothing jumps.
+        val type = LocalType.current
+        Box(modifier.size(size).padding(size / 8).border(1.dp, Palette.Line, Shapes.Tile), contentAlignment = Alignment.Center) {
+            BasicText(
+                app.label.trim().take(1).uppercase(),
+                style = type.chip.copy(color = if (active) Palette.Amber else Palette.Dim, fontSize = with(LocalDensity.current) { (size * 0.42f).toSp() }),
+            )
+        }
+    } else {
+        val filter = when {
+            mode == "color" -> null
+            // INK looks: ink-tinted glyphs, everything else through the greyscale matrix.
+            mode == "glyph" && current.isGlyph -> InkGlyph(if (active) Palette.Amber else Palette.Text)
+            mode == "grey" || mode == "glyph" -> if (active) GreyActive else GreyIdle
+            current.isGlyph && active -> GlyphActive()
+            current.isGlyph -> GlyphIdle()
+            active -> FullActive()
+            else -> FullIdle()
+        }
+        Image(
+            bitmap = current.image,
+            contentDescription = null,
+            modifier = modifier.size(size),
+            colorFilter = filter,
+            filterQuality = if (Palette.ink) FilterQuality.High else FilterQuality.Medium,
+        )
+    }
+}
+
+// ---- Bracket button: [CLR] -----------------------------------------------------------
+
+@Composable
+fun BracketButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Palette.Dim,
+    style: TextStyle = LocalType.current.chip,
+    /** Spoken by TalkBack instead of the bracketed text, e.g. "Fajr alert: athan. Change". */
+    description: String? = null,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // The text keeps its compact look; the touch area is at least 48dp tall (Android's
+    // minimum target), centred on it.
+    Box(
+        modifier
+            .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                haptics.tap()
+                onClick()
+            }
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text = "[$text]", style = style.copy(color = if (pressed) Palette.Amber else color))
+    }
+}
+
+// ---- Panel ---------------------------------------------------------------------------
+
+fun Modifier.panel(shape: Shape = Shapes.Panel, border: Color = Palette.Line, fill: Color = Palette.Card): Modifier =
+    this
+        .background(fill, shape)
+        .border(1.dp, border, shape)
+
+// ---- Launch animation helpers --------------------------------------------------------
+
+/** Converts a composable's root-relative bounds into launcher source bounds + clip-reveal options. */
+fun launchArgs(view: View, bounds: ComposeRect?): Pair<Rect?, Bundle?> {
+    if (bounds == null || bounds.isEmpty) return null to null
+    val loc = IntArray(2)
+    view.getLocationOnScreen(loc)
+    val l = bounds.left.toInt()
+    val t = bounds.top.toInt()
+    val w = bounds.width.toInt()
+    val h = bounds.height.toInt()
+    val screen = Rect(loc[0] + l, loc[1] + t, loc[0] + l + w, loc[1] + t + h)
+    val options = ActivityOptions.makeClipRevealAnimation(view, l, t, w, h).toBundle()
+    return screen to options
+}
+
+/** Mutable holder for bounds that must not trigger recomposition when they change. */
+class BoundsRef {
+    var value: ComposeRect? = null
+}

@@ -1,0 +1,314 @@
+package dev.console.launcher.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.console.launcher.ui.theme.LocalType
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import dev.console.launcher.ui.theme.Palette
+import dev.console.launcher.i18n.tr
+
+@Composable
+fun HomeScreen(vm: LauncherViewModel) {
+    val index by vm.index.collectAsStateWithLifecycle()
+    val layout by vm.layout.collectAsStateWithLifecycle()
+    val battery by vm.battery.collectAsStateWithLifecycle()
+    val storage by vm.storage.collectAsStateWithLifecycle()
+    val network by vm.network.collectAsStateWithLifecycle()
+    val prayer by vm.prayer.collectAsStateWithLifecycle()
+    val weatherPlace by vm.weatherPlace.collectAsStateWithLifecycle()
+
+    val actions = LocalActions.current
+    val widgetState by rememberWidgetSlot().state.collectAsStateWithLifecycle()
+    val hasWidget = widgetState.id != null
+
+    // Re-checked every time home comes back into view (e.g. returning from Settings).
+    var isDefault by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        isDefault = vm.isDefaultHome()
+        onPauseOrDispose { }
+    }
+
+    // ATMOS: refreshes every 30 minutes while home is in view (at once if the last reading is
+    // older); nothing runs in the background.
+    val weather by vm.weather.collectAsStateWithLifecycle()
+    val homeScope = androidx.compose.runtime.rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        val job = homeScope.launch { vm.weatherLoop() }
+        onPauseOrDispose { job.cancel() }
+    }
+
+    val focusManager = LocalFocusManager.current
+    val haptics = rememberHaptics()
+    val ctx = LocalContext.current
+
+    // Back never exits the launcher.
+    BackHandler(enabled = true) { vm.onBack() }
+
+    LaunchedEffect(vm.homeResets) { focusManager.clearFocus(force = true) }
+    LaunchedEffect(vm.drawerOpen) { if (vm.drawerOpen) focusManager.clearFocus(force = true) }
+
+    CompositionLocalProvider(
+        LocalIcons provides vm,
+        LocalEntry provides Entry(vm.entries, layout.motion),
+    ) {
+        Box(Modifier.fillMaxSize().background(Palette.Canvas).dotGrid()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+                    .padding(horizontal = 14.dp)
+                    .padding(top = 8.dp, bottom = 10.dp)
+                    .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
+                    .pointerInput(Unit) {
+                        var total = 0f
+                        val threshold = 64.dp.toPx()
+                        detectVerticalDragGestures(
+                            onDragStart = { total = 0f },
+                            onVerticalDrag = { change, dy ->
+                                total += dy
+                                change.consume()
+                            },
+                            onDragEnd = {
+                                when {
+                                    total < -threshold -> {
+                                        haptics.tick()
+                                        vm.openDrawer()
+                                    }
+                                    total > threshold -> {
+                                        haptics.tick()
+                                        expandNotifications(ctx)
+                                    }
+                                }
+                            },
+                        )
+                    },
+            ) {
+                if (!isDefault) {
+                    DefaultHomeBanner(onSet = actions::requestDefaultHome)
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                // Top section takes what's left; the scratchpad gives up height first so the
+                // dock and prompt (the thumb zone) never get pushed off screen.
+                // Reflow ([HomeFit]): measure what each panel takes and what's left for ATMOS;
+                // when that's too little, step the HUD and then the dock down, and back up
+                // when the room returns (e.g. a dock row removed).
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                var topH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var hudH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                val savings = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
+                var entered by remember { mutableStateOf<Pair<Int, Float>?>(null) }
+                val weatherOn = "weather" !in layout.hidden
+                val gaps = 1 + (if (weatherOn) 1 else 0) + (if (hasWidget) 1 else 0)
+                val scratchShown = "scratchpad" !in layout.hidden
+                val offered = with(density) { (topH - hudH - (if (hasWidget) widgetH else 0) - (if (scratchShown) scratchH else 0) - (10 * gaps).dp.toPx()) }
+                val need = if (weatherOn) with(density) { (104 * layout.textScale / 1.15f).dp.toPx() } else 1f
+                val margin = with(density) { 12.dp.toPx() }
+                androidx.compose.runtime.LaunchedEffect(offered, need) {
+                    if (topH <= 0 || hudH <= 0) return@LaunchedEffect
+                    // Record how much the level we just entered freed, for stepping back up.
+                    entered?.let { (lvl, before) ->
+                        if (fitLevel == lvl) savings[lvl] = (offered - before).coerceAtLeast(0f)
+                        entered = null
+                    }
+                    val n = HomeFit.next(fitLevel, offered, need, savings, margin)
+                    if (n > fitLevel) entered = n to offered
+                    if (n != fitLevel) fitLevel = n
+                }
+                Column(Modifier.weight(1f).onSizeChanged { topH = it.height }) {
+                    TelemetryHud(
+                        battery = battery,
+                        storage = storage,
+                        network = network,
+                        prayer = prayer,
+                        modifier = Modifier.reveal(0).onSizeChanged { hudH = it.height },
+
+                        hidden = layout.hidden,
+                        size = HomeFit.hud(fitLevel),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    if ("weather" !in layout.hidden) {
+                        AtmosPanel(
+                            state = weather,
+                            place = weatherPlace.placeLabel,
+                            onExpand = { vm.expand("weather") },
+                            onUpdate = vm::refreshWeather,
+                            // Measured last, with what's left: the panel fits its heads-up lines
+                            // to that height, and the scratchpad below always gets its line.
+                            modifier = Modifier.weight(1f, fill = false).reveal(1),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    WidgetPanel(vm = vm, modifier = Modifier.reveal(1).onSizeChanged { widgetH = it.height })
+                    if (hasWidget) Spacer(Modifier.height(10.dp))
+                    // Folded to one line; opens over home when tapped.
+                    if ("scratchpad" !in layout.hidden) ScratchLine(
+                        text = layout.scratchpad,
+                        math = layout.scratchMath,
+                        onOpen = { vm.expand("scratch") },
+                        modifier = Modifier.reveal(2).onSizeChanged { scratchH = it.height },
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+
+                if (layout.frequentRow) {
+                    FrequentRow(vm = vm, layout = layout, index = index, modifier = Modifier.reveal(3))
+                    Spacer(Modifier.height(10.dp))
+                }
+                TabChips(tabs = layout.tabs, activeId = layout.activeId, vm = vm, modifier = Modifier.reveal(3))
+                Spacer(Modifier.height(10.dp))
+                TacticalDock(
+                    slots = vm.dockFor(layout, index),
+                    tab = layout.active,
+                    moveFrom = vm.moveFrom,
+                    vm = vm,
+                    modifier = Modifier.reveal(4),
+                    slim = HomeFit.slimDock(fitLevel),
+                )
+                Spacer(Modifier.height(10.dp))
+                CommandLine(
+                    appCount = index.apps.size,
+                    flash = vm.flash,
+                    moveActive = vm.moveFrom != null,
+                    onOpen = { vm.openDrawer() },
+                    onCancelMove = vm::cancelMove,
+                    onSys = vm::openSettings,
+                    modifier = Modifier.reveal(5),
+                )
+            }
+
+            AtmosSheet(
+                visible = vm.expanded == "weather",
+                state = weather,
+                place = weatherPlace.placeLabel,
+                placeStatus = atmosPlaceStatus(weatherPlace),
+                onClose = { vm.expand(null) },
+                onUpdate = vm::refreshWeather,
+            )
+            ScratchSheet(
+                visible = vm.expanded == "scratch",
+                text = layout.scratchpad,
+                revision = layout.scratchRevision,
+                math = layout.scratchMath,
+                onChange = vm::setScratchpad,
+                onReplace = vm::replaceScratchpad,
+                onClose = { vm.expand(null) },
+            )
+            SearchDrawer(vm = vm, index = index, layout = layout)
+            SettingsPanel(vm = vm, index = index)
+            WidgetPicker(vm = vm)
+            if (vm.onboarding) Onboarding(vm)
+            vm.tabEdit?.let { edit -> TabNameDialog(edit, onDone = vm::commitTabEdit, onCancel = vm::cancelTabEdit) }
+            vm.coordPrompt?.let { target ->
+                // One prompt for either place: prayer times' or the weather's.
+                val forWeather = target == "weather"
+                val (lat, lng, located) = if (forWeather) Triple(weatherPlace.lat, weatherPlace.lng, weatherPlace.located) else Triple(prayer.lat, prayer.lng, prayer.located)
+                PromptDialog(
+                    key = "coords-$target",
+                    title = if (forWeather) tr("WEATHER LOCATION") else tr("PRAYER LOCATION"),
+                    hint = tr("Latitude, longitude in decimal degrees. Find them by long-pressing your city in Google Maps."),
+                    initial = if (located) "%.4f, %.4f".format(java.util.Locale.US, lat, lng) else "",
+                    placeholder = "30.0444, 31.2357",
+                    maxLength = 40,
+                    uppercase = false,
+                    confirm = tr("SET"),
+                    onDone = vm::submitCoordinates,
+                    onCancel = vm::closeCoordPrompt,
+                    numeric = true,
+                )
+            }
+
+            if (vm.bootPending) {
+                // Real readings, not decoration: each line fills in as its value arrives
+                // (the app index and battery usually land within the first frames).
+                val icons by androidx.compose.runtime.produceState(-1) { value = vm.iconCacheCount() }
+                val next = remember(prayer) {
+                    if (!prayer.enabled || !prayer.located) null
+                    else dev.console.launcher.data.PrayerCalc.next(java.time.LocalDateTime.now(), prayer.lat, prayer.lng, prayer.params)
+                }
+                val lines = listOf(
+                    BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else tr("{0} FOUND", index.apps.size)),
+                    BootLine(tr("ICONS"), when { icons < 0 -> "…"; icons == 0 -> tr("DRAWING"); else -> tr("{0} CACHED", icons) }),
+                    BootLine(tr("LAYOUT"), tr("{0} · {1} TABS", layout.active.name, layout.tabs.size)),
+                    BootLine(
+                        tr("POWER"),
+                        battery?.let { "${it.percent}%" + if (it.charging) " · " + tr("CHARGING") else "" } ?: "…",
+                        ok = battery?.let { it.percent > 15 || it.charging } ?: true,
+                    ),
+                    BootLine(
+                        tr("NETWORK"),
+                        network?.let { n -> if (n.kind == dev.console.launcher.data.NetKind.NONE) tr("NO LINK") else tr(n.kind.label) + if (n.validated) " · " + tr("OK") else "" } ?: "…",
+                        ok = network?.kind != dev.console.launcher.data.NetKind.NONE,
+                    ),
+                    BootLine(
+                        tr("NEXT PRAYER"),
+                        next?.let { dev.console.launcher.i18n.Script.prayer(it.prayer) + " " + it.at.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "HH:mm" else "h:mm a", java.util.Locale.US)) } ?: tr("OFF"),
+                    ),
+                )
+                val version = remember {
+                    runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+                }
+                BootOverlay(lines = lines, version = "v$version", onDone = vm::finishBoot)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultHomeBanner(onSet: () -> Unit) {
+    val type = LocalType.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .panel(border = Palette.Amber, fill = Palette.AmberWash)
+            .padding(start = 14.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(tr("! NOT THE DEFAULT HOME APP"), style = type.chip.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
+        BracketButton(tr("SET"), onClick = onSet, color = Palette.Amber)
+    }
+}
+
+/** Pulls down the notification shade. Hidden-but-allowed framework API used by launchers. */
+@SuppressLint("WrongConstant")
+private fun expandNotifications(context: Context) {
+    runCatching {
+        val service = context.getSystemService("statusbar")
+        Class.forName("android.app.StatusBarManager")
+            .getMethod("expandNotificationsPanel")
+            .invoke(service)
+    }
+}

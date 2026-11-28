@@ -1,0 +1,384 @@
+package dev.console.launcher.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.console.launcher.data.AppEntry
+import dev.console.launcher.data.ROWS_MAX
+import dev.console.launcher.data.ROWS_MIN
+import dev.console.launcher.data.Tab
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import dev.console.launcher.ui.theme.LocalType
+import dev.console.launcher.ui.theme.Palette
+import dev.console.launcher.ui.theme.glow
+import dev.console.launcher.ui.theme.Shapes
+import dev.console.launcher.i18n.tr
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+
+/**
+ * Dock tabs. Tap to switch; long-press for RENAME / ROWS / MOVE / DELETE; [+] adds a tab.
+ * Up to 4 tabs share the width; more scroll sideways.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    val haptics = rememberHaptics()
+    val scroll = rememberScrollState()
+    val fits = tabs.size <= 4
+    Row(modifier.fillMaxWidth().height(42.dp).panel()) {
+        Row(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .then(if (fits) Modifier else Modifier.horizontalScroll(scroll)),
+        ) {
+            tabs.forEachIndexed { i, tab ->
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.Line))
+                val isSelected = tab.id == activeId
+                var menu by remember { mutableStateOf(false) }
+                var confirmDelete by remember { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .then(if (fits) Modifier.weight(1f) else Modifier.widthIn(min = 92.dp))
+                        .fillMaxHeight()
+                        .background(if (isSelected || menu) Palette.AmberWash else Color.Transparent)
+                        .combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                if (!isSelected) {
+                                    haptics.context()
+                                    vm.selectTab(tab.id)
+                                }
+                            },
+                            onLongClick = {
+                                haptics.longPress()
+                                confirmDelete = false
+                                menu = true
+                            },
+                        )
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        "[${tab.name}]",
+                        style = type.chip.copy(color = if (isSelected) Palette.Amber else Palette.Dim).let { if (isSelected) it.glow() else it },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (isSelected) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth(0.5f)
+                                .height(2.dp)
+                                .background(Palette.Amber),
+                        )
+                    }
+                    ConsoleMenu(expanded = menu, onDismiss = { menu = false }) {
+                        MenuHeader(tr("{0} · {1} ROW{2} · {3} SLOTS", tab.name, tab.rows, if (tab.rows > 1) "S" else "", tab.size))
+                        MenuItem(tr("RENAME")) { menu = false; vm.beginRename(tab) }
+                        if (tab.rows < ROWS_MAX) MenuItem(tr("ADD ROW (+4)")) { haptics.tap(); vm.setRows(tab, tab.rows + 1) }
+                        if (tab.rows > ROWS_MIN) MenuItem(tr("REMOVE ROW (−4)"), Palette.Dim) { haptics.tap(); vm.setRows(tab, tab.rows - 1) }
+                        if (i > 0) MenuItem(tr("MOVE LEFT")) { haptics.tap(); vm.moveTab(tab, -1) }
+                        if (i < tabs.lastIndex) MenuItem(tr("MOVE RIGHT")) { haptics.tap(); vm.moveTab(tab, +1) }
+                        if (tabs.size > 1) {
+                            if (!confirmDelete) {
+                                MenuItem(tr("DELETE TAB"), Palette.Alert) { haptics.reject(); confirmDelete = true }
+                            } else {
+                                MenuItem(tr("TAP AGAIN TO DELETE {0}", tab.name), Palette.Alert) {
+                                    menu = false
+                                    haptics.confirm()
+                                    vm.deleteTab(tab)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.Line))
+        Box(
+            Modifier
+                .width(44.dp)
+                .fillMaxHeight()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    haptics.tap()
+                    vm.beginNewTab()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText("+", style = type.chip.copy(color = Palette.Dim))
+        }
+    }
+}
+
+/**
+ * The active tab's grid: rows × 4. Horizontal swipe across it steps through tabs, so
+ * switching works one-handed without reaching for the chips.
+ */
+@Composable
+fun TacticalDock(
+    slots: List<AppEntry?>,
+    tab: Tab,
+    moveFrom: Int?,
+    vm: LauncherViewModel,
+    modifier: Modifier = Modifier,
+    /** Home is short of room ([HomeFit]): shorter tiles, no slot numbers. */
+    slim: Boolean = false,
+) {
+    val haptics = rememberHaptics()
+    // Swipe follows reading direction: towards the start of the line is "next".
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val tabCount = vm.layout.collectAsStateWithLifecycle().value.tabs.size
+    // The grid follows the finger; let go past the threshold (or flick) and it carries on out,
+    // the next tab comes in from the other side. Otherwise it springs back.
+    val scope = rememberCoroutineScope()
+    var offset by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .onSizeChanged { width = it.width.coerceAtLeast(1) }
+            .pointerInput(rtl, tabCount) {
+                val threshold = 56.dp.toPx()
+                val flick = 900.dp.toPx() // per second
+                val tracker = VelocityTracker()
+                fun settle(to: Float) = scope.launch {
+                    animate(offset, to, animationSpec = MotionSpec.settle()) { v, _ -> offset = v }
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        settling?.cancel()
+                        tracker.resetTracking()
+                    },
+                    onHorizontalDrag = { change, dx ->
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        // One tab: nowhere to go, so the grid only gives a little.
+                        offset += if (tabCount > 1) dx else dx * 0.25f
+                    },
+                    onDragEnd = {
+                        val v = tracker.calculateVelocity().x
+                        val dir = when {
+                            tabCount < 2 -> 0f
+                            kotlin.math.abs(offset) > threshold -> kotlin.math.sign(offset)
+                            kotlin.math.abs(v) > flick && kotlin.math.abs(offset) > 8f -> kotlin.math.sign(v)
+                            else -> 0f
+                        }
+                        settling = if (dir == 0f) settle(0f) else scope.launch {
+                            haptics.context()
+                            animate(offset, dir * width * 0.45f, animationSpec = MotionSpec.exit()) { x, _ -> offset = x }
+                            vm.stepTab(if ((dir < 0f) != rtl) 1 else -1)
+                            offset = -dir * width * 0.3f
+                            animate(offset, 0f, animationSpec = MotionSpec.settle()) { x, _ -> offset = x }
+                        }
+                    },
+                    onDragCancel = { settling = settle(0f) },
+                )
+            }
+            .graphicsLayer {
+                translationX = offset
+                alpha = 1f - (kotlin.math.abs(offset) / width).coerceIn(0f, 1f) * 0.8f
+            },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Shorter tiles as rows are added, so a 5-row tab still fits above the prompt.
+        val base = when (tab.rows) {
+            // Wider than tall: two rows used to take ~180 dp; now ~145, leaving room for ATMOS.
+            1, 2 -> 1.12f
+            3 -> 1.3f
+            4 -> 1.45f
+            else -> 1.65f
+        }
+        val aspect = if (slim) base * 1.4f else base
+        for (row in 0 until tab.rows) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (col in 0 until 4) {
+                    val slot = row * 4 + col
+                    DockTile(
+                        slot = slot,
+                        app = slots.getOrNull(slot),
+                        tab = tab,
+                        aspect = aspect,
+                        isMoveSource = moveFrom == slot,
+                        moveActive = moveFrom != null,
+                        vm = vm,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockTile(
+    slot: Int,
+    app: AppEntry?,
+    tab: Tab,
+    aspect: Float,
+    isMoveSource: Boolean,
+    moveActive: Boolean,
+    vm: LauncherViewModel,
+    modifier: Modifier,
+) {
+    val type = LocalType.current
+    val haptics = rememberHaptics()
+    val view = LocalView.current
+    val bounds = remember { BoundsRef() }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    var menu by remember { mutableStateOf(false) }
+
+    val active = pressed || isMoveSource || menu
+    val borderColor = when {
+        isMoveSource -> Palette.Amber
+        active || moveActive -> Palette.LineActive
+        else -> Palette.Line
+    }
+
+    Box(
+        modifier = modifier
+            .aspectRatio(aspect)
+            .semantics(mergeDescendants = true) {
+                contentDescription = app?.label ?: tr("Empty slot {0}. Double-tap to pin an app.", slot + 1)
+                role = Role.Button
+            }
+            .onGloballyPositioned { bounds.value = it.boundsInRoot() }
+            .background(if (active) Palette.CardRaised else Palette.Card, Shapes.Tile)
+            .border(1.dp, borderColor, Shapes.Tile)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = {
+                    when {
+                        moveActive -> {
+                            haptics.tick()
+                            vm.completeMove(slot)
+                        }
+                        app != null -> {
+                            val (rect, options) = launchArgs(view, bounds.value)
+                            if (vm.launch(app, rect, options)) haptics.confirm() else haptics.reject()
+                        }
+                        else -> {
+                            haptics.tap()
+                            vm.openDrawer(PickTarget(tab.id, slot))
+                        }
+                    }
+                },
+                onLongClick = if (app != null && !moveActive) {
+                    {
+                        haptics.longPress()
+                        menu = true
+                    }
+                } else {
+                    null
+                },
+            ),
+    ) {
+        // Very short tiles drop the slot number; the icon and name matter more.
+        if (aspect < 1.9f) BasicText(
+            (slot + 1).toString().padStart(2, '0'),
+            style = type.slotIndex.copy(color = if (active) Palette.Amber else Palette.Faint),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp, top = 4.dp),
+        )
+        if (app != null) {
+            if (app.isOtherProfile) {
+                BasicText(
+                    "W",
+                    style = type.slotIndex.copy(color = Palette.Amber),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 4.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val compact = aspect >= 1.35f
+                val tiny = aspect >= 1.9f
+                if (IconLook.shown) {
+                    AppIcon(app, size = if (tiny) 20.dp else if (compact) 24.dp else 30.dp, active = active)
+                    Spacer(Modifier.height(if (tiny) 2.dp else if (compact) 4.dp else 8.dp))
+                }
+                // Long names shrink (down to ~70%) before they're cut off.
+                BasicText(
+                    app.label.uppercase(),
+                    style = type.tileLabel.copy(color = if (active) Palette.Amber else Palette.Text),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = type.tileLabel.fontSize * 0.7f,
+                        maxFontSize = type.tileLabel.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
+                )
+            }
+            AppMenu(
+                expanded = menu,
+                onDismiss = { menu = false },
+                app = app,
+                vm = vm,
+                bounds = bounds,
+                dockTab = tab,
+                dockSlot = slot,
+            )
+        } else {
+            BasicText(
+                "+",
+                style = type.mono.copy(color = if (moveActive) Palette.Dim else Palette.Faint),
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+    }
+}

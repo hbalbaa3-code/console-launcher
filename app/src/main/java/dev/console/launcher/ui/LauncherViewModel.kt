@@ -1,0 +1,702 @@
+package dev.console.launcher.ui
+
+import android.app.Application
+import android.app.role.RoleManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Bundle
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.console.launcher.ConsoleApp
+import dev.console.launcher.data.AppEntry
+import dev.console.launcher.data.AppIndex
+import dev.console.launcher.data.BackupFile
+import dev.console.launcher.data.BatteryReading
+import dev.console.launcher.data.Command
+import dev.console.launcher.data.IconCache
+import dev.console.launcher.data.LayoutState
+import dev.console.launcher.data.StorageReading
+import dev.console.launcher.data.MAX_TABS
+import dev.console.launcher.data.Tab
+import dev.console.launcher.data.NetReading
+import dev.console.launcher.data.PinResult
+import dev.console.launcher.data.PrayerConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import dev.console.launcher.i18n.tr
+
+@Immutable
+data class PickTarget(val tabId: String, val slot: Int)
+
+/** Which tab dialog is open: rename an existing tab, or name a new one. */
+@Immutable
+data class TabEdit(val tabId: String?, val initial: String)
+
+@Immutable
+data class Flash(val text: String, val alert: Boolean, val id: Long = System.nanoTime())
+
+/** Things only the Activity can do (system dialogs with results). */
+interface ActivityActions {
+    fun requestDefaultHome()
+    fun addWidget(info: AppWidgetProviderInfo)
+}
+
+val LocalActions = staticCompositionLocalOf<ActivityActions> { error("ActivityActions missing") }
+
+/** What icon composables need: a synchronous cache peek and an off-thread load. */
+interface IconSource {
+    fun peek(app: AppEntry): IconCache.Icon?
+    suspend fun load(app: AppEntry): IconCache.Icon?
+}
+
+class LauncherViewModel(application: Application) : AndroidViewModel(application), IconSource {
+    private val console = application as ConsoleApp
+    private val repo = console.apps
+    private val store = console.layout
+    val icons: IconCache = console.icons
+
+    val index: StateFlow<AppIndex> = repo.index
+    val loaded: StateFlow<Boolean> = repo.loaded
+    val layout: StateFlow<LayoutState> = store.state
+
+    val battery: StateFlow<BatteryReading?> =
+        console.telemetry.battery().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val network: StateFlow<NetReading?> =
+        console.telemetry.network().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val storage: StateFlow<StorageReading?> =
+        // Stops the instant home is hidden, so every return reads fresh numbers.
+        console.telemetry.storage().stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), null)
+
+    var drawerOpen by mutableStateOf(false)
+        private set
+
+    // ---- ATMOS ----------------------------------------------------------------------------
+
+    val weather: StateFlow<dev.console.launcher.data.WeatherState> = console.weather.state
+
+    /** [SYS] groups left open, kept while the process lives. */
+    var sysGroups: Set<String>? = null
+
+    /** Which home panel is opened over the others: "weather", "scratch" or null. */
+    var expanded by mutableStateOf<String?>(null)
+        private set
+
+    fun expand(panel: String?) {
+        dev.console.launcher.Trail.log("panel: " + (panel ?: "closed"))
+        expanded = if (expanded == panel) null else panel
+    }
+
+    private val weatherOn get() = "weather" !in layout.value.hidden
+
+    /** Weather + AUTO location ([AtmosCoordinator]). */
+    private val atmos = AtmosCoordinator(console.weather, console.weatherPlace, console.prayer, viewModelScope, { weatherOn }) { text, alert, hold ->
+        showFlash(text, alert = alert, holdMs = hold)
+    }
+
+    /** While home is in view (see [AtmosCoordinator.loop]). */
+    suspend fun weatherLoop() = atmos.loop()
+
+    /** [UPDATE]: fetch now, whatever the age. */
+    fun refreshWeather() = atmos.refreshNow()
+
+    var query by mutableStateOf("")
+        private set
+    var pickTarget by mutableStateOf<PickTarget?>(null)
+        private set
+    var moveFrom by mutableStateOf<Int?>(null)
+        private set
+    var settingsOpen by mutableStateOf(false)
+        private set
+    var widgetPickerOpen by mutableStateOf(false)
+        private set
+    var tabEdit by mutableStateOf<TabEdit?>(null)
+        private set
+    /** Which place the coordinate prompt sets: "prayer" or "weather"; null = closed. */
+    var coordPrompt by mutableStateOf<String?>(null)
+        private set
+    var onboarding by mutableStateOf(console.needsOnboarding)
+        private set
+    var flash by mutableStateOf<Flash?>(null)
+        private set
+
+    val prayer: StateFlow<PrayerConfig> = console.prayer.config
+
+    /** Where the weather is for (its own place; see [dev.console.launcher.data.WeatherPlaceStore]). */
+    val weatherPlace: StateFlow<dev.console.launcher.data.WeatherPlace> = console.weatherPlace.config
+
+    /** True until the cold-start boot sequence has played. */
+    var bootPending by mutableStateOf(false)
+        private set
+
+    /** Incremented each time home comes into view; drives the entrance animation. */
+    var entries by mutableIntStateOf(0)
+        private set
+
+    init {
+        if (!console.bootShown) {
+            console.bootShown = true
+            // Not over first-run setup: the readout would cover the welcome screen and eat
+            // the first tap on BEGIN (found by the CI robot).
+            bootPending = layout.value.motion && !console.needsOnboarding
+        }
+    }
+
+    fun finishBoot() {
+        bootPending = false
+        entries++
+    }
+
+    fun onEnterHome() {
+        if (!bootPending) entries++
+    }
+
+    /** Incremented on Home press; the UI uses it to drop focus and reset scroll. */
+    var homeResets by mutableIntStateOf(0)
+        private set
+
+    private var flashJob: Job? = null
+
+    // ---- Navigation -------------------------------------------------------------------
+
+    fun openDrawer(pick: PickTarget? = null) {
+        dev.console.launcher.Trail.log(if (pick != null) "drawer opened to pick an app" else "search opened")
+        moveFrom = null
+        expanded = null
+        pickTarget = pick
+        query = ""
+        drawerOpen = true
+    }
+
+    fun closeDrawer() {
+        dev.console.launcher.Trail.log("search closed")
+        drawerOpen = false
+        pickTarget = null
+        query = ""
+    }
+
+    fun updateQuery(q: String) {
+        query = q
+    }
+
+    /**
+     * Calls [number] straight away when [direct] (CALL_PHONE granted), otherwise opens the
+     * dialer with it filled in. Emergency numbers always go through the dialer (Android rule).
+     */
+    fun placeCall(number: String, direct: Boolean): Boolean {
+        dev.console.launcher.Trail.log(if (direct) "call placed" else "dialer opened")
+        val ctx = getApplication<Application>()
+        val n = dev.console.launcher.data.Calls.dialable(number)
+        if (n.isEmpty()) return false
+        val uri = Uri.fromParts("tel", n, null)
+        val ok = (direct && runCatching {
+            ctx.startActivity(Intent(Intent.ACTION_CALL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess) || runCatching {
+            ctx.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (ok) closeDrawerSoon() else showFlash(tr("NO PHONE APP"), alert = true)
+        return ok
+    }
+
+    /** After handing off to another screen: close once the transition has covered us. */
+    fun closeDrawerSoon() {
+        viewModelScope.launch {
+            delay(400)
+            closeDrawer()
+        }
+    }
+
+    fun openSettings() {
+        dev.console.launcher.Trail.log("settings opened")
+        closeDrawer()
+        expanded = null
+        settingsOpen = true
+    }
+
+    fun closeSettings() {
+        dev.console.launcher.Trail.log("settings closed")
+        settingsOpen = false
+    }
+
+    fun openWidgetPicker() {
+        closeDrawer()
+        widgetPickerOpen = true
+    }
+
+    fun closeWidgetPicker() {
+        widgetPickerOpen = false
+    }
+
+    /** Back never leaves the launcher; it only unwinds overlays. */
+    fun onBack() {
+        when {
+            coordPrompt != null -> coordPrompt = null
+            expanded != null -> expanded = null
+            tabEdit != null -> tabEdit = null
+            widgetPickerOpen -> widgetPickerOpen = false
+            settingsOpen -> settingsOpen = false
+            drawerOpen -> closeDrawer()
+            moveFrom != null -> moveFrom = null
+        }
+    }
+
+    /** Left the screen (app launched, recents, file picker): drop transient state only. */
+    fun onLeftHome() {
+        closeDrawer()
+        moveFrom = null
+        expanded = null
+    }
+
+    fun onHomeIntent() {
+        dev.console.launcher.Trail.log("home button")
+        closeDrawer()
+        expanded = null
+        settingsOpen = false
+        widgetPickerOpen = false
+        moveFrom = null
+        homeResets++
+    }
+
+    // ---- Dock -------------------------------------------------------------------------
+
+    fun selectTab(id: String) {
+        moveFrom = null
+        store.setActive(id)
+    }
+
+    /** Swipe across the dock: next/previous tab, wrapping. */
+    fun stepTab(step: Int) {
+        val s = layout.value
+        val i = s.tabs.indexOfFirst { it.id == s.activeId }
+        selectTab(s.tabs[(i + step + s.tabs.size) % s.tabs.size].id)
+    }
+
+    fun dockFor(state: LayoutState, index: AppIndex): List<AppEntry?> =
+        state.active.slots.map { index.resolve(it) }
+
+    // ---- Tab editing ------------------------------------------------------------------
+
+    fun beginNewTab() {
+        if (layout.value.tabs.size >= MAX_TABS) {
+            showFlash(tr("TAB LIMIT ({0})", MAX_TABS), alert = true)
+            return
+        }
+        tabEdit = TabEdit(null, "")
+    }
+
+    fun beginRename(tab: Tab) {
+        tabEdit = TabEdit(tab.id, tab.name)
+    }
+
+    fun cancelTabEdit() {
+        tabEdit = null
+    }
+
+    fun commitTabEdit(name: String) {
+        val e = tabEdit ?: return
+        tabEdit = null
+        if (e.tabId == null) {
+            if (store.addTab(name) != null) showFlash(tr("TAB ADDED · {0}", name.trim().uppercase()))
+        } else {
+            store.renameTab(e.tabId, name)
+        }
+    }
+
+    fun deleteTab(tab: Tab) {
+        if (store.deleteTab(tab.id)) showFlash(tr("TAB DELETED · {0} — RESTORE IN [SYS] → BACKUPS", tab.name))
+        else showFlash(tr("CAN'T DELETE THE LAST TAB"), alert = true)
+    }
+
+    fun moveTab(tab: Tab, delta: Int) = store.moveTab(tab.id, delta)
+
+    fun setRows(tab: Tab, rows: Int) {
+        dev.console.launcher.Trail.log("dock rows → $rows")
+        if (rows < tab.rows && tab.slots.drop(rows * dev.console.launcher.data.DOCK_COLS).any { it != null }) {
+            showFlash(tr("LAST ROW CLEARED · APPS UNPINNED"))
+        }
+        store.setRows(tab.id, rows)
+    }
+
+    fun startMove(slot: Int) {
+        dev.console.launcher.Trail.log("move started (slot ${slot + 1})")
+        moveFrom = slot
+        showFlash(tr("MOVE SLOT {0} → TAP TARGET", slotNo(slot)), alert = false, holdMs = 60_000)
+    }
+
+    fun completeMove(target: Int) {
+        dev.console.launcher.Trail.log("move completed (slot ${target + 1})")
+        val from = moveFrom ?: return
+        moveFrom = null
+        flash = null
+        if (from != target) store.swap(layout.value.activeId, from, target)
+    }
+
+    fun cancelMove() {
+        moveFrom = null
+        flash = null
+    }
+
+    fun assignPicked(app: AppEntry) {
+        dev.console.launcher.Trail.log("app assigned to a slot")
+        val target = pickTarget ?: return
+        store.assign(target.tabId, target.slot, app.key)
+        closeDrawer()
+        showFlash(tabName(target.tabId) + "/" + slotNo(target.slot) + " ← " + app.label.uppercase())
+    }
+
+    /** Returns true when the app was pinned. */
+    fun pin(tab: Tab, app: AppEntry): Boolean = when (store.pinToFirstFree(tab.id, app.key)) {
+        PinResult.Pinned -> { showFlash(tr("PINNED → {0}", tab.name)); true }
+        PinResult.AlreadyPinned -> { showFlash(tr("ALREADY IN {0}", tab.name)); false }
+        PinResult.Full -> { showFlash(tr("{0} FULL — ADD A ROW", tab.name), alert = true); false }
+    }
+
+    fun unpin(tab: Tab, app: AppEntry) {
+        store.unpin(tab.id, app.key)
+        showFlash(tr("UNPINNED FROM {0}", tab.name))
+    }
+
+    fun pinnedTabIds(app: AppEntry): Set<String> =
+        layout.value.tabs.filter { app.key in it.slots }.map { it.id }.toSet()
+
+    private fun tabName(id: String) = layout.value.tab(id)?.name ?: tr("TAB")
+
+    override fun peek(app: AppEntry): IconCache.Icon? = icons.peek(app)
+
+    override suspend fun load(app: AppEntry): IconCache.Icon? = icons.load(app, repo.infoFor(app))
+
+    // ---- Apps -------------------------------------------------------------------------
+
+    fun launch(app: AppEntry, bounds: Rect?, options: Bundle?): Boolean {
+        dev.console.launcher.Trail.log("app launched")
+        val ok = repo.launch(app, bounds, options)
+        if (ok) {
+            store.recordLaunch(app.key)
+            if (drawerOpen) {
+                // Close after the launch animation has covered the drawer.
+                viewModelScope.launch {
+                    delay(400)
+                    closeDrawer()
+                }
+            }
+        } else {
+            showFlash(tr("LAUNCH FAILED: {0}", app.label.uppercase()), alert = true)
+        }
+        return ok
+    }
+
+    fun appInfo(app: AppEntry, bounds: Rect?) = repo.openAppInfo(app, bounds)
+
+    suspend fun shortcuts(app: AppEntry): List<android.content.pm.ShortcutInfo> =
+        withContext(Dispatchers.IO) { repo.shortcuts(app) }
+
+    fun launchShortcut(shortcut: android.content.pm.ShortcutInfo, bounds: Rect?, options: Bundle?): Boolean {
+        val ok = repo.startShortcut(shortcut, bounds, options)
+        if (ok) {
+            if (drawerOpen) viewModelScope.launch { delay(400); closeDrawer() }
+        } else {
+            showFlash(tr("SHORTCUT UNAVAILABLE"), alert = true)
+        }
+        return ok
+    }
+
+    fun setAutoLaunch(on: Boolean) = store.setAutoLaunch(on)
+
+    fun setClock24h(on: Boolean) = store.setClock24h(on)
+
+    fun setHaptics(on: Boolean) = store.setHaptics(on)
+
+    fun setScratchMath(on: Boolean) = store.setScratchMath(on)
+
+    fun setSectionHidden(section: dev.console.launcher.data.HomeSection, hide: Boolean) = store.setSectionHidden(section.key, hide)
+
+    fun applyPreset(p: dev.console.launcher.data.HomePreset) = store.applyPreset(p)
+
+
+    fun uninstall(app: AppEntry) = repo.uninstall(app)
+
+    // ---- Scratchpad -------------------------------------------------------------------
+
+    fun setScratchpad(text: String) = store.setScratchpad(text)
+
+    fun replaceScratchpad(text: String) = store.replaceScratchpad(text)
+
+    // ---- Prompt commands (= :c :w :t) ---------------------------------------------------
+
+    /** Runs a prompt command. Returns false when there was nothing to do (e.g. empty text). */
+    fun runCommand(cmd: Command): Boolean {
+        dev.console.launcher.Trail.log("command: " + cmd::class.simpleName)
+        val ctx = getApplication<Application>()
+        return when (cmd) {
+            is Command.Calc -> {
+                val v = cmd.copy ?: return false
+                val clip = ctx.getSystemService(android.content.ClipboardManager::class.java) ?: return false
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("Console", v))
+                showFlash(tr("COPIED {0}", v))
+                true
+            }
+            is Command.Web -> {
+                if (cmd.query.isBlank()) return false
+                val search = Intent(Intent.ACTION_WEB_SEARCH)
+                    .putExtra(android.app.SearchManager.QUERY, cmd.query)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(cmd.query)))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val ok = runCatching { ctx.startActivity(search) }.isSuccess || runCatching { ctx.startActivity(view) }.isSuccess
+                if (ok) {
+                    viewModelScope.launch {
+                        delay(400)
+                        closeDrawer()
+                    }
+                } else {
+                    showFlash(tr("NO BROWSER"), alert = true)
+                }
+                ok
+            }
+            is Command.Note -> {
+                if (cmd.text.isBlank()) return false
+                val stamp = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.US))
+                val line = "[$stamp] ${cmd.text}"
+                val old = layout.value.scratchpad.trimEnd('\n')
+                store.replaceScratchpad(if (old.isEmpty()) line else old + "\n" + line)
+                query = ":t "
+                showFlash(tr("LOGGED TO SCRATCHPAD"))
+                true
+            }
+            is Command.Help -> false
+            is Command.Call -> false // the drawer places calls (it owns the permission prompts)
+        }
+    }
+
+    // ---- Settings ---------------------------------------------------------------------
+
+    /** The plain-text report behind [SYS] → DIAGNOSTICS → SEND REPORT. */
+    fun bugReport(): String = runCatching {
+        dev.console.launcher.Report.build(getApplication<Application>(), layout.value, prayer.value, weather.value, isDefaultHome(), weatherPlace.value)
+    }.getOrElse { "Report failed: " + it }
+
+    fun isDefaultHome(): Boolean {
+        val ctx = getApplication<Application>()
+        val rm = ctx.getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) return rm.isRoleHeld(RoleManager.ROLE_HOME)
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = ctx.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == ctx.packageName
+    }
+
+    fun setTextScale(scale: Float) {
+        dev.console.launcher.Trail.log("text size → $scale")
+        store.setTextScale(scale)
+    }
+
+    fun setMotion(on: Boolean) = store.setMotion(on)
+
+    fun setAccent(key: String) = store.setAccent(key)
+
+    fun setLook(key: String) {
+        dev.console.launcher.Trail.log("look → $key")
+        store.setLook(key)
+    }
+
+    fun setInkIconMode(mode: String) = store.setInkIconMode(mode)
+
+    fun setIconMode(mode: String) = store.setIconMode(mode)
+
+    fun setFrequentRow(on: Boolean) = store.setFrequentRow(on)
+
+    fun setPrayerEnabled(on: Boolean) = console.prayer.setEnabled(on)
+
+    fun setPrayer24h(on: Boolean) = console.prayer.set24h(on)
+
+    fun updatePrayer(f: (PrayerConfig) -> PrayerConfig) = console.prayer.update(f)
+
+    // ---- Athan ---------------------------------------------------------------------------
+
+    fun setAlert(p: dev.console.launcher.data.Prayer, mode: String) =
+        updatePrayer { c -> c.copy(alerts = c.alerts.mapIndexed { i, m -> if (i == p.ordinal) mode else m }) }
+
+    fun importAthan(uri: Uri, fajr: Boolean) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val name = withContext(Dispatchers.IO) { dev.console.launcher.athan.Athan.import(ctx, uri, fajr) }
+            if (name == null) {
+                showFlash(tr("COULDN'T READ THAT FILE (MAX 40 MB)"), alert = true)
+            } else {
+                updatePrayer { if (fajr) it.copy(fajrName = name) else it.copy(athanName = name) }
+                showFlash(tr("SAVED · {0}", name.uppercase()))
+            }
+        }
+    }
+
+    fun removeAthan(fajr: Boolean) {
+        dev.console.launcher.athan.Athan.remove(getApplication(), fajr)
+        updatePrayer { if (fajr) it.copy(fajrName = null) else it.copy(athanName = null) }
+    }
+
+    fun previewAthan(p: dev.console.launcher.data.Prayer, mode: String, tag: String) =
+        dev.console.launcher.athan.Athan.preview(getApplication(), p, mode, tag)
+
+    fun stopAthan() = dev.console.launcher.athan.Athan.stop(getApplication())
+
+    /** Ends first-run setup and gives the first tab the phone's essentials if it's empty. */
+    /** Setup's current step; survives the restart that becoming the home app can cause. */
+    var onboardingStep by mutableIntStateOf(console.onboardingStep.coerceIn(0, 4))
+        private set
+
+    fun updateOnboardingStep(step: Int) {
+        dev.console.launcher.Trail.log("setup step ${step + 1}")
+        onboardingStep = step
+        console.onboardingStep = step
+    }
+
+    /** Persisted: the restart after the home-app choice must still know we asked. */
+    var homeAsked: Boolean
+        get() = console.homeAsked
+        set(v) { console.homeAsked = v }
+
+    fun finishOnboarding() {
+        dev.console.launcher.Trail.log("setup finished")
+        onboarding = false
+        console.finishOnboarding()
+        viewModelScope.launch {
+            repo.loaded.first { it }
+            val first = layout.value.tabs.first()
+            if (first.slots.all { it == null }) store.fillEmpty(first.id, withContext(Dispatchers.IO) { repo.essentials() })
+        }
+    }
+
+    fun openCoordPrompt() {
+        coordPrompt = "prayer"
+    }
+
+    fun openWeatherCoordPrompt() {
+        coordPrompt = "weather"
+    }
+
+    fun closeCoordPrompt() {
+        coordPrompt = null
+    }
+
+    /** "30.04, 31.24" or "30.04 31.24", for the place the prompt was opened for. */
+    fun submitCoordinates(text: String) {
+        val nums = Regex("-?\\d+(?:[.,]\\d+)?").findAll(text.replace("،", ","))
+            .map { it.value.replace(',', '.').toDouble() }.toList()
+        val forWeather = coordPrompt == "weather"
+        val ok = nums.size == 2 && if (forWeather) console.weatherPlace.setCoordinates(nums[0], nums[1]) else console.prayer.setCoordinates(nums[0], nums[1])
+        if (ok) {
+            coordPrompt = null
+            showFlash(
+                if (forWeather) tr("WEATHER LOCATION SET · {0}", weatherPlace.value.placeLabel)
+                else tr("PRAYER LOCATION SET · {0}", prayer.value.placeLabel),
+            )
+        } else {
+            showFlash(tr("ENTER LATITUDE, LONGITUDE · e.g. 30.04, 31.24"), alert = true)
+        }
+    }
+
+    fun hasLocationPermission(): Boolean = console.prayer.hasLocationPermission()
+
+    /** Prayer times: AUTO on follows the phone (checked now); off keeps the current place. */
+    fun setAutoLocate(on: Boolean) {
+        console.prayer.setAutoLocate(on)
+        dev.console.launcher.Trail.log("prayer place: " + if (on) "auto" else "kept")
+        if (on) {
+            viewModelScope.launch {
+                console.prayer.autoLocate(force = true)
+                showFlash(tr("LOCATION · AUTO · {0}", prayer.value.placeLabel))
+            }
+        } else {
+            showFlash(tr("PRAYER TIMES STAY ON {0} · [AUTO] TO FOLLOW YOU AGAIN", prayer.value.placeLabel), holdMs = 4_000)
+        }
+    }
+
+    /** The weather: AUTO on follows the phone (checked and fetched now); off keeps this place. */
+    fun setWeatherAuto(on: Boolean) {
+        console.weatherPlace.setAuto(on)
+        dev.console.launcher.Trail.log("weather place: " + if (on) "auto" else "kept")
+        if (on) atmos.refreshNow()
+        else showFlash(tr("WEATHER STAYS ON {0} · [AUTO] TO FOLLOW YOU AGAIN", weatherPlace.value.placeLabel), holdMs = 4_000)
+    }
+
+    fun locate() {
+        showFlash(tr("LOCATING…"), holdMs = 20_000)
+        viewModelScope.launch {
+            val ok = console.prayer.locate()
+            showFlash(if (ok) tr("PRAYER LOCATION SET · {0}", prayer.value.placeLabel) else tr("NO LOCATION FIX — USING {0}", prayer.value.placeLabel), alert = !ok)
+        }
+    }
+
+    fun exportTo(uri: Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exportJson().toByteArray()) }
+                }.isSuccess
+            }
+            showFlash(if (ok) tr("LAYOUT EXPORTED") else tr("EXPORT FAILED"), alert = !ok)
+        }
+    }
+
+    fun importFrom(uri: Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }
+            val ok = text != null && withContext(Dispatchers.IO) { store.importJson(text).isSuccess }
+            showFlash(if (ok) tr("LAYOUT IMPORTED") else tr("IMPORT FAILED: NOT A CONSOLE LAYOUT"), alert = !ok)
+        }
+    }
+
+    suspend fun backups(): List<BackupFile> = withContext(Dispatchers.IO) { store.backups() }
+
+    fun restore(backup: BackupFile) {
+        viewModelScope.launch {
+            val ok = store.restore(backup).isSuccess
+            showFlash(if (ok) tr("RESTORED {0}", backup.label) else tr("RESTORE FAILED"), alert = !ok)
+        }
+    }
+
+    fun rebuildIcons() {
+        viewModelScope.launch(Dispatchers.IO) {
+            icons.clearAll()
+            repo.requestRefresh()
+        }
+        showFlash(tr("ICON CACHE REBUILDING"))
+    }
+
+    suspend fun iconCacheBytes(): Long = withContext(Dispatchers.IO) { icons.diskBytes() }
+
+    suspend fun iconCacheCount(): Int = withContext(Dispatchers.IO) { icons.diskCount() }
+
+    private fun slotNo(slot: Int) = (slot + 1).toString().padStart(2, '0')
+
+    // ---- Status line ------------------------------------------------------------------
+
+    fun showFlash(text: String, alert: Boolean = false, holdMs: Long = 2_500) {
+        if (alert) dev.console.launcher.Trail.log("alert shown: " + text.substringBefore(":")) // no app names
+        val f = Flash(text, alert)
+        flash = f
+        flashJob?.cancel()
+        flashJob = viewModelScope.launch {
+            delay(holdMs)
+            if (flash?.id == f.id) flash = null
+        }
+    }
+}

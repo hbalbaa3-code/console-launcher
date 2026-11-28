@@ -1,0 +1,89 @@
+package dev.console.launcher
+
+import androidx.core.content.edit
+import android.app.Application
+import dev.console.launcher.data.AppRepository
+import dev.console.launcher.data.IconCache
+import dev.console.launcher.data.LayoutStore
+import dev.console.launcher.data.PrayerStore
+import dev.console.launcher.data.TelemetrySource
+import dev.console.launcher.data.WidgetSlot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Process-wide singletons. They live as long as the launcher process, so returning
+ * home never re-queries apps or re-decodes icons.
+ */
+class ConsoleApp : Application() {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    lateinit var icons: IconCache
+        private set
+    lateinit var apps: AppRepository
+        private set
+    lateinit var layout: LayoutStore
+        private set
+    lateinit var telemetry: TelemetrySource
+        private set
+    lateinit var widget: WidgetSlot
+        private set
+    lateinit var prayer: PrayerStore
+        private set
+    lateinit var weather: dev.console.launcher.data.WeatherStore
+        private set
+    /** Where the weather is for: its own place, separate from prayer times'. */
+    lateinit var weatherPlace: dev.console.launcher.data.WeatherPlaceStore
+        private set
+
+    /** First-run setup is shown once, and never to installs that already had a layout. */
+    var needsOnboarding = false
+        private set
+
+    fun finishOnboarding() {
+        needsOnboarding = false
+        getSharedPreferences("app", MODE_PRIVATE).edit { putBoolean("onboarded", true); remove("onboarding_step") }
+    }
+
+    /**
+     * The setup step on screen, saved on every move. Making Console the home app can restart
+     * the activity (or the whole process), and setup must come back where it was, not at 1.
+     */
+    var onboardingStep: Int
+        get() = getSharedPreferences("app", MODE_PRIVATE).getInt("onboarding_step", 0)
+        set(v) = getSharedPreferences("app", MODE_PRIVATE).edit { putInt("onboarding_step", v) }
+
+    /** Setup sent the user to the system "home app" choice and hasn't seen the answer yet. */
+    var homeAsked: Boolean
+        get() = getSharedPreferences("app", MODE_PRIVATE).getBoolean("home_asked", false)
+        set(v) = getSharedPreferences("app", MODE_PRIVATE).edit { putBoolean("home_asked", v) }
+
+    /** The boot sequence plays once per process start (reboot, or after the OS kills us). */
+    var bootShown = false
+
+    override fun onCreate() {
+        super.onCreate()
+        dev.console.launcher.i18n.I18n.init(this)
+        dev.console.launcher.i18n.Script.init(this)
+        CrashLog.install(this)
+        Trail.init(this)
+        icons = IconCache(this)
+        apps = AppRepository(this, appScope, icons)
+        layout = LayoutStore(this, appScope)
+        telemetry = TelemetrySource(this)
+        widget = WidgetSlot(this)
+        val appPrefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (!appPrefs.getBoolean("onboarded", false)) {
+            if (layout.hadSavedLayout) appPrefs.edit { putBoolean("onboarded", true) } else needsOnboarding = true
+        }
+        val locator = dev.console.launcher.data.Locator(this)
+        prayer = PrayerStore(this, locator)
+        weather = dev.console.launcher.data.WeatherStore(this)
+        weatherPlace = dev.console.launcher.data.WeatherPlaceStore(this, locator, prayer.config.value)
+        // The lock layer was removed in 0.1.33; drop its old switch so nothing refers to it.
+        runCatching { deleteSharedPreferences("lock") }
+        // Re-arm the next prayer alert (the alarm is lost on force-stop and some updates).
+        runCatching { dev.console.launcher.athan.Athan.schedule(this, prayer.config.value) }
+    }
+}

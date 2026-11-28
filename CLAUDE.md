@@ -1,0 +1,72 @@
+# Console launcher — working notes
+
+Personal Jetpack Compose home-screen launcher for the owner's Samsung Galaxy A56 (One UI,
+Android 15+). "Industrial Telemetry Console" look: OLED black, hairline panels, amber
+#FF9F1C accent, phosphor green #00E676 telemetry, monochrome app glyphs. See README.md for
+the feature list, controls and project map.
+
+## Looks
+
+`ui/theme/Theme.kt` `Palette` is the whole look and follows `Palette.look` (the LOOK setting,
+`LayoutState.look`): `telemetry` (above), or the two E-Ink pages `paper` (#F3F1EA, black ink)
+and `night` (black, light ink). On the INK looks every colour is a grey: never add a hue
+there, emphasis is ink strength and weight, `glow()` is a no-op, and anything colour-only
+(ACCENT picker, COLOR icons) is hidden in settings and onboarding (`Palette.ink` /
+`Look.of(layout.look).ink`). INK has its own icon setting (`inkIconMode`: grey/mono/hidden).
+Any new UI must read colours from `Palette` so it works on all three looks.
+
+## How changes ship
+
+- No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`,
+  which builds the release APK and publishes a GitHub Release (`build-N`) with `console.apk`.
+  The owner installs from the Releases page on the phone.
+- This repository is public (free Actions minutes). Its history began clean on 28 Nov 2026;
+  builds up to 62 live in the private `console-launcher-private`. Never commit a key, a
+  password or a token here.
+- Releases are signed with the owner's keys, never in the repository: the Actions secrets
+  `CONSOLE_KEYSTORE`/`CONSOLE_KEY_PASSWORD` (personal APK, `console.jks`) and
+  `CONSOLE_UPLOAD_KEYSTORE`/`CONSOLE_UPLOAD_PASSWORD` (Play upload key), decoded by
+  `ci/signing.sh`; a release fails without them. Updates install over the previous version
+  and keep the user's layout. Never change the keys, `applicationId`, or their passwords.
+- `versionCode` is the Actions run number plus 100 (above the private repo's builds); don't
+  hard-code it. Releases are `build-N` with that number.
+
+## Checking a build from a cloud session
+
+Raw Actions logs are often not downloadable from the sandbox. Instead, the workflow's
+"Report build errors" step puts compiler errors into a check-run annotation:
+
+```
+API=https://api.github.com/repos/hbalbaa3-code/console-launcher
+curl -sS "$API/actions/runs?per_page=1"        # latest run id/status
+curl -sS "$API/actions/runs/<RUN>/jobs"          # job id
+curl -sS "$API/check-runs/<JOB>/annotations"     # errors
+curl -sS "$API/releases/latest"                  # published APK
+```
+
+Push, wait for the run (~3 min), fix any `e:` errors, repeat until green. Only report a
+change as done once a release with `console.apk` exists for it.
+
+## Tests
+
+JVM unit tests live in `app/src/test` (JUnit 4, test-only) and run in CI before anything is
+published (`testPersonalReleaseUnitTest`). A failing test fails the build: no release. The
+"Test summary" step posts a notice annotation with counts. Covered: search ranking suite,
+calculator/units, prayer times vs published timetables, athan next-alert choice, layout
+file format. Add a test with any change to that logic.
+
+## Device test (the emulator robot)
+
+On demand only, to save Actions minutes (the owner's account ran out once): don't add a push
+trigger. When a feature lands, add a journey for it in `JourneyTest` and dispatch
+`device-test.yml` with `journeys` set to just that journey (`events` 0). See docs/TESTING.md.
+
+## Conventions
+
+- Kotlin + Compose only; no Flutter, no extra third-party dependencies without asking.
+- Avoid `fun setX(...)` next to a `var x` with a private setter in the same class (JVM
+  signature clash) — name such methods `updateX`.
+- Keep the home screen cheap: only the clock recomposes per second; telemetry is push-based;
+  icons come from `IconCache`.
+- Never add a NotificationListenerService, AccessibilityService or SMS permissions: Play
+  Protect then blocks installing the APK from the phone (the owner's only install route).

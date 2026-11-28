@@ -1,0 +1,139 @@
+name: Real Samsung test (Firebase Robo)
+
+# Firebase Test Lab's Robo crawler on real Samsung phones in Google's lab: it installs the
+# release console.apk, taps through every screen it can reach for a few minutes and records
+# logcat, screenshots and any crash. Dormant until the repo has two secrets:
+#   GCP_SA_KEY  - a Google Cloud service-account key (JSON) with the "Firebase Test Lab Admin"
+#                 and "Storage Object Viewer" roles on the project below
+#   GCP_PROJECT - the Firebase project id
+# (Setup steps: docs/TESTING.md.) The Spark (free) plan allows 5 real-device runs a day; this
+# uses 2 per run. The key is written to a temp file only and never printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: How many Samsung models (1-3)
+        default: '2'
+      minutes:
+        description: Robo time per device (minutes)
+        default: '5'
+  schedule:
+    - cron: '17 3 * * 1'   # Mondays 03:17 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firebase-robo
+  cancel-in-progress: false
+
+jobs:
+  robo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Check setup
+        id: gate
+        env:
+          KEY: ${{ secrets.GCP_SA_KEY }}
+          PROJECT: ${{ secrets.GCP_PROJECT }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$PROJECT" ]; then echo "on=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=0" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Firebase Robo::Not set up yet (add the GCP_SA_KEY and GCP_PROJECT secrets). Skipped."
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.gate.outputs.on == '1'
+
+      - uses: actions/setup-java@v5
+        if: steps.gate.outputs.on == '1'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.gate.outputs.on == '1'
+
+      - name: Signing keys
+        if: steps.gate.outputs.on == '1'
+        env:
+          NEED: console
+          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
+          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
+          CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
+          CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
+        run: bash ci/signing.sh
+
+      - name: Build release APK
+        if: steps.gate.outputs.on == '1'
+        run: |
+          bash ci/fetch-fonts.sh || echo "fonts skipped"
+          chmod +x gradlew
+          ./gradlew --no-daemon assemblePersonalRelease -PbuildNumber=$((${{ github.run_number }} + 100))
+          cp app/build/outputs/apk/personal/release/app-personal-release.apk console.apk
+
+      - name: Sign in to Google Cloud
+        if: steps.gate.outputs.on == '1'
+        env:
+          KEY: ${{ secrets.GCP_SA_KEY }}
+          PROJECT: ${{ secrets.GCP_PROJECT }}
+        run: |
+          umask 077
+          KEYFILE="$RUNNER_TEMP/sa.json"
+          printf '%s' "$KEY" > "$KEYFILE"
+          gcloud auth activate-service-account --key-file="$KEYFILE" --quiet >/dev/null
+          gcloud config set project "$PROJECT" --quiet >/dev/null
+          rm -f "$KEYFILE"
+
+      - name: Pick Samsung phones
+        if: steps.gate.outputs.on == '1'
+        id: pick
+        env:
+          N: ${{ github.event.inputs.devices || '2' }}
+        run: |
+          gcloud firebase test android models list --format=json > models.json
+          python3 ci/pick-samsung.py models.json "$N" > devices.txt
+          cat devices.txt
+          echo "::notice title=Robo devices::$(tr '\n' ' ' < devices.txt)"
+
+      - name: Run Robo
+        if: steps.gate.outputs.on == '1'
+        env:
+          MIN: ${{ github.event.inputs.minutes || '5' }}
+        run: |
+          mkdir -p out
+          ARGS=()
+          while read -r d; do [ -n "$d" ] && ARGS+=(--device "$d"); done < devices.txt
+          set -o pipefail
+          gcloud firebase test android run --type robo --app console.apk "${ARGS[@]}" \
+            --timeout "${MIN}m" --results-dir "console-robo-${{ github.run_number }}" \
+            --client-details matrixLabel="Console robo ${{ github.run_number }}" \
+            --format=json 2>&1 | tee out/gcloud.txt || true
+
+      - name: Collect results
+        if: steps.gate.outputs.on == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 ci/robo-summary.py out/gcloud.txt > out/report.md || echo "summary failed" > out/report.md
+          URL=$(grep -oE 'gs://[^ ]+console-robo-${{ github.run_number }}/?' out/gcloud.txt | head -1)
+          if [ -z "$URL" ]; then
+            B=$(grep -oE 'storage/browser/[^/]+/console-robo-${{ github.run_number }}' out/gcloud.txt | head -1 | sed 's#storage/browser/##')
+            [ -n "$B" ] && URL="gs://$B"
+          fi
+          if [ -n "$URL" ]; then
+            gsutil -m -q rsync -r -x '.*\.(mp4|webm)$' "$URL" out/robo || true
+          fi
+          # Crashes in this app only.
+          grep -rhE "Process: dev.console.launcher, PID|ANR in dev.console.launcher" out/robo 2>/dev/null | sort -u | head -40 > out/problems.txt || true
+          { echo; echo "## Crash lines in logcat"; if [ -s out/problems.txt ]; then echo '```'; cat out/problems.txt; echo '```'; else echo "None."; fi; } >> out/report.md
+          (cd out && zip -qr robo-report.zip .)
+          cat out/report.md
+          gh release view device-report >/dev/null 2>&1 || gh release create device-report --prerelease \
+            --title "Device test report" --notes "Latest CI robot and Firebase Robo reports. Replaced on every run."
+          gh release upload device-report out/robo-report.zip --clobber
+          if [ -s out/problems.txt ]; then echo "::error title=Firebase Robo::crashes found, see robo-report.zip"; exit 1; fi
+          echo "::notice title=Firebase Robo::$(head -c 600 out/report.md | tr '\n' ' ')"
