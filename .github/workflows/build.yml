@@ -112,7 +112,7 @@ jobs:
           files = [f for f in files if f.endswith(".xml")]
           if not files:
               print("::notice title=Lint::no report produced"); raise SystemExit
-          sev = collections.Counter(); ids = collections.Counter(); lines = []
+          sev = collections.Counter(); ids = collections.Counter(); lines = []; updates = []
           for p in files[:1]:
               for i in ET.parse(p).getroot().iter("issue"):
                   sev[i.get("severity")] += 1; ids[(i.get("severity"), i.get("id"))] += 1
@@ -120,7 +120,11 @@ jobs:
                       loc = i.find("location")
                       where = (loc.get("file","").split("/app/src/")[-1] + ":" + loc.get("line","?")) if loc is not None else "?"
                       lines.append(f"{i.get('id')} {where} {i.get('message')[:140]}")
+                  if i.get("id") in ("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") and len(updates) < 20:
+                      updates.append(i.get("message")[:160])
           top = ", ".join(f"{k[1]}×{v}" for k, v in ids.most_common(12))
+          if updates:
+              print("::notice title=Dependency updates::" + "%0A".join(u.replace("%","%25") for u in updates))
           print(f"::notice title=Lint::{dict(sev)} · top: {top}")
           if lines:
               text = "%0A".join(l.replace("%","%25") for l in lines)
