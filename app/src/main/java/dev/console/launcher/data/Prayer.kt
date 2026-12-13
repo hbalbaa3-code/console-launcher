@@ -1,6 +1,7 @@
 package dev.console.launcher.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -398,29 +399,7 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("prayer", Context.MODE_PRIVATE)
 
-    private val _config = MutableStateFlow(
-        PrayerConfig(
-            enabled = prefs.getBoolean("enabled", true),
-            lat = prefs.getFloat("lat", PrayerConfig.CAIRO_LAT.toFloat()).toDouble(),
-            lng = prefs.getFloat("lng", PrayerConfig.CAIRO_LNG.toFloat()).toDouble(),
-            located = prefs.getBoolean("located", false),
-            use24h = prefs.getBoolean("use24h", true),
-            method = prefs.getString("method", "auto") ?: "auto",
-            asrFactor = prefs.getInt("asr", 1).coerceIn(1, 2),
-            highLat = prefs.getString("highLat", "angle") ?: "angle",
-            offsets = (prefs.getString("offsets", null) ?: "0,0,0,0,0").split(',')
-                .map { it.trim().toIntOrNull() ?: 0 }.let { (it + List(5) { 0 }).take(5) },
-            showHijri = prefs.getBoolean("hijri", true),
-            hijriAdjust = prefs.getInt("hijriAdjust", 0),
-            alerts = (prefs.getString("alerts", null) ?: "off,off,off,off,off").split(',')
-                .map { it.trim().takeIf { m -> m in ALERT_MODES } ?: "off" }.let { (it + List(5) { "off" }).take(5) },
-            athanName = prefs.getString("athanName", null),
-            fajrName = prefs.getString("fajrName", null),
-            respectSilent = prefs.getBoolean("respectSilent", true),
-            autoLocate = prefs.getBoolean("autoLocate", true),
-            place = prefs.getString("place", null),
-        )
-    )
+    private val _config = MutableStateFlow(read(prefs))
     val config: StateFlow<PrayerConfig> = _config.asStateFlow()
 
     fun update(f: (PrayerConfig) -> PrayerConfig) = save(f(_config.value))
@@ -461,7 +440,62 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
 
     private fun save(c: PrayerConfig) {
         _config.value = c
-        prefs.edit()
+        write(prefs.edit(), c).apply()
+        runCatching { writeBootCopy(c) }
+        // Times, method or alert choices may have changed: re-arm the next alert.
+        runCatching { dev.console.launcher.athan.Athan.schedule(appContext, c) }
+    }
+
+    /** After an import wrote the settings file: read it again (and re-arm the athan). */
+    fun reload() {
+        val c = read(prefs)
+        // A recording that didn't come with the import (too big for the file) isn't there.
+        save(
+            c.copy(
+                athanName = c.athanName.takeIf { dev.console.launcher.athan.Athan.file(appContext, fajr = false).length() > 0 },
+                fajrName = c.fajrName.takeIf { dev.console.launcher.athan.Athan.file(appContext, fajr = true).length() > 0 },
+            )
+        )
+    }
+
+    /** Copies the settings to device-protected storage, for the athan before the first unlock. */
+    fun writeBootCopy(c: PrayerConfig = _config.value) {
+        write(bootPrefs(appContext).edit(), c).apply()
+    }
+
+    companion object {
+        private const val BOOT_PREFS = "prayer_boot"
+
+        private fun bootPrefs(ctx: Context): SharedPreferences =
+            dev.console.launcher.DirectBoot.storage(ctx).getSharedPreferences(BOOT_PREFS, Context.MODE_PRIVATE)
+
+        /** The settings as last saved, readable while the phone is still locked after a reboot. */
+        fun bootConfig(ctx: Context): PrayerConfig = read(bootPrefs(ctx))
+
+        private fun read(prefs: SharedPreferences): PrayerConfig =
+            PrayerConfig(
+                enabled = prefs.getBoolean("enabled", true),
+                lat = prefs.getFloat("lat", PrayerConfig.CAIRO_LAT.toFloat()).toDouble(),
+                lng = prefs.getFloat("lng", PrayerConfig.CAIRO_LNG.toFloat()).toDouble(),
+                located = prefs.getBoolean("located", false),
+                use24h = prefs.getBoolean("use24h", true),
+                method = prefs.getString("method", "auto") ?: "auto",
+                asrFactor = prefs.getInt("asr", 1).coerceIn(1, 2),
+                highLat = prefs.getString("highLat", "angle") ?: "angle",
+                offsets = (prefs.getString("offsets", null) ?: "0,0,0,0,0").split(',')
+                    .map { it.trim().toIntOrNull() ?: 0 }.let { (it + List(5) { 0 }).take(5) },
+                showHijri = prefs.getBoolean("hijri", true),
+                hijriAdjust = prefs.getInt("hijriAdjust", 0),
+                alerts = (prefs.getString("alerts", null) ?: "off,off,off,off,off").split(',')
+                    .map { it.trim().takeIf { m -> m in ALERT_MODES } ?: "off" }.let { (it + List(5) { "off" }).take(5) },
+                athanName = prefs.getString("athanName", null),
+                fajrName = prefs.getString("fajrName", null),
+                respectSilent = prefs.getBoolean("respectSilent", true),
+                autoLocate = prefs.getBoolean("autoLocate", true),
+                place = prefs.getString("place", null),
+            )
+
+        private fun write(e: SharedPreferences.Editor, c: PrayerConfig): SharedPreferences.Editor = e
             .putBoolean("enabled", c.enabled)
             .putFloat("lat", c.lat.toFloat())
             .putFloat("lng", c.lng.toFloat())
@@ -479,8 +513,5 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
             .putBoolean("respectSilent", c.respectSilent)
             .putBoolean("autoLocate", c.autoLocate)
             .putString("place", c.place)
-            .apply()
-        // Times, method or alert choices may have changed: re-arm the next alert.
-        runCatching { dev.console.launcher.athan.Athan.schedule(appContext, c) }
     }
 }

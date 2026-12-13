@@ -35,17 +35,24 @@ class WeatherPlaceStore(context: Context, private val locator: Locator, prayer: 
         if (!prefs.contains("lat")) {
             WeatherPlace.from(prayer).also { save(it) }
         } else {
-            WeatherPlace(
-                auto = prefs.getBoolean("auto", true),
-                lat = prefs.getFloat("lat", 0f).toDouble(),
-                lng = prefs.getFloat("lng", 0f).toDouble(),
-                located = prefs.getBoolean("located", false),
-                place = prefs.getString("place", null),
-                checkedAt = prefs.getLong("checkedAt", 0L),
-            )
+            read()
         },
     )
     val config: StateFlow<WeatherPlace> = _config.asStateFlow()
+
+    private fun read() = WeatherPlace(
+        auto = prefs.getBoolean("auto", true),
+        lat = prefs.getFloat("lat", 0f).toDouble(),
+        lng = prefs.getFloat("lng", 0f).toDouble(),
+        located = prefs.getBoolean("located", false),
+        place = prefs.getString("place", null),
+        checkedAt = prefs.getLong("checkedAt", 0L),
+    )
+
+    /** After an import wrote the settings file: read it again. */
+    fun reload() {
+        if (prefs.contains("lat")) _config.value = read()
+    }
 
     private fun update(f: (WeatherPlace) -> WeatherPlace) {
         val c = f(_config.value)

@@ -3,21 +3,21 @@
 ## How a build happens
 
 There's no local Android SDK. Builds happen on GitHub Actions (`.github/workflows/build.yml`), on
-every push to `main`, one at a time. Pushes queue rather than cancel each other.
+every push to `main` (and to `fix/**` branches, which build and test but publish nothing), one at a
+time. Pushes queue rather than cancel each other.
 
 | Step | What it does | Blocks the release? |
 |---|---|---|
-| Fetch fonts | JetBrains Mono and Space Grotesk (OFL) from google/fonts, cut to static weights | No (falls back to system fonts) |
+| Fetch fonts | JetBrains Mono, Space Grotesk and IBM Plex Sans Arabic (OFL) from a pinned google/fonts commit, cut to static weights | **Yes** (a release never ships with system fonts) |
 | `testPersonalReleaseUnitTest` | JVM unit tests | **Yes** |
-| `assemblePersonalDebug` | Debug build compiles | **Yes** |
 | `assemblePersonalRelease`, `bundlePlayRelease` | Signed APK and AAB (R8 + resource shrinking; `lintVital` fatal checks) | **Yes** |
-| `lintPersonalRelease` | Full lint; counts and the top issues appear as a "Lint" notice | No |
+| `lintPersonalRelease` | Full lint (`abortOnError`); counts and the top issues appear as a "Lint" notice | **Yes** |
 | Report build errors | Compiler errors and failing tests go into an `::error` annotation | — |
 | Test summary | A "Unit tests" notice with run, failed, error and skipped counts | — |
-| Publish release | Release `build-N`, titled "Console 0.1.N", with `console.apk` and `console-play.aab` | — |
+| Publish release | A separate job, `main` only, the only one allowed to write: release `build-N`, titled "Console 0.1.N", with `console.apk` and `console-play.aab`; keeps the newest 20 releases | — |
 
 **Versions:**
-- `versionCode` is the Actions run number.
+- `versionCode` is the Actions run number plus 100, and never below the newest `build-N` release plus 1.
 - `versionName` is `0.1.N` for the personal build and `1.0.N` for the Play build.
 - A failed run publishes nothing. Its number is skipped, so the release numbers can jump.
 

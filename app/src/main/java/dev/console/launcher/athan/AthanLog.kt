@@ -1,6 +1,8 @@
 package dev.console.launcher.athan
 
 import android.content.Context
+import android.content.SharedPreferences
+import dev.console.launcher.DirectBoot
 import android.os.PowerManager
 import androidx.core.content.edit
 import dev.console.launcher.data.Prayer
@@ -45,18 +47,40 @@ object AthanLog {
     private const val KEY = "events"
     private const val KEY_ARMED = "last_armed"
 
-    fun read(ctx: Context): List<Event> = runCatching {
-        val a = JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"))
+    /**
+     * Where the log lives: normal storage, or device-protected storage between a reboot and
+     * the first unlock (normal storage can't be read then). [mergeLocked] folds the second in.
+     */
+    private fun prefs(ctx: Context): SharedPreferences =
+        (if (DirectBoot.unlocked(ctx)) ctx else DirectBoot.storage(ctx)).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun decodeAll(json: String?): List<Event> = runCatching {
+        val a = JSONArray(json ?: "[]")
         (0 until a.length()).mapNotNull { Event.decode(a.getString(it)) }
     }.getOrDefault(emptyList())
+
+    fun read(ctx: Context): List<Event> = runCatching { decodeAll(prefs(ctx).getString(KEY, "[]")) }.getOrDefault(emptyList())
 
     @Synchronized
     fun add(ctx: Context, kind: Kind, prayer: Prayer?, detail: String) {
         runCatching {
             val list = appended(read(ctx), Event(System.currentTimeMillis(), kind, prayer, detail))
             val a = JSONArray().apply { list.forEach { put(it.encode()) } }
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, a.toString()) }
+            prefs(ctx).edit { putString(KEY, a.toString()) }
         }
+    }
+
+    /** After unlock: moves what was logged while locked into the normal log, in time order. */
+    @Synchronized
+    fun mergeLocked(ctx: Context) {
+        if (!DirectBoot.unlocked(ctx)) return
+        val locked = DirectBoot.storage(ctx).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val extra = decodeAll(locked.getString(KEY, null))
+        if (extra.isEmpty()) return
+        val all = (read(ctx) + extra).sortedBy { it.at }.takeLast(MAX)
+        val a = JSONArray().apply { all.forEach { put(it.encode()) } }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, a.toString()) }
+        locked.edit { clear() }
     }
 
     /**
@@ -65,13 +89,13 @@ object AthanLog {
      */
     fun armed(ctx: Context, p: Prayer, atMs: Long, exact: Boolean) {
         val key = "${p.name}@$atMs:$exact"
-        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = runCatching { prefs(ctx) }.getOrNull() ?: return
         if (prefs.getString(KEY_ARMED, null) == key) return
         prefs.edit { putString(KEY_ARMED, key) }
         add(ctx, Kind.ARMED, p, "FOR " + clock(atMs) + if (exact) " · EXACT" else " · INEXACT, MAY BE LATE")
     }
 
-    fun clear(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() }
+    fun clear(ctx: Context) = prefs(ctx).edit { clear() }
 
     fun clock(ms: Long): String =
         Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.US)).uppercase(Locale.US)

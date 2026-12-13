@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     /** Widget id between allocation and the end of bind/configure. */
     private var pendingWidget = -1
+    private var orphansChecked = false
 
     private val roleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (!vm.isDefaultHome()) {
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity(), ActivityActions {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The process may have started before the first unlock (for the athan); set up now.
+        (application as ConsoleApp).ensureReady()
         super.onCreate(savedInstanceState)
         // Window colour and system-bar icons for the chosen look, before the first frame.
         // The INK page used to be PAPER all day; it now turns over at Maghrib. Move a saved
@@ -128,7 +131,16 @@ class MainActivity : ComponentActivity(), ActivityActions {
         runCatching { slot.host.startListening() }
         // Re-arm the next prayer alert every time home comes back: covers a revoked/regranted
         // exact-alarm permission and OEM battery managers dropping alarms. One alarm, cheap.
-        runCatching { dev.console.launcher.athan.Athan.schedule(this) }
+        // Off the main thread: it reads the athan log's preferences.
+        val ctx = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { dev.console.launcher.athan.Athan.schedule(ctx) }
+        }
+        // Widget ids left behind by an add that never finished (process killed mid-setup).
+        if (!orphansChecked && pendingWidget <= 0) {
+            orphansChecked = true
+            runCatching { slot.releaseOrphans() }
+        }
         vm.onEnterHome()
     }
 
@@ -202,7 +214,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
     }
 
     private fun configureOrCommit(id: Int) {
-        val info = slot.info(id) ?: return cancelWidget()
+        val info = slot.info(id) ?: return cancelWidget(failed = true)
         if (slot.needsConfigure(info)) {
             try {
                 slot.host.startAppWidgetConfigureActivityForResult(this, id, 0, REQ_CONFIGURE, null)
@@ -232,10 +244,11 @@ class MainActivity : ComponentActivity(), ActivityActions {
         vm.showFlash("WIDGET ONLINE")
     }
 
-    private fun cancelWidget() {
+    /** [failed]: the widget couldn't be set up. Otherwise the user backed out on purpose. */
+    private fun cancelWidget(failed: Boolean = false) {
         if (pendingWidget > 0) slot.discard(pendingWidget)
         pendingWidget = -1
-        vm.showFlash("WIDGET NOT ADDED", alert = true)
+        if (failed) vm.showFlash("WIDGET NOT ADDED", alert = true) else vm.showFlash("WIDGET CANCELLED")
     }
 
     private companion object {

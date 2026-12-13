@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalTime
 
 class CommandsTest {
 
@@ -132,5 +133,64 @@ class CommandsTest {
         assertEquals("-40 °F", v("= -40 c to f"))
         assertEquals("0 K", v("= -273.15 c to k"))
         assertEquals("1140", v("= 1000 + 14%"))
+    }
+
+    // ---- timer / alarm ----------------------------------------------------------------
+
+    private fun timer(input: String) = Commands.parse(input) as Command.Timer
+    private fun alarm(input: String) = (Commands.parse(input) as Command.Alarm).time
+
+    @Test fun `timer in minutes`() {
+        assertEquals(300, timer("timer 5").seconds)
+        assertEquals(5400, timer("timer 90").seconds)
+        assertEquals(600, timer("Timer 10 min").seconds)
+        assertEquals(90, timer("timer 1.5").seconds)
+        assertEquals(600, timer("مؤقت ١٠").seconds)
+        assertEquals(Commands.MAX_TIMER_SECONDS, timer("timer 1440").seconds)
+    }
+
+    @Test fun `bad timers are commands with no length`() {
+        assertEquals(Command.Timer("", null), Commands.parse("timer "))
+        assertNull(timer("timer 0").seconds)
+        assertNull(timer("timer 1441").seconds)
+        assertNull(timer("timer 5x").seconds)
+    }
+
+    @Test fun `timer and alarm words alone stay app searches`() {
+        assertNull(Commands.parse("timer"))
+        assertNull(Commands.parse("alarm"))
+        assertNull(Commands.parse("alarm clock"))
+        assertNull(Commands.parse("timer app"))
+    }
+
+    @Test fun `alarm times`() {
+        assertEquals(LocalTime.of(7, 30), alarm("alarm 7:30 am"))
+        assertEquals(LocalTime.of(19, 30), alarm("alarm 07:30pm"))
+        assertEquals(LocalTime.of(19, 30), alarm("ALARM 7.30 PM"))
+        assertEquals(LocalTime.of(0, 0), alarm("alarm 12:00 am"))
+        assertEquals(LocalTime.of(12, 15), alarm("alarm 12:15 pm"))
+        assertEquals(LocalTime.of(7, 0), alarm("alarm 7 am"))
+        assertEquals(LocalTime.of(19, 30), alarm("alarm 19:30"))
+        assertEquals(LocalTime.of(6, 45), alarm("alarm 6:45 a.m."))
+        assertEquals(LocalTime.of(21, 0), alarm("منبه ٩ م"))
+        assertEquals(LocalTime.of(5, 10), alarm("منبه 5:10 ص"))
+    }
+
+    @Test fun `bad alarm times are commands with no time`() {
+        assertEquals(Command.Alarm("", null), Commands.parse("alarm "))
+        assertNull(alarm("alarm 13:00 pm"))
+        assertNull(alarm("alarm 7:75 am"))
+        assertNull(alarm("alarm 25:00"))
+        assertNull(alarm("alarm 7")) // morning or evening?
+        assertNull(alarm("alarm 0 am"))
+    }
+
+    @Test fun `clock labels`() {
+        assertEquals("10:00", Commands.clockLength(600))
+        assertEquals("0:45", Commands.clockLength(45))
+        assertEquals("1:30:00", Commands.clockLength(5400))
+        assertEquals(8 to 12, Commands.untilAlarm(LocalTime.of(23, 18), LocalTime.of(7, 30)))
+        assertEquals(0 to 1, Commands.untilAlarm(LocalTime.of(7, 29), LocalTime.of(7, 30)))
+        assertEquals(24 to 0, Commands.untilAlarm(LocalTime.of(7, 30), LocalTime.of(7, 30)))
     }
 }

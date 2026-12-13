@@ -30,7 +30,9 @@ const val ROWS_MIN = 1
 const val ROWS_MAX = 5
 const val MAX_TABS = 8
 const val TAB_NAME_MAX = 14
-private val LOOKS = setOf("telemetry", "paper", "night")
+// Every saved LOOK value, "ink" (Look.INK_AUTO, paper by day and night after Maghrib) included:
+// a value missing here is reset to telemetry each time the layout is read back.
+internal val LOOKS = setOf("telemetry", "paper", "night", "ink")
 private val INK_ICON_MODES = setOf("grey", "mono", "hidden")
 
 /** One dock tab: a name and rows × 4 pinned slots. */
@@ -229,7 +231,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
             it.copy(
                 launchCounts = it.launchCounts + (key to (it.launchCounts[key] ?: 0) + 1),
                 frecency = it.frecency + (key to (decay(old, now - last) + 1.0 to now)),
-            )
+            ).trimUsage(now)
         }
         countsJob?.cancel()
         countsJob = scope.launch {
@@ -485,3 +487,22 @@ internal fun decay(score: Double, ageMs: Long): Double =
 /** Apps ranked by time-decayed launches, best first. */
 fun LayoutState.frequentKeys(now: Long = System.currentTimeMillis()): List<String> =
     frecency.entries.sortedByDescending { (_, v) -> decay(v.first, now - v.second) }.map { it.key }
+
+/** The most apps whose usage is kept. Above this, the least used are dropped (often apps long uninstalled). */
+internal const val MAX_USAGE = 300
+
+/**
+ * Keeps launch counts and frecency to the [max] apps with the highest time-decayed score, so
+ * usage for apps that are long gone doesn't pile up in the layout file forever. Apps with a count
+ * but no frecency rank last. An app paused in a work profile keeps its score as long as it is
+ * among the [max] most used.
+ */
+internal fun LayoutState.trimUsage(now: Long, max: Int = MAX_USAGE): LayoutState {
+    val keys = launchCounts.keys + frecency.keys
+    if (keys.size <= max) return this
+    val keep = keys
+        .sortedByDescending { k -> frecency[k]?.let { decay(it.first, now - it.second) } ?: -1.0 }
+        .take(max)
+        .toSet()
+    return copy(launchCounts = launchCounts.filterKeys { it in keep }, frecency = frecency.filterKeys { it in keep })
+}

@@ -2,6 +2,11 @@ package dev.console.launcher
 
 import androidx.core.content.edit
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import dev.console.launcher.data.AppRepository
 import dev.console.launcher.data.IconCache
 import dev.console.launcher.data.LayoutStore
@@ -11,6 +16,7 @@ import dev.console.launcher.data.WidgetSlot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Process-wide singletons. They live as long as the launcher process, so returning
@@ -62,8 +68,39 @@ class ConsoleApp : Application() {
     /** The boot sequence plays once per process start (reboot, or after the OS kills us). */
     var bootShown = false
 
+    /** False only between a reboot and the first unlock, when just the athan may run. */
+    @Volatile
+    var ready = false
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        if (!DirectBoot.unlocked(this)) {
+            // Started before the first unlock (the athan's boot receiver): the stores can't be
+            // read yet. Set everything up the moment the phone is unlocked.
+            ContextCompat.registerReceiver(
+                this,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        runCatching { unregisterReceiver(this) }
+                        ensureReady()
+                    }
+                },
+                IntentFilter(Intent.ACTION_USER_UNLOCKED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            return
+        }
+        ensureReady()
+    }
+
+    /**
+     * Builds the process-wide stores. Runs once, at start when the phone is unlocked, else at
+     * the first unlock (and defensively from the activity and the athan receiver).
+     */
+    @Synchronized
+    fun ensureReady() {
+        if (ready || !DirectBoot.unlocked(this)) return
         dev.console.launcher.i18n.I18n.init(this)
         dev.console.launcher.i18n.Script.init(this)
         CrashLog.install(this)
@@ -81,9 +118,16 @@ class ConsoleApp : Application() {
         prayer = PrayerStore(this, locator)
         weather = dev.console.launcher.data.WeatherStore(this)
         weatherPlace = dev.console.launcher.data.WeatherPlaceStore(this, locator, prayer.config.value)
-        // The lock layer was removed in 0.1.33; drop its old switch so nothing refers to it.
-        runCatching { deleteSharedPreferences("lock") }
-        // Re-arm the next prayer alert (the alarm is lost on force-stop and some updates).
-        runCatching { dev.console.launcher.athan.Athan.schedule(this, prayer.config.value) }
+        ready = true
+        appScope.launch {
+            // The lock layer was removed in 0.1.33; drop its old switch so nothing refers to it.
+            runCatching { deleteSharedPreferences("lock") }
+            // Keep the copy the athan reads before the first unlock after a reboot, and fold
+            // in anything the athan logged while the phone was still locked.
+            runCatching { prayer.writeBootCopy() }
+            runCatching { dev.console.launcher.athan.AthanLog.mergeLocked(this@ConsoleApp) }
+            // Re-arm the next prayer alert (the alarm is lost on force-stop and some updates).
+            runCatching { dev.console.launcher.athan.Athan.schedule(this@ConsoleApp, prayer.config.value) }
+        }
     }
 }

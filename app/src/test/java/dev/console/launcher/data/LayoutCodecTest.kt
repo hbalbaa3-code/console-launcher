@@ -36,6 +36,20 @@ class LayoutCodecTest {
         assertEquals(s.copy(scratchRevision = back.scratchRevision), back)
     }
 
+    @Test fun `every look survives a save and reload`() {
+        // "ink" was once dropped on load, so INK reset to TELEMETRY after every restart.
+        for (look in listOf("telemetry", "paper", "night", "ink")) {
+            val s = LayoutState(tabs = listOf(Tab("home", "HOME", 1, List(4) { null })), activeId = "home", look = look)
+            val back = LayoutCodec.decode(JSONObject(LayoutCodec.encode(s).toString()))
+            assertEquals(look, back.look)
+        }
+    }
+
+    @Test fun `every look the app offers is a look the file keeps`() {
+        val offered = dev.console.launcher.ui.theme.Look.entries.map { it.key } + dev.console.launcher.ui.theme.Look.INK_AUTO
+        assertEquals(offered.toSet(), LOOKS)
+    }
+
     @Test fun `version 1 files with fixed pins still load`() {
         val v1 = JSONObject(
             """{"format":"console-layout","mode":"PLANT",
@@ -114,5 +128,23 @@ class LayoutCodecTest {
         val s = LayoutCodec.decode(odd)
         assertEquals("telemetry", s.look)
         assertEquals("grey", s.inkIconMode)
+    }
+
+    @Test fun `usage is trimmed to the most used apps`() {
+        val now = 1_000_000_000_000L
+        val day = 24L * 60 * 60 * 1000
+        val frecency = (0 until MAX_USAGE + 5).associate { i -> "app$i/Main" to (1.0 to now - i * day) }
+        val counts = frecency.keys.associateWith { 1 } + ("gone/Old" to 9)
+        val trimmed = LayoutState(launchCounts = counts, frecency = frecency).trimUsage(now)
+        assertEquals(MAX_USAGE, trimmed.frecency.size)
+        assertEquals(trimmed.frecency.keys, trimmed.launchCounts.keys)
+        assertTrue("app0/Main" in trimmed.frecency)
+        assertTrue("gone/Old" !in trimmed.launchCounts)
+        assertTrue("app${MAX_USAGE + 4}/Main" !in trimmed.frecency)
+    }
+
+    @Test fun `small usage is left alone`() {
+        val s = LayoutState(launchCounts = mapOf("a/B" to 2), frecency = mapOf("a/B" to (1.0 to 0L)))
+        assertEquals(s, s.trimUsage(now = 0L))
     }
 }

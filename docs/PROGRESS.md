@@ -7,7 +7,32 @@ Status labels, from weakest to strongest:
 - **Unit-tested (CI)**: JVM tests cover it and pass in CI.
 - **Device-verified**: someone has checked it on a phone.
 
-**Nothing below is device-verified yet.** The phone checks are in [RELEASE.md](RELEASE.md).
+The owner runs the app daily, but the phone checks in [RELEASE.md](RELEASE.md) aren't recorded here
+as done, so nothing below is marked device-verified.
+
+## Audit fixes and clock commands (13 Dec 2026)
+
+All 24 findings of the 13 Dec audit, plus two prompt commands. Implemented; compiled,
+unit-tested and linted in CI; not device-verified.
+
+- **INK look survives a restart** (critical): the layout file now keeps every look the app offers;
+  a test checks the two lists match.
+- **Athan after a restart**: re-armed at `LOCKED_BOOT_COMPLETED` from a device-protected copy of
+  the prayer settings, before the first unlock; personal build declares `USE_EXACT_ALARM`.
+- **App list**: one conflated worker applies package changes in order; work-profile
+  pause/resume refreshes the list, and opening a paused work app asks to resume it.
+- **CI**: actions pinned to SHAs, read-only token by default with a separate publish job, keys
+  decoded only inside the build step, fonts from a pinned commit and fatal if missing, lint
+  blocking, release numbers never go backwards, old releases pruned to 20.
+- **Backup**: export and import now carry prayer, weather place and custom athan recordings.
+- **Reach and legibility**: the search prompt sits at the bottom above the keyboard; settings
+  has a CLOSE at the bottom; the faint text colour meets 4.5:1 in every look.
+- **Smaller fixes**: athan audio focus and async prepare, unlocated warning names Cairo,
+  cancelled widget picks are quiet and orphaned widget IDs are released, usage history is
+  capped at 300 apps, a failed pull-down of the notification shade says so, the home cursor
+  stops blinking after a few seconds.
+- **`timer 10` / `alarm 7:30 am`** (also `مؤقت`, `منبه`): handed to the phone's Clock app with
+  `AlarmClock.ACTION_SET_TIMER` / `ACTION_SET_ALARM`; bad input shows how to type it.
 
 ## Testing layers (13 Nov 2026)
 
@@ -37,7 +62,7 @@ against the code. Decision: no Play Store release planned; no new features this 
 | Separate prayer and weather locations (ChatGPT) | Declined | Both are meant to follow you together |
 
 Still open: device test pass (RELEASE.md), screenshot tests (need a test library: ask first),
-signing keys in the repo (fine while private), Hijri sighting offset.
+signing keys in the repo (since moved to Actions secrets), Hijri sighting offset.
 
 ## Builds in this round (26 Oct 2026)
 

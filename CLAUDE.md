@@ -28,8 +28,14 @@ Any new UI must read colours from `Palette` so it works on all three looks.
   `CONSOLE_UPLOAD_KEYSTORE`/`CONSOLE_UPLOAD_PASSWORD` (Play upload key), decoded by
   `ci/signing.sh`; a release fails without them. Updates install over the previous version
   and keep the user's layout. Never change the keys, `applicationId`, or their passwords.
-- `versionCode` is the Actions run number plus 100 (above the private repo's builds); don't
-  hard-code it. Releases are `build-N` with that number.
+- `versionCode` is the Actions run number plus 100 (above the private repo's builds), and never
+  below the newest `build-N` release plus 1; don't hard-code it. Releases are `build-N` with
+  that number. Branches named `fix/**` build and test without publishing.
+- Every third-party action in `.github/workflows` is pinned to a commit SHA, and fonts come
+  from a pinned google/fonts commit. Keep them pinned when updating.
+- The signing secrets are only decoded inside the build step, never written to `GITHUB_ENV`.
+- Prayer settings are mirrored to device-protected storage so the athan re-arms before the
+  first unlock after a restart (`DirectBoot`, `PrayerStore.writeBootCopy`).
 
 ## Checking a build from a cloud session
 

@@ -2,6 +2,9 @@ package dev.console.launcher.data
 
 import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherActivityInfo
@@ -18,7 +21,9 @@ import android.os.UserManager
 import android.util.Log
 import java.text.Collator
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,11 +66,11 @@ class AppRepository(
         override fun onPackageAdded(packageName: String, user: UserHandle) = changed(packageName, user)
         override fun onPackageChanged(packageName: String, user: UserHandle) = changed(packageName, user)
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
-            packageNames.forEach { icons.invalidatePackage(it) }
+            scope.launch(Dispatchers.IO) { packageNames.forEach { icons.invalidatePackage(it) } }
             requestRefresh()
         }
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
-            packageNames.forEach { icons.invalidatePackage(it) }
+            scope.launch(Dispatchers.IO) { packageNames.forEach { icons.invalidatePackage(it) } }
             requestRefresh()
         }
     }
@@ -76,26 +81,54 @@ class AppRepository(
     }
 
     private val pendingPackages = LinkedHashSet<Pair<String, UserHandle>>()
-    private var pendingDiff: Job? = null
+    /** Wakes the one diff worker; conflated, so a burst of changes is one wake-up. */
+    private val diffSignal = Channel<Unit>(Channel.CONFLATED)
+
+    init {
+        // One worker applies package changes in order. Changes are never cancelled part-way
+        // (that used to drop a batch during Play Store burst updates): new ones queue up in
+        // [pendingPackages] and are picked up on the next pass.
+        scope.launch(Dispatchers.IO) {
+            for (signal in diffSignal) {
+                delay(150)
+                val batch = synchronized(pendingPackages) { pendingPackages.toList().also { pendingPackages.clear() } }
+                if (batch.isEmpty()) continue
+                try {
+                    applyDiff(batch)
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Package diff failed; doing a full reload", t)
+                    load()
+                }
+            }
+        }
+        // A work profile paused or resumed: its apps come and go as a whole.
+        val profiles = IntentFilter().apply {
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+        }
+        ContextCompat.registerReceiver(
+            appContext,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = requestRefresh()
+            },
+            profiles,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
 
     /**
      * One package was added, removed or updated: re-query just that package and splice its
      * entries into the sorted list. Bursts (Play Store batch updates) are coalesced.
      */
     private fun changed(packageName: String, user: UserHandle) {
-        icons.invalidatePackage(packageName)
         synchronized(pendingPackages) { pendingPackages += packageName to user }
-        pendingDiff?.cancel()
-        pendingDiff = scope.launch(Dispatchers.IO) {
-            delay(150)
-            val batch = synchronized(pendingPackages) { pendingPackages.toList().also { pendingPackages.clear() } }
-            try {
-                applyDiff(batch)
-            } catch (t: Throwable) {
-                Log.w(TAG, "Package diff failed; doing a full reload", t)
-                load()
-            }
-        }
+        // Icon files are deleted off the main thread (this callback runs on it).
+        scope.launch(Dispatchers.IO) { icons.invalidatePackage(packageName) }
+        diffSignal.trySend(Unit)
     }
 
     /**
@@ -223,16 +256,40 @@ class AppRepository(
         }.distinct()
     }
 
+    // The default home app may turn its user's work profile back on without MODIFY_QUIET_MODE.
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun resumeProfile(user: UserHandle): Boolean =
+        runCatching { userManager.requestQuietModeEnabled(false, user); true }.getOrDefault(false)
+
     fun infoFor(app: AppEntry): LauncherActivityInfo? = infos[app.key]
 
-    fun launch(app: AppEntry, sourceBounds: Rect?, options: Bundle?): Boolean = try {
-        launcherApps.startMainActivity(app.component, app.user, sourceBounds, options)
-        true
-    } catch (e: ActivityNotFoundException) {
-        requestRefresh()
-        false
-    } catch (e: SecurityException) {
-        false
+    /**
+     * Why [app] can't open right now, for the prompt, or null when nothing is known: its work
+     * profile is paused, or the app is paused (an app timer, Digital Wellbeing or an admin).
+     */
+    fun whyNotOpen(app: AppEntry): String? {
+        if (app.isOtherProfile && runCatching { userManager.isQuietModeEnabled(app.user) }.getOrDefault(false)) {
+            return "WORK APPS PAUSED"
+        }
+        val flags = runCatching { launcherApps.getApplicationInfo(app.packageName, 0, app.user)?.flags ?: 0 }.getOrDefault(0)
+        return if (flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED != 0) "APP PAUSED · APP TIMER OR FOCUS MODE" else null
+    }
+
+    fun launch(app: AppEntry, sourceBounds: Rect?, options: Bundle?): Boolean {
+        // Work apps paused: ask Android to turn them back on (it asks the user to confirm),
+        // instead of failing. Allowed because Console is the home app.
+        if (app.isOtherProfile && runCatching { userManager.isQuietModeEnabled(app.user) }.getOrDefault(false)) {
+            return resumeProfile(app.user)
+        }
+        return try {
+            launcherApps.startMainActivity(app.component, app.user, sourceBounds, options)
+            true
+        } catch (e: ActivityNotFoundException) {
+            requestRefresh()
+            false
+        } catch (e: SecurityException) {
+            false
+        }
     }
 
     /**

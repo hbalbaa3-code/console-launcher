@@ -213,7 +213,9 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicText(
             when {
-                !cfg.located -> tr("PRAYER · SET LOCATION IN [SYS]")
+                // Not located: the times shown are Cairo's, minutes off elsewhere (Alexandria
+                // is ~5 min later). Say so where the times are.
+                !cfg.located -> tr("PRAYER · CAIRO TIMES · SET LOCATION IN [SYS]")
                 inexact -> tr("PRAYER · ALERTS MAY BE LATE")
                 else -> tr("PRAYER")
             },

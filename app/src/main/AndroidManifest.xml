@@ -27,6 +27,9 @@
          dialer opens with the number filled in. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- "timer 10" and "alarm 7:30 am" in the drawer hand the timer or alarm to the phone's Clock
+         app (AlarmClock.ACTION_SET_TIMER / ACTION_SET_ALARM), which owns it from then on. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- Android 11+ package visibility: see every launchable app. -->
@@ -73,15 +76,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Direct-boot aware (with the receiver): after a reboot the athan is re-armed and can
+             play before the first unlock, from a device-protected copy of the prayer settings. -->
         <service
             android:name=".athan.AthanService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".athan.AthanReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />

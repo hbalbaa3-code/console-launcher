@@ -24,6 +24,18 @@ sealed interface Command {
 
     /** `:` shows what's available; an unknown `:x` does too, naming [unknown]. */
     data class Help(val unknown: String? = null) : Command
+
+    /**
+     * `timer 10`, `مؤقت 10`: a timer in the phone's Clock app. [typed] is the text after the
+     * word; [seconds] is null while it isn't a usable length yet (empty, 0, over a day).
+     */
+    data class Timer(val typed: String, val seconds: Int?) : Command
+
+    /**
+     * `alarm 7:30 am`, `alarm 19:30`, `منبه 7:30 م`: a one-time alarm in the phone's Clock app.
+     * [typed] is the text after the word; [time] is null while it isn't a valid time yet.
+     */
+    data class Alarm(val typed: String, val time: java.time.LocalTime?) : Command
 }
 
 object Commands {
@@ -34,6 +46,7 @@ object Commands {
         val t = input.trimStart()
         if (t.isEmpty()) return null
         callTarget(t)?.let { return Command.Call(it) }
+        clockCommand(t)?.let { return it }
         if (t[0] == '=') return calc(t.substring(1))
         if (t[0] != ':') return null
         val head = t.drop(1).takeWhile { !it.isWhitespace() }.lowercase(Locale.US)
@@ -108,6 +121,90 @@ object Commands {
         val p = callPrefixes.firstOrNull { lower.startsWith(it) } ?: return null
         return t.trimStart().substring(p.length).trim()
     }
+
+    // ---- timer / alarm ----------------------------------------------------------------
+
+    private val timerWords = listOf("timer ", "مؤقت ")
+    private val alarmWords = listOf("alarm ", "منبه ", "منبّه ")
+
+    /** The longest timer the Clock app takes: 24 hours. */
+    const val MAX_TIMER_SECONDS = 24 * 60 * 60
+
+    /**
+     * "timer 10" or "alarm 7:30 am". Like "call", the word needs a space after it, and the rest
+     * has to be empty or start with a digit, so "timer" and "alarm clock" stay app searches.
+     */
+    fun clockCommand(t: String): Command? {
+        val lower = t.trimStart().lowercase(Locale.ROOT)
+        fun rest(words: List<String>): String? {
+            val w = words.firstOrNull { lower.startsWith(it) } ?: return null
+            val r = digitsToLatin(t.trimStart().substring(w.length).trim())
+            return r.takeIf { it.isEmpty() || it[0].isDigit() }
+        }
+        rest(timerWords)?.let { return Command.Timer(it, timerSeconds(it)) }
+        rest(alarmWords)?.let { return Command.Alarm(it, alarmTime(it)) }
+        return null
+    }
+
+    private val timerPattern = Regex(
+        "^(\\d+(?:[.,]\\d+)?)\\s*(m|min|mins|minute|minutes|د|دقيقة|دقائق|دقايق)?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "10", "10 min", "1.5" (90 s) → seconds; null for 0, over a day, or anything else. */
+    fun timerSeconds(text: String): Int? {
+        val m = timerPattern.matchEntire(text.trim()) ?: return null
+        val minutes = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
+        val seconds = Math.round(minutes * 60).toInt()
+        return seconds.takeIf { it in 1..MAX_TIMER_SECONDS }
+    }
+
+    private val alarmPattern = Regex(
+        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.|a|p|ص|م|صباحا|صباحًا|مساء|مساءً)?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * "7:30 am", "7:30pm", "7 am", "07.30 PM", "12:00 am" (midnight), "19:30" (24-hour when no
+     * am/pm). Null for anything that isn't a real time ("13:00 pm", "7:75", "25:00").
+     */
+    fun alarmTime(text: String): java.time.LocalTime? {
+        val m = alarmPattern.matchEntire(text.trim()) ?: return null
+        val h = m.groupValues[1].toIntOrNull() ?: return null
+        val min = m.groupValues[2].ifEmpty { "0" }.toIntOrNull() ?: return null
+        if (min !in 0..59) return null
+        val suffix = m.groupValues[3].lowercase(Locale.ROOT)
+        val pm = suffix.startsWith("p") || suffix.startsWith("م")
+        val am = suffix.startsWith("a") || suffix.startsWith("ص")
+        val hour = when {
+            am || pm -> {
+                if (h !in 1..12) return null
+                (h % 12) + if (pm) 12 else 0
+            }
+            m.groupValues[2].isEmpty() -> return null // "alarm 7" alone: morning or evening?
+            else -> h.takeIf { it in 0..23 } ?: return null
+        }
+        return java.time.LocalTime.of(hour, min)
+    }
+
+    /** A timer length the way the Clock app shows it: "10:00", "1:30:00", "0:45". */
+    fun clockLength(seconds: Int): String {
+        val h = seconds / 3600
+        val m = seconds % 3600 / 60
+        val s = seconds % 60
+        return if (h > 0) "%d:%02d:%02d".format(Locale.US, h, m, s) else "%d:%02d".format(Locale.US, m, s)
+    }
+
+    /** Hours and minutes from [now] until an alarm at [at] next rings (later today, or tomorrow). */
+    fun untilAlarm(now: java.time.LocalTime, at: java.time.LocalTime): Pair<Int, Int> {
+        val nowMin = now.hour * 60 + now.minute
+        val atMin = at.hour * 60 + at.minute
+        val diff = (atMin - nowMin + 24 * 60 - 1) % (24 * 60) + 1 // 1..1440: the same minute means tomorrow
+        return diff / 60 to diff % 60
+    }
+
+    private fun digitsToLatin(s: String): String =
+        s.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
 
     private fun calc(expr: String): Command.Calc {
         val e = expr.trim()

@@ -22,6 +22,7 @@ import dev.console.launcher.data.AppIndex
 import dev.console.launcher.data.BackupFile
 import dev.console.launcher.data.BatteryReading
 import dev.console.launcher.data.Command
+import dev.console.launcher.data.Commands
 import dev.console.launcher.data.IconCache
 import dev.console.launcher.data.LayoutState
 import dev.console.launcher.data.StorageReading
@@ -395,7 +396,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
             }
         } else {
-            showFlash(tr("LAUNCH FAILED: {0}", app.label.uppercase()), alert = true)
+            val why = runCatching { repo.whyNotOpen(app) }.getOrNull()
+            showFlash(if (why != null) tr(why) + " · " + app.label.uppercase() else tr("LAUNCH FAILED: {0}", app.label.uppercase()), alert = true)
         }
         return ok
     }
@@ -480,7 +482,52 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             is Command.Help -> false
             is Command.Call -> false // the drawer places calls (it owns the permission prompts)
+            is Command.Timer -> {
+                val seconds = cmd.seconds ?: run {
+                    showFlash(tr("TIMER · TYPE MINUTES, 1 TO 1440"), alert = true)
+                    return false
+                }
+                val intent = Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                    .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                clockIntent(intent, tr("TIMER SET · {0}", Commands.clockLength(seconds)))
+            }
+            is Command.Alarm -> {
+                val at = cmd.time ?: run {
+                    showFlash(tr("ALARM · TYPE A TIME LIKE 7:30 AM"), alert = true)
+                    return false
+                }
+                val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(android.provider.AlarmClock.EXTRA_HOUR, at.hour)
+                    .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, at.minute)
+                    .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                val shown = at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US))
+                clockIntent(intent, tr("ALARM SET · {0}", shown))
+            }
         }
+    }
+
+    /**
+     * Hands a timer or alarm to the phone's Clock app, which owns it from then on (it rings,
+     * snoozes and lists it, and survives a restart). Says so in the prompt, or that no clock
+     * app took it.
+     */
+    private fun clockIntent(intent: Intent, done: String): Boolean {
+        val ctx = getApplication<Application>()
+        val ok = runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { dev.console.launcher.Trail.log("clock: " + it::class.simpleName) }
+            .isSuccess
+        if (ok) {
+            showFlash(done)
+            query = ""
+            viewModelScope.launch {
+                delay(400)
+                closeDrawer()
+            }
+        } else {
+            showFlash(tr("NO CLOCK APP TOOK IT"), alert = true)
+        }
+        return ok
     }
 
     // ---- Settings ---------------------------------------------------------------------
@@ -646,10 +693,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(store.exportJson().toByteArray()) }
+                    // The layout, plus prayer and weather settings and the athan recordings.
+                    val json = org.json.JSONObject(store.exportJson())
+                        .put(dev.console.launcher.data.SettingsBackup.KEY, dev.console.launcher.data.SettingsBackup.export(ctx))
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toString(2).toByteArray()) }
                 }.isSuccess
             }
-            showFlash(if (ok) tr("LAYOUT EXPORTED") else tr("EXPORT FAILED"), alert = !ok)
+            showFlash(if (ok) tr("EXPORTED · LAYOUT, PRAYER, ATHAN") else tr("EXPORT FAILED"), alert = !ok)
         }
     }
 
@@ -660,7 +710,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
             }
             val ok = text != null && withContext(Dispatchers.IO) { store.importJson(text).isSuccess }
-            showFlash(if (ok) tr("LAYOUT IMPORTED") else tr("IMPORT FAILED: NOT A CONSOLE LAYOUT"), alert = !ok)
+            // Files from 0.1.105 on also carry prayer and weather settings and the athan files.
+            val settings = if (ok) withContext(Dispatchers.IO) {
+                runCatching {
+                    org.json.JSONObject(text!!).optJSONObject(dev.console.launcher.data.SettingsBackup.KEY)?.let {
+                        dev.console.launcher.data.SettingsBackup.restore(ctx, it)
+                        true
+                    } ?: false
+                }.getOrDefault(false)
+            } else false
+            if (settings) {
+                console.prayer.reload()
+                console.weatherPlace.reload()
+            }
+            showFlash(
+                when {
+                    !ok -> tr("IMPORT FAILED: NOT A CONSOLE LAYOUT")
+                    settings -> tr("IMPORTED · LAYOUT, PRAYER, ATHAN")
+                    else -> tr("LAYOUT IMPORTED")
+                },
+                alert = !ok,
+            )
         }
     }
 

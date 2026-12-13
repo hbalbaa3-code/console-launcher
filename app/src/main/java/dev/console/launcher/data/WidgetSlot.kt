@@ -95,6 +95,12 @@ class WidgetSlot(context: Context) {
         runCatching { host.deleteAppWidgetId(id) }
     }
 
+    /** Frees ids this host allocated but never showed (an add interrupted part-way). */
+    fun releaseOrphans() {
+        val keep = _state.value.id
+        host.appWidgetIds.filter { it != keep }.forEach { runCatching { host.deleteAppWidgetId(it) } }
+    }
+
     fun remove() {
         _state.value.id?.let { discard(it) }
         save(WidgetState())

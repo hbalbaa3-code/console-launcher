@@ -367,9 +367,10 @@ apps installed from the phone that declare those.
 No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml` on
 GitHub Actions:
 
-1. Fetches JetBrains Mono, Space Grotesk and IBM Plex Sans Arabic (all SIL OFL) into
-   `app/src/main/res/font/`, cutting static weights from the variable fonts.
-2. Builds `assemblePersonalRelease bundlePlayRelease` with `versionCode` = run number.
+1. Fetches JetBrains Mono, Space Grotesk and IBM Plex Sans Arabic (all SIL OFL) from a pinned
+   google/fonts commit into `app/src/main/res/font/`, cutting static weights from the variable fonts.
+2. Runs unit tests and lint, then builds `assemblePersonalRelease bundlePlayRelease` with
+   `versionCode` = run number + 100.
 3. Publishes Release `build-N` with `console.apk` and `console-play.aab`.
 
 Build errors are copied into a check-run annotation, so they're readable via the API.

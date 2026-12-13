@@ -113,6 +113,10 @@ object Athan {
     }
 
     fun recordingFor(ctx: Context, p: Prayer): Recording {
+        // The user's own files can't be read before the first unlock after a reboot.
+        if (!dev.console.launcher.DirectBoot.unlocked(ctx)) {
+            return if (p == Prayer.FAJR) Recording.BuiltIn(R.raw.athan_fajr) else Recording.BuiltIn(R.raw.athan_regular)
+        }
         val fajr = file(ctx, fajr = true).takeIf { it.length() > 0 }
         val regular = file(ctx, fajr = false).takeIf { it.length() > 0 }
         return when (choose(p, fajr != null, regular != null)) {
@@ -204,7 +208,11 @@ object Athan {
         _armed.value = next
     }
 
-    private fun config(ctx: Context): PrayerConfig = (ctx.applicationContext as ConsoleApp).prayer.config.value
+    /** The prayer settings; before the first unlock after a reboot, their device-protected copy. */
+    private fun config(ctx: Context): PrayerConfig {
+        val app = ctx.applicationContext as ConsoleApp
+        return if (app.ready) app.prayer.config.value else dev.console.launcher.data.PrayerStore.bootConfig(ctx)
+    }
 
     // ---- Firing ------------------------------------------------------------------------
 

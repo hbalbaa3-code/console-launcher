@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import dev.console.launcher.ui.theme.LocalType
 import dev.console.launcher.ui.theme.Palette
 import dev.console.launcher.ui.theme.glow
@@ -86,13 +91,27 @@ fun CommandLine(
 
 @Composable
 private fun BlinkCursor() {
-    val tick by rememberTicker(530)
+    // Blinks for a few seconds each time home shows, then holds steady, so an idle home screen
+    // isn't redrawn twice a second for hours.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val on by produceState(true, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeat(BLINKS) {
+                value = it % 2 == 0
+                delay(530)
+            }
+            value = true
+        }
+    }
     Box(
         Modifier
             .padding(start = 4.dp)
             .size(width = 8.dp, height = 15.dp)
             // State is read in the layer block: blinking redraws one layer, no recomposition.
-            .graphicsLayer { alpha = if ((tick / 530) % 2 == 0L) 1f else 0f }
+            .graphicsLayer { alpha = if (on) 1f else 0f }
             .background(Palette.Amber),
     )
 }
+
+/** About eight seconds of blinking. Even, so it ends on "on". */
+private const val BLINKS = 16

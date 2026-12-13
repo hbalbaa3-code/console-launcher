@@ -2,11 +2,13 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    # main publishes a release; fix/** branches only build and test (nothing is published).
+    branches: [main, 'fix/**']
   workflow_dispatch:
 
+# Read-only by default. Only the publish job, on main, may write (to create the release).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build
@@ -17,37 +19,58 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      number: ${{ steps.version.outputs.number }}
     steps:
-      - uses: actions/checkout@v5
+      # Third-party actions are pinned to full commit SHAs (tags can be moved), because the
+      # signing keys are decoded in this job.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      # JetBrains Mono + Space Grotesk (SIL OFL) from google/fonts, cut to static weights.
-      # If this fails the app falls back to the system mono/sans, so the build carries on.
+      # JetBrains Mono + Space Grotesk + IBM Plex Sans Arabic (SIL OFL) from a pinned google/fonts
+      # commit, cut to static weights. A missing font fails the build: the look depends on them.
       - name: Fetch fonts
-        continue-on-error: true
-        run: |
-          bash ci/fetch-fonts.sh
+        run: bash ci/fetch-fonts.sh
 
-      - name: Signing keys
+      # versionCode = run number + 100, but never at or below the newest release: if the
+      # workflow is ever recreated (run numbers restart), Android would refuse the "older"
+      # update and a reinstall would wipe the layout.
+      - name: Version number
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[].tag_name | select(startswith("build-")) | ltrimstr("build-") | tonumber] | max // 0')
+          n=$(( GITHUB_RUN_NUMBER + 100 ))
+          if [ "$last" -ge "$n" ]; then n=$(( last + 1 )); fi
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Version::build $n (newest release: build-$last)"
+
+      # The keys exist only inside this one step: decoded, used by Gradle, then deleted. They
+      # never reach $GITHUB_ENV, so no later step or action's post-run can read them.
+      - name: Build release APK
         env:
           NEED: all
+          SIGNING_TO_ENV: '0'
           CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
           CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
           CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
           CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
-        run: bash ci/signing.sh
-
-      - name: Build release APK
+          BUILD_NUMBER: ${{ steps.version.outputs.number }}
         run: |
+          trap 'rm -f "$RUNNER_TEMP/console.jks" "$RUNNER_TEMP/upload.jks"' EXIT
+          source ci/signing.sh
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalDebug assemblePersonalRelease bundlePlayRelease lintPersonalRelease -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalRelease bundlePlayRelease lintPersonalRelease -PbuildNumber="$BUILD_NUMBER" 2>&1 | tee build.log
 
       # Surface compiler/Gradle errors as one annotation so they're readable without the raw log.
       - name: Report build errors
@@ -104,16 +127,52 @@ jobs:
               print(f"::notice title=Lint errors::{text}")
           PY
 
+      - name: Keep the build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: console-build
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/personal/release/app-personal-release.apk
+            app/build/outputs/bundle/playRelease/app-play-release.aab
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: console-build
+          path: out
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          N: ${{ needs.build.outputs.number }}
         run: |
-          N=$((${{ github.run_number }} + 100))
           TAG="build-$N"
-          cp app/build/outputs/apk/personal/release/app-personal-release.apk console.apk
-          cp app/build/outputs/bundle/playRelease/app-play-release.aab console-play.aab
-          MSG=$(git log -1 --pretty=%s)
+          cp "$(find out -name app-personal-release.apk)" console.apk
+          cp "$(find out -name app-play-release.aab)" console-play.aab
+          MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
           gh release create "$TAG" console.apk console-play.aab \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --title "Console 0.1.$N" \
             --notes "$MSG" \
             --latest
+
+      # One release per push piles up: keep the newest 20 (enough to roll back a few weeks).
+      - name: Prune old releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("build-"))] | sort_by(.tag_name | ltrimstr("build-") | tonumber) | reverse | .[20:] | .[].tag_name' |
+          while read -r tag; do
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          done

@@ -115,7 +115,11 @@ object Palette {
     val PhosphorDim: Color get() = pick(Color(0xFF0E3B25), Color(0xFFCFCCC3), Color(0xFF2A2A2A))
     val Text: Color get() = pick(Color(0xFFE4E6EB), Color(0xFF161616), Color(0xFFE2E0D9))
     val Dim: Color get() = pick(Color(0xFF8B909C), Color(0xFF4F4D48), Color(0xFFA5A39C))
-    val Faint: Color get() = pick(Color(0xFF4B505C), Color(0xFF85827A), Color(0xFF6A6862))
+    /**
+     * Small labels (9sp readout labels). At least 4.5:1 against the page on every look, the
+     * accessibility minimum for small text; still clearly quieter than [Dim].
+     */
+    val Faint: Color get() = pick(Color(0xFF6E7687), Color(0xFF6E6C65), Color(0xFF78766F))
     /** Red on the console; on an INK page alerts are ink too and read by weight and wording. */
     val Alert: Color get() = pick(Color(0xFFFF5F52), Color(0xFF000000), Color(0xFFFFFFFF))
 }

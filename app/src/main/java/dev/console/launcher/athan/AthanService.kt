@@ -79,20 +79,29 @@ class AthanService : Service() {
 
     private fun requestFocus() {
         val am = getSystemService(AudioManager::class.java) ?: return
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        // A second play (a preview while the athan sounds, or the next alert) replaces the
+        // first. Give up the old request first: otherwise its listener hears our own new
+        // request as a focus loss and stops the service, new sound included.
+        focus?.let { am.abandonAudioFocusRequest(it) }
+        lateinit var req: AudioFocusRequest
+        req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attrs)
             .setOnAudioFocusChangeListener { change ->
                 // A phone call or another alarm takes over: stop rather than talk over it.
-                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stopSelf()
+                // Only for the request still in use; a replaced one is ignored.
+                if (focus === req && (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)) stopSelf()
             }
             .build()
         focus = req
-        am.requestAudioFocus(req)
+        if (am.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // Not granted (rare for the alarm stream): play anyway, the alarm must be heard.
+            Log.w(TAG, "audio focus not granted; playing anyway")
+        }
     }
 
     private fun playRecording(rec: Athan.Recording): Boolean {
-        // Held locally until it is actually playing, so a failed prepare()/start() can never
-        // leave a MediaPlayer (and the partial wake lock it holds while started) behind.
+        // Held locally until preparing has started, so a failed setup can never leave a
+        // MediaPlayer (and the partial wake lock it holds while started) behind.
         val mp = MediaPlayer()
         return runCatching {
             mp.setAudioAttributes(attrs)
@@ -107,22 +116,29 @@ class AthanService : Service() {
                 playBeep()
                 true
             }
-            mp.prepare()
-            // Starts quiet and rises to full alarm volume over FADE_MS, so it never blasts
-            // into a quiet room (or at Fajr). The beep stays instant.
-            mp.setVolume(Athan.fadeLevel(0), Athan.fadeLevel(0))
-            mp.start()
-            player = mp
-            val started = android.os.SystemClock.uptimeMillis()
-            val step = object : Runnable {
-                override fun run() {
-                    val p = player ?: return
-                    val v = Athan.fadeLevel(android.os.SystemClock.uptimeMillis() - started)
-                    runCatching { p.setVolume(v, v) }
-                    if (v < 1f) handler.postDelayed(this, 150)
+            mp.setOnPreparedListener { ready ->
+                if (player !== ready) return@setOnPreparedListener
+                // Starts quiet and rises to full alarm volume over FADE_MS, so it never blasts
+                // into a quiet room (or at Fajr). The beep stays instant.
+                ready.setVolume(Athan.fadeLevel(0), Athan.fadeLevel(0))
+                ready.start()
+                val started = android.os.SystemClock.uptimeMillis()
+                val step = object : Runnable {
+                    override fun run() {
+                        val p = player ?: return
+                        val v = Athan.fadeLevel(android.os.SystemClock.uptimeMillis() - started)
+                        runCatching { p.setVolume(v, v) }
+                        if (v < 1f) handler.postDelayed(this, 150)
+                    }
                 }
+                handler.postDelayed(step, 150)
             }
-            handler.postDelayed(step, 150)
+            // Prepared off the main thread (a long user recording could freeze the screen);
+            // the error listener above falls back to the beep if it can't be decoded.
+            mp.prepareAsync()
+            // Set in the same main-thread pass as prepareAsync, so the prepared callback
+            // (posted to this thread) always finds it.
+            player = mp
             true
         }.onFailure {
             Log.w(TAG, "recording failed, beeping instead", it)

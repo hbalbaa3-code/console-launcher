@@ -119,7 +119,9 @@ See [RELEASE.md](RELEASE.md).
 - next-alert and recording choice;
 - the layout format and presets.
 
-There are no instrumentation tests: CI has no emulator, and none has been set up.
+Instrumentation runs separately: the on-demand "Device test" workflow drives the app on an
+Android 15 emulator (scripted journeys, cold starts, monkey stress). It is not part of every build;
+see TESTING.md.
 
 ## Decisions and their reasons
 
@@ -131,13 +133,13 @@ There are no instrumentation tests: CI has no emulator, and none has been set up
 | No lock layer (removed in 0.1.33) | It duplicated the home HUD, needed an overlay permission and a permanent service, and could never replace the secure keyguard |
 | One alarm for the next alert only | Can't duplicate; small to reason about; re-armed often |
 | Presets are bundles of section toggles | One UI, no migration; existing layouts read as "Console" |
-| Personal signing key in the repository | So CI builds install over each other; see SECURITY.md for the exposure and options |
+| Signing keys as Actions secrets, never in the repository | So CI builds install over each other without the keys being public; see SECURITY.md |
 
 ## Known limitations
 
 - **Not checked on a phone yet:** alarm delivery under One UI battery management, every settings
   intent on One UI, TalkBack, the largest font scale, Arabic layout of the new rows.
-- Search runs on the main thread during composition. Timing is shown in DIAGNOSTICS; it hasn't
-  been measured on the target phone.
+- Search ranks on the main thread, memoised per keystroke. For a few hundred apps it is well under
+  a frame; timing is shown in DIAGNOSTICS.
 - One widget slot.
-- No instrumentation tests.
+- Instrumentation tests run on demand only ("Device test" workflow), not on every push.

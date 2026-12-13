@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -281,94 +282,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
             .imePadding()
             .padding(horizontal = 16.dp),
     ) {
-        // Prompt
-        Row(
-            Modifier
-                .padding(top = 12.dp)
-                .fillMaxWidth()
-                .height(54.dp)
-                .panel(border = Palette.Amber)
-                .padding(start = 14.dp, end = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(">", style = type.mono.copy(color = Palette.Amber, fontSize = (16f * type.scale).sp).glow())
-            Spacer(Modifier.width(10.dp))
-            BasicTextField(
-                value = field,
-                onValueChange = {
-                    field = it
-                    vm.updateQuery(it.text)
-                },
-                singleLine = true,
-                textStyle = type.mono.copy(fontSize = (16f * type.scale).sp),
-                cursorBrush = SolidColor(Palette.Amber),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.None,
-                    autoCorrectEnabled = false,
-                    imeAction = ImeAction.Go,
-                ),
-                keyboardActions = KeyboardActions(onGo = { submit() }),
-                modifier = Modifier.weight(1f).focusRequester(focus),
-                decorationBox = { inner ->
-                    Box {
-                        if (query.isEmpty()) {
-                            BasicText(tr("query apps…"), style = type.mono.copy(fontSize = (16f * type.scale).sp, color = Palette.Faint), maxLines = 1)
-                        }
-                        inner()
-                    }
-                },
-            )
-            if (query.isNotEmpty()) {
-                BracketButton(tr("CLR"), onClick = { vm.updateQuery("") })
-            } else {
-                listOf("=", ":w", ":t").forEach { prefix ->
-                    PrefixPill(prefix) {
-                        haptics.scrub()
-                        vm.updateQuery("$prefix ")
-                        runCatching { focus.requestFocus() }
-                        keyboard?.show()
-                    }
-                }
-            }
-            BracketButton(tr("ESC"), onClick = vm::closeDrawer)
-        }
-
-        // Status register
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                when {
-                    pick != null -> tr("ASSIGN → {0}/{1}", layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
-                    command != null -> tr("COMMAND")
-                    else -> tr("INDEX")
-                },
-                style = type.header.copy(color = if (pick != null || command != null) Palette.Amber else Palette.Dim),
-            )
-            Spacer(Modifier.weight(1f))
-            val flash = vm.flash
-            if (command != null) {
-                if (flash != null) {
-                    BasicText(flash.text, style = type.monoSmall.copy(color = if (flash.alert) Palette.Alert else Palette.Phosphor), maxLines = 1)
-                }
-            } else {
-                val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
-                BasicText(
-                    when {
-                        numberQuery != null && results.isEmpty() -> tr("NUMBER · ↵ OPENS THE DIALER")
-                        none -> tr("NO APP · ↵ SEARCHES THE WEB")
-                        results.isEmpty() && query.isNotEmpty() -> tr("NO APP")
-                        else -> "${results.size}/${index.apps.size}"
-                    },
-                    style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
-                )
-            }
-        }
-
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val showRail = query.isEmpty() && results.size > 20
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().nestedScroll(hideOnDrag),
-                contentPadding = PaddingValues(bottom = 16.dp, end = if (showRail) 26.dp else 0.dp),
+                contentPadding = PaddingValues(top = 12.dp, end = if (showRail) 26.dp else 0.dp),
+                // Few results sit just above the prompt, within reach of one thumb.
+                verticalArrangement = Arrangement.Bottom,
             ) {
                 if (callCmd != null) {
                     item(key = "h:call") { GroupHeader(tr("CALL"), callMatches.size.takeIf { it > 0 }) }
@@ -484,6 +405,88 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 )
             }
         }
+        // Status register
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                when {
+                    pick != null -> tr("ASSIGN → {0}/{1}", layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
+                    command != null -> tr("COMMAND")
+                    else -> tr("INDEX")
+                },
+                style = type.header.copy(color = if (pick != null || command != null) Palette.Amber else Palette.Dim),
+            )
+            Spacer(Modifier.weight(1f))
+            val flash = vm.flash
+            if (command != null) {
+                if (flash != null) {
+                    BasicText(flash.text, style = type.monoSmall.copy(color = if (flash.alert) Palette.Alert else Palette.Phosphor), maxLines = 1)
+                }
+            } else {
+                val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
+                BasicText(
+                    when {
+                        numberQuery != null && results.isEmpty() -> tr("NUMBER · ↵ OPENS THE DIALER")
+                        none -> tr("NO APP · ↵ SEARCHES THE WEB")
+                        results.isEmpty() && query.isNotEmpty() -> tr("NO APP")
+                        else -> "${results.size}/${index.apps.size}"
+                    },
+                    style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
+                )
+            }
+        }
+
+        // Prompt: at the bottom, under the thumb, right above the keyboard.
+        Row(
+            Modifier
+                .padding(bottom = 12.dp)
+                .fillMaxWidth()
+                .height(54.dp)
+                .panel(border = Palette.Amber)
+                .padding(start = 14.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(">", style = type.mono.copy(color = Palette.Amber, fontSize = (16f * type.scale).sp).glow())
+            Spacer(Modifier.width(10.dp))
+            BasicTextField(
+                value = field,
+                onValueChange = {
+                    field = it
+                    vm.updateQuery(it.text)
+                },
+                singleLine = true,
+                textStyle = type.mono.copy(fontSize = (16f * type.scale).sp),
+                cursorBrush = SolidColor(Palette.Amber),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Go,
+                ),
+                keyboardActions = KeyboardActions(onGo = { submit() }),
+                modifier = Modifier.weight(1f).focusRequester(focus),
+                decorationBox = { inner ->
+                    Box {
+                        if (query.isEmpty()) {
+                            BasicText(tr("query apps…"), style = type.mono.copy(fontSize = (16f * type.scale).sp, color = Palette.Faint), maxLines = 1)
+                        }
+                        inner()
+                    }
+                },
+            )
+            if (query.isNotEmpty()) {
+                BracketButton(tr("CLR"), onClick = { vm.updateQuery("") })
+            } else {
+                listOf("=", ":w", ":t").forEach { prefix ->
+                    PrefixPill(prefix) {
+                        haptics.scrub()
+                        vm.updateQuery("$prefix ")
+                        runCatching { focus.requestFocus() }
+                        keyboard?.show()
+                    }
+                }
+            }
+            BracketButton(tr("ESC"), onClick = vm::closeDrawer)
+        }
+
     }
 }
 
@@ -573,6 +576,8 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
         is Command.Note -> cmd.text.isNotBlank()
         is Command.Call -> false
         is Command.Help -> false
+        is Command.Timer -> cmd.seconds != null
+        is Command.Alarm -> cmd.time != null
     }
     Column(
         Modifier
@@ -618,6 +623,41 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            is Command.Timer -> {
+                BasicText(tr("TIMER · CLOCK APP · ↵ TO START"), style = type.readoutLabel)
+                Spacer(Modifier.height(4.dp))
+                BasicText(
+                    when {
+                        cmd.seconds != null -> Commands.clockLength(cmd.seconds)
+                        cmd.typed.isEmpty() -> tr("type minutes… timer 10")
+                        else -> tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5")
+                    },
+                    style = if (cmd.seconds != null) type.readout.copy(color = Palette.Phosphor)
+                    else type.mono.copy(color = if (cmd.typed.isEmpty()) Palette.Faint else Palette.Alert),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            is Command.Alarm -> {
+                BasicText(tr("ALARM · CLOCK APP · ↵ TO SET"), style = type.readoutLabel)
+                Spacer(Modifier.height(4.dp))
+                val at = cmd.time
+                if (at != null) {
+                    val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
+                    BasicText(
+                        at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)),
+                        style = type.readout.copy(color = Palette.Phosphor),
+                    )
+                    BasicText(tr("RINGS IN {0} H {1} MIN", h.toString(), m.toString()), style = type.monoSmall)
+                } else {
+                    BasicText(
+                        if (cmd.typed.isEmpty()) tr("type a time… alarm 7:30 am") else tr("NOT A TIME YET · 7:30 am, 7 pm, 19:30"),
+                        style = type.mono.copy(color = if (cmd.typed.isEmpty()) Palette.Faint else Palette.Alert),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             is Command.Help -> {
                 if (cmd.unknown != null) {
                     BasicText(tr("UNKNOWN COMMAND :{0}", cmd.unknown), style = type.readoutLabel.copy(color = Palette.Alert))
@@ -635,6 +675,8 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                     "0100 123" to tr("A NUMBER SHOWS WHOSE IT IS"),
                     "bluetooth" to tr("SETTINGS BY NAME: wifi, display, sound…"),
                     "call ahmed" to tr("CALL A CONTACT OR A NUMBER · اتصل"),
+                    "timer 10" to tr("TIMER IN MINUTES · CLOCK APP · مؤقت"),
+                    "alarm 7:30 am" to tr("ALARM AT A TIME · CLOCK APP · منبه"),
                 ).forEach { (k, v) ->
                     Row(Modifier.padding(vertical = 2.dp)) {
                         BasicText(k, style = type.mono.copy(color = Palette.Amber), modifier = Modifier.width(110.dp))

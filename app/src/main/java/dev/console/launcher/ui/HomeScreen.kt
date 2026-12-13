@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import dev.console.launcher.data.BatteryReading
+import dev.console.launcher.data.NetReading
+import dev.console.launcher.data.PrayerConfig
+import dev.console.launcher.data.StorageReading
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,9 +46,11 @@ import dev.console.launcher.i18n.tr
 fun HomeScreen(vm: LauncherViewModel) {
     val index by vm.index.collectAsStateWithLifecycle()
     val layout by vm.layout.collectAsStateWithLifecycle()
-    val battery by vm.battery.collectAsStateWithLifecycle()
-    val storage by vm.storage.collectAsStateWithLifecycle()
-    val network by vm.network.collectAsStateWithLifecycle()
+    // Read only inside LiveHud (and the first-frame boot lines), so a battery or network change
+    // redraws the HUD, not the whole home screen.
+    val batteryState = vm.battery.collectAsStateWithLifecycle()
+    val storageState = vm.storage.collectAsStateWithLifecycle()
+    val networkState = vm.network.collectAsStateWithLifecycle()
     val prayer by vm.prayer.collectAsStateWithLifecycle()
     val weatherPlace by vm.weatherPlace.collectAsStateWithLifecycle()
 
@@ -105,8 +112,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                                         vm.openDrawer()
                                     }
                                     total > threshold -> {
-                                        haptics.tick()
-                                        expandNotifications(ctx)
+                                        if (expandNotifications(ctx)) haptics.tick() else {
+                                            haptics.reject()
+                                            vm.showFlash(tr("CAN'T OPEN NOTIFICATIONS · SWIPE FROM THE TOP EDGE"), alert = true)
+                                        }
                                     }
                                 }
                             },
@@ -149,10 +158,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                     if (n != fitLevel) fitLevel = n
                 }
                 Column(Modifier.weight(1f).onSizeChanged { topH = it.height }) {
-                    TelemetryHud(
-                        battery = battery,
-                        storage = storage,
-                        network = network,
+                    LiveHud(
+                        battery = batteryState,
+                        storage = storageState,
+                        network = networkState,
                         prayer = prayer,
                         modifier = Modifier.reveal(0).onSizeChanged { hudH = it.height },
 
@@ -259,6 +268,8 @@ fun HomeScreen(vm: LauncherViewModel) {
                     if (!prayer.enabled || !prayer.located) null
                     else dev.console.launcher.data.PrayerCalc.next(java.time.LocalDateTime.now(), prayer.lat, prayer.lng, prayer.params)
                 }
+                val battery = batteryState.value
+                val network = networkState.value
                 val lines = listOf(
                     BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else tr("{0} FOUND", index.apps.size)),
                     BootLine(tr("ICONS"), when { icons < 0 -> "…"; icons == 0 -> tr("DRAWING"); else -> tr("{0} CACHED", icons) }),
@@ -302,13 +313,40 @@ private fun DefaultHomeBanner(onSet: () -> Unit) {
     }
 }
 
-/** Pulls down the notification shade. Hidden-but-allowed framework API used by launchers. */
+/**
+ * Pulls down the notification shade. Hidden-but-allowed framework API used by launchers; there is
+ * no public one. Returns false when a future Android or a vendor build removes it, so the swipe
+ * says so instead of silently doing nothing.
+ */
 @SuppressLint("WrongConstant")
-private fun expandNotifications(context: Context) {
-    runCatching {
-        val service = context.getSystemService("statusbar")
+private fun expandNotifications(context: Context): Boolean {
+    val service = context.getSystemService("statusbar") ?: return false
+    return runCatching {
         Class.forName("android.app.StatusBarManager")
             .getMethod("expandNotificationsPanel")
             .invoke(service)
-    }
+        true
+    }.getOrDefault(false)
+}
+
+/** The HUD with its live readings read here, so only this part recomposes when they change. */
+@Composable
+private fun LiveHud(
+    battery: State<BatteryReading?>,
+    storage: State<StorageReading?>,
+    network: State<NetReading?>,
+    prayer: PrayerConfig,
+    modifier: Modifier,
+    hidden: Set<String>,
+    size: HomeFit.Hud,
+) {
+    TelemetryHud(
+        battery = battery.value,
+        storage = storage.value,
+        network = network.value,
+        prayer = prayer,
+        modifier = modifier,
+        hidden = hidden,
+        size = size,
+    )
 }
