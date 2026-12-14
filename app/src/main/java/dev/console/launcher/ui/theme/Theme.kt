@@ -233,7 +233,7 @@ private class TypefaceFont(val typeface: android.graphics.Typeface, override val
  * Letter spacing is for Latin capitals only: Arabic letters join, so tracked styles drop it
  * when the interface is Arabic.
  */
-class ConsoleType(fonts: ConsoleFonts, val scale: Float, arabic: Boolean = false) {
+class ConsoleType(fonts: ConsoleFonts, val scale: Float, private val arabic: Boolean = false) {
     private val k = scale
     /** Tracking for capitals; none for Arabic, whose letters must stay joined. */
     private fun track(v: Float) = if (arabic) 0.sp else (v * k).sp

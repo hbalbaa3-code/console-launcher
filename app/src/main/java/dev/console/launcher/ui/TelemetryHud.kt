@@ -342,7 +342,7 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
             )
             else -> Triple(
                 Script.prayerPhrase("NEXT · {0}", Script.prayer(next.prayer)),
-                Script.prayerPhrase("IN {0}", Words.span(next.minutesLeft, ar, dig)),
+                Script.prayerPhrase("IN {0}", Words.span(next.minutesLeft.toInt(), ar, dig)),
                 next.at,
             )
         }
@@ -389,7 +389,7 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
             Spacer(Modifier.weight(1f))
             BasicText(
                 if (recent != null) Script.prayerPhrase("{0} · {1} AGO", Script.prayer(recent.first), Words.minutes(recent.second.toInt(), ar, dig))
-                else Script.prayerPhrase("{0} IN {1}", Script.prayer(next.prayer), Words.span(next.minutesLeft, ar, dig)),
+                else Script.prayerPhrase("{0} IN {1}", Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
                 style = type.readoutLabel.copy(color = if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
