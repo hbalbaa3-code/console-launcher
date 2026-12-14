@@ -414,7 +414,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "METERED" to "محدود",
     "SUNRISE" to "الشروق",
     "LAST 1/3" to "الثلث الأخير",
-    "DEFAULT · CAIRO" to "افتراضي · القاهرة",
+    "CAIRO · NOT SET" to "القاهرة مؤقتًا",
     "MEM REFRESHED · {0}G FREE" to "تم تحديث الذاكرة · {0}G متاحة",
     "CONVERT · LENGTH AREA VOLUME WEIGHT TEMP PRESSURE SPEED FLOW TIME ENERGY POWER FORCE TORQUE ANGLE DATA · k M B" to "تحويل · طول مساحة حجم وزن حرارة ضغط سرعة تدفق وقت طاقة قدرة قوة عزم زاوية بيانات · k M B",
     "AUTO-LAUNCH" to "فتح تلقائي",
@@ -949,4 +949,5 @@ internal val ARABIC: Map<String, String> = mapOf(
     "CONSOLE · WIDGET" to "Console · الأداة",
     "CONSOLE · BACKUP & EXPORT" to "Console · النسخ والتصدير",
     "CONSOLE · BUG REPORT" to "Console · بلاغ عطل",
+    "MIDNIGHT" to "منتصف الليل",
 )

@@ -571,7 +571,7 @@ internal fun PrayerStrip(
         }
         Spacer(Modifier.height(6.dp))
         HudText(
-            cfg.placeLabel.let { if (it.startsWith("DEFAULT")) tr(it) else it } + " · " +
+            cfg.placeLabel + " · " +
                 (if (cfg.method == "auto") tr("AUTO") + " · " else "") + tr(cfg.resolvedMethod.label) +
                 (if (cfg.asrFactor == 2) " · " + tr("HANAFI") else ""),
             style = type.readoutLabel,

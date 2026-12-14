@@ -347,6 +347,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 tr("WEATHER"),
                 if (weatherOpen) tr("UPDATES · PLACE · PRIVACY")
                 else if ("weather" in layout.hidden) tr("HIDDEN")
+                else if (!weatherPlace.located && !weatherPlace.auto) tr("NOT SET · USING CAIRO")
                 else (if (weatherPlace.auto) tr("AUTO") else tr("FIXED")) + " · " + weatherPlace.placeLabel,
                 open = weatherOpen, onToggle = { openGroups = openGroups.toggle("weather") },
             ) {

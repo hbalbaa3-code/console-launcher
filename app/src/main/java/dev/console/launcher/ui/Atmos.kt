@@ -70,6 +70,7 @@ import dev.console.launcher.ui.theme.Palette
 import dev.console.launcher.ui.theme.Shapes
 import dev.console.launcher.ui.theme.Space
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.widthIn
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -264,12 +265,14 @@ private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boo
 private fun outlookClock(): Pair<(LocalDateTime) -> String, (LocalDateTime) -> String> {
     val h24 = UiPrefs.clock24h
     val tmrw = tr("TMRW")
-    return remember(h24, tmrw) {
+    val midnight = tr("MIDNIGHT")
+    return remember(h24, tmrw, midnight) {
         val f = if (h24) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h a", dev.console.launcher.i18n.I18n.locale)
         val start: (LocalDateTime) -> String = { t ->
             (if (t.toLocalDate().isAfter(java.time.LocalDate.now())) "$tmrw " else "") + t.format(f)
         }
-        val end: (LocalDateTime) -> String = { t -> t.format(f) }
+        // "19:00–MIDNIGHT" reads at a glance; "19:00–00:00" looks like a day long.
+        val end: (LocalDateTime) -> String = { t -> if (t.hour == 0 && t.minute == 0) midnight else t.format(f) }
         start to end
     }
 }
@@ -395,7 +398,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                 TempTrace(w.hours.take(24), Modifier.fillMaxWidth().height(40.dp))
                 TraceLabels(w.hours.take(24), every = 6)
                 Spacer(Modifier.height(12.dp))
-                SheetLabel(tr("WEEK"))
+                SheetLabel(tr("WEEK"), end = if (w.days.take(6).any { it.rain >= 10 }) tr("RAIN") else null)
                 val lo = w.days.minOfOrNull { it.min } ?: 0.0
                 val hi = w.days.maxOfOrNull { it.max } ?: 1.0
                 w.days.take(6).forEachIndexed { i, d -> DayRow(d, i == 0, lo, hi) }
@@ -559,12 +562,14 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
 }
 
 @Composable
-private fun SheetLabel(text: String) {
+private fun SheetLabel(text: String, end: String? = null) {
     val type = LocalType.current
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         HudText(text, style = type.readoutLabel.copy(color = Palette.Dim))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f).height(1.dp).background(Palette.Line))
+        // Names the column under it (the week's chance of rain), so "40%" isn't a riddle.
+        if (end != null) HudText(end, style = type.readoutLabel.copy(color = Palette.Amber, textAlign = androidx.compose.ui.text.style.TextAlign.End), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp).widthIn(min = 38.dp))
     }
 }
 
