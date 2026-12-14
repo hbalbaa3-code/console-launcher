@@ -123,4 +123,16 @@ class UnitsTest {
         assertEquals("413601.408 km", lines[2]?.display)
         assertEquals("62.1371192237 mph", lines[3]?.display)
     }
+
+    @Test fun `answers read grouped, conversions rounded to what they measure`() {
+        assertEquals("413,601.41 km", (Commands.implicit("257k mi to km") as Command.Calc).shown)
+        assertEquals("413601.408 km", (Commands.implicit("257k mi to km") as Command.Calc).value) // copy stays whole
+        assertEquals("208,333.333333", Calc.display(2_500_000.0 / 12))
+        assertEquals("295.02", Calc.display(295.024859711, conversion = true))
+        assertEquals("16.4042", Calc.display(16.4041994751, conversion = true))
+        assertEquals("0.19685", Calc.display(0.196850393701, conversion = true))
+        assertEquals("-1,234,567", Calc.display(-1234567.0))
+        assertEquals("4,410", Calc.display(4410.0))
+        assertEquals("1.000000e+15", Calc.display(1e15))
+    }
 }

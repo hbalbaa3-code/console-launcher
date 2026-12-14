@@ -315,8 +315,8 @@ private fun StripCell(
 
 /** [full] when it fits the room left, else [short], else nothing: never a word cut short. */
 @Composable
-private fun FullOrShort(full: String, short: String?, style: androidx.compose.ui.text.TextStyle) {
-    androidx.compose.ui.layout.Layout({
+private fun FullOrShort(full: String, short: String?, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    androidx.compose.ui.layout.Layout(modifier = modifier, content = {
         HudText(full, style = style, maxLines = 1, softWrap = false)
         HudText(short ?: "", style = style, maxLines = 1, softWrap = false)
     }) { ms, c ->
@@ -480,10 +480,12 @@ internal fun PrayerStrip(
             val passed = !isNext && at.isBefore(now)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(
+                    // The whole name (MAGHRIB) when the column has room; FJR, MGR at large text.
+                    FullOrShort(
+                        Script.prayer(pr),
                         Script.prayerShort(pr),
-                        style = type.readoutLabel.copy(color = if (isNext) Palette.Text else Palette.Faint, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
-                        maxLines = 1,
+                        type.readoutLabel.copy(color = if (isNext) Palette.Text else Palette.Faint, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
+                        Modifier.weight(1f, fill = false),
                     )
                     // A sound alert is set for this prayer: a small speaker (two waves for the
                     // athan, one for a beep). Not a music note: the athan is not music.

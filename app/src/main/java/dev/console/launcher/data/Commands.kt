@@ -11,7 +11,8 @@ sealed interface Command {
      * (with the unit), [copy] what goes to the clipboard (the bare number). Both are null
      * while the expression is incomplete or invalid.
      */
-    data class Calc(val expr: String, val value: String?, val copy: String? = value) : Command
+    /** [value] and [copy] are plain ("413601.408 km"); [shown] is for reading ("413,601.41 km"). */
+    data class Calc(val expr: String, val value: String?, val copy: String? = value, val shown: String? = value) : Command
 
     /** `:w query` — search the web in the default browser. */
     data class Web(val query: String) : Command
@@ -293,9 +294,10 @@ object Commands {
         Units.split(e)?.let { (numExpr, from, to) ->
             val v = Calc.eval(numExpr)?.let { Units.convert(it, from, to) }
             val num = v?.let(Calc::format)
-            return Command.Calc(e, num?.let { "$it ${to.symbol}" }, num)
+            return Command.Calc(e, num?.let { "$it ${to.symbol}" }, num, v?.let { "${Calc.display(it, conversion = true)} ${to.symbol}" })
         }
-        return Command.Calc(e, Calc.eval(rewritePercent(e))?.let(Calc::format))
+        val r = Calc.eval(rewritePercent(e))
+        return Command.Calc(e, r?.let(Calc::format), shown = r?.let { Calc.display(it) })
     }
 }
 
@@ -583,6 +585,29 @@ object Calc {
         if (v.isInfinite()) return if (v > 0) "∞" else "-∞"
         val bd = BigDecimal(v).round(MathContext(12)).stripTrailingZeros()
         return if (bd.abs() >= BigDecimal("1e15")) "%.6e".format(Locale.US, v) else bd.toPlainString()
+    }
+
+    /**
+     * The answer for reading: thousands grouped (413,601.408). A unit conversion is also rounded
+     * to what a measurement means: 2 decimals from 100 up (295.02 lb·ft), 4 from 1, else 6
+     * significant digits. Copying still takes [format]'s plain, full number.
+     */
+    fun display(v: Double, conversion: Boolean = false): String {
+        if (v == 0.0 || v.isNaN() || v.isInfinite() || kotlin.math.abs(v) >= 1e15) return format(v)
+        val a = kotlin.math.abs(v)
+        var bd = BigDecimal(v).round(MathContext(12))
+        if (conversion) bd = when {
+            a >= 100 -> bd.setScale(2, java.math.RoundingMode.HALF_UP)
+            a >= 1 -> bd.setScale(4, java.math.RoundingMode.HALF_UP)
+            else -> bd.round(MathContext(6))
+        }
+        val plain = bd.stripTrailingZeros().toPlainString()
+        val neg = plain.startsWith("-")
+        val body = plain.removePrefix("-")
+        val whole = body.substringBefore('.')
+        val frac = body.substringAfter('.', "")
+        val grouped = whole.reversed().chunked(3).joinToString(",").reversed()
+        return (if (neg) "-" else "") + grouped + (if (frac.isNotEmpty()) ".$frac" else "")
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -611,14 +612,23 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(tr("CALC"), style = type.readoutLabel)
                     Spacer(Modifier.weight(1f))
-                    if (ready) BasicText(tr("TAP OR ↵ TO COPY"), style = type.readoutLabel)
+                    if (ready) BasicText(
+                        // The ↵ key drawn a size up, so it reads as the key and not a speck.
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            tr("TAP OR ↵ TO COPY").split("↵").forEachIndexed { i, part ->
+                                if (i > 0) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = type.readoutLabel.fontSize * 1.5f, color = Palette.Text)) { append("↵") }
+                                append(part)
+                            }
+                        },
+                        style = type.readoutLabel,
+                    )
                 }
                 Spacer(Modifier.height(2.dp))
                 BasicText(cmd.expr.ifEmpty { "…" }, style = type.monoSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The answer is the point: big, phosphor, shrinking to fit a long number.
                 val big = type.display.fontSize * 0.86f
                 BasicText(
-                    "= " + (cmd.value ?: "…"),
+                    "= " + (cmd.shown ?: "…"),
                     style = type.readout.copy(color = if (ready) Palette.Phosphor else Palette.Faint, textAlign = TextAlign.End),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = type.readout.fontSize, maxFontSize = big, stepSize = 1.sp),
