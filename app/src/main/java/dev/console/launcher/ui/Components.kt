@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -387,3 +388,57 @@ private fun Modifier.androidx_selectable(selected: Boolean, onClick: () -> Unit)
             onClick = onClick,
         ),
     )
+
+
+/**
+ * A soft fade at the top or bottom edge of a scrolling sheet, so the list slips under the edge
+ * instead of being cut through a panel.
+ */
+@Composable
+fun EdgeFade(top: Boolean, modifier: Modifier = Modifier, height: Dp = 24.dp) {
+    val canvas = Palette.Canvas
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    if (top) listOf(canvas, canvas.copy(alpha = 0f)) else listOf(canvas.copy(alpha = 0f), canvas),
+                ),
+            ),
+    )
+}
+
+/**
+ * The close key for a full sheet: a 48 dp key that floats over the list, bottom right. Raised
+ * card and strong hairline on the console, an ink block on an INK page.
+ */
+@Composable
+fun CloseKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    val haptics = rememberHaptics()
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val ink = Palette.ink
+    Box(
+        modifier
+            .pressIn(pressed)
+            .sizeIn(minWidth = 96.dp, minHeight = 48.dp)
+            .background(if (ink) Palette.Amber else Palette.CardRaised, dev.console.launcher.ui.theme.Shapes.Tile)
+            .border(1.dp, if (ink) Palette.Amber else Palette.LineStrong, dev.console.launcher.ui.theme.Shapes.Tile)
+            .clickable(interactionSource = source, indication = null, role = Role.Button) {
+                haptics.tap()
+                onClick()
+            }
+            .padding(horizontal = Space_l),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            "×  " + dev.console.launcher.i18n.tr("CLOSE"),
+            style = type.chip.copy(color = if (ink) Palette.OnTag else Palette.Text),
+            maxLines = 1,
+        )
+    }
+}
+
+private val Space_l = dev.console.launcher.ui.theme.Space.l

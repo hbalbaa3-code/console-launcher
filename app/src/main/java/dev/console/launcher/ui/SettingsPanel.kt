@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -161,7 +162,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     LaunchedEffect(openGroups) { vm.sysGroups = openGroups }
     val weather by vm.weather.collectAsStateWithLifecycle()
 
-    Column(
+    // The list runs the full height and scrolls under a soft fade at each edge, so no panel is
+    // ever cut off by a hard line. CLOSE floats bottom right, under the thumb, just above the
+    // navigation bar; the list ends with room to scroll clear of it.
+    Box(
         Modifier
             .fillMaxSize()
             .background(Palette.Canvas)
@@ -169,10 +173,9 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     ) {
         Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(start = Space.l, end = Space.l, top = Space.l, bottom = 48.dp + Space.l * 2),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -674,11 +677,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
             BasicText(tr("CONSOLE v{0}", version), style = type.readoutLabel, modifier = Modifier.padding(top = 4.dp))
         }
-        // A second CLOSE at the bottom, within reach of one thumb.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            BracketButton(tr("CLOSE"), onClick = vm::closeSettings)
-        }
+        EdgeFade(top = true, modifier = Modifier.align(Alignment.TopCenter))
+        EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter))
+        CloseKey(
+            onClick = vm::closeSettings,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = Space.l, bottom = Space.s),
+        )
     }
 }
 
