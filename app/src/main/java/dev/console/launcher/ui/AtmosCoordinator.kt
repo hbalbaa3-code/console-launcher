@@ -96,7 +96,7 @@ class AtmosCoordinator(
             )
             when {
                 s.error != null -> flash(tr("WEATHER: {0} · KEPT THE LAST READING", tr(s.error)), true, 2_500)
-                !auto -> flash(tr("WEATHER FOR {0} · FIXED PLACE · [AUTO] IN [SYS] → HOME → WEATHER FOLLOWS YOU", p.placeLabel), false, 4_000)
+                !auto -> flash(tr("WEATHER FOR {0} · FIXED PLACE · [AUTO] IN [SYS] → WEATHER FOLLOWS YOU", p.placeLabel), false, 4_000)
                 moved != null -> flash(tr("WEATHER LOCATION · {0}", moved.label), false, 4_000)
                 check?.auto == false -> flash(tr("NO LOCATION ACCESS · WEATHER FOR {0}", p.placeLabel), true, 3_000)
                 check?.fix != true -> flash(tr("NO LOCATION FIX · WEATHER FOR {0}", p.placeLabel), true, 3_000)

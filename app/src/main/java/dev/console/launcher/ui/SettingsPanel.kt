@@ -4,6 +4,7 @@ import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.selection.selectable
 import dev.console.launcher.athan.Athan
 import dev.console.launcher.data.ALERT_MODES
@@ -187,8 +188,39 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 Spacer(Modifier.weight(1f))
                 BracketButton(tr("CLOSE"), onClick = vm::closeSettings)
             }
-            vm.flash?.let { f ->
-                BasicText("> " + f.text, style = type.mono.copy(color = if (f.alert) Palette.Alert else Palette.Phosphor))
+
+            val generalOpen = "general" in openGroups
+            Group(
+                tr("GENERAL"),
+                if (generalOpen) tr("LANGUAGE · HAPTICS · GESTURES")
+                else listOf(
+                    when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO") },
+                    tr("HAPTICS") + " " + (if (layout.haptics) tr("ON") else tr("OFF")),
+                ).joinToString(" · "),
+                open = generalOpen, onToggle = { openGroups = openGroups.toggle("general") },
+            ) {
+                Section(tr("GENERAL")) {
+                    Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true) {
+                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
+                    }
+                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics) {
+                        OnOff(layout.haptics) { vm.setHaptics(it) }
+                    }
+                }
+                Section(tr("GESTURES")) {
+                    listOf(
+                        tr("SWIPE UP") to tr("APP DRAWER"),
+                        tr("SWIPE DOWN") to tr("NOTIFICATIONS"),
+                        tr("SWIPE DOCK ← →") to tr("NEXT / PREVIOUS TAB"),
+                        tr("LONG-PRESS TAB") to tr("RENAME · ROWS · MOVE · DELETE"),
+                        tr("TAP [+] BY TABS") to tr("NEW TAB"),
+                        tr("TAP EMPTY SLOT") to tr("ASSIGN APP"),
+                        tr("LONG-PRESS APP") to tr("PIN · MOVE · INFO · UNINSTALL"),
+                        tr("ENTER IN SEARCH") to tr("RUNS THE ROW MARKED ↵"),
+                        tr("HOME BUTTON") to tr("RESET TO DOCK"),
+                    ).forEach { (k, v) -> Line(k, v, ok = true, valueColorDim = true) }
+                }
+
             }
 
             val homeOpen = "home" in openGroups
@@ -197,18 +229,18 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
                     }
-                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS WHEN ONLY ONE APP MATCHES BY NAME, WORD OR INITIALS (2+ LETTERS)") else tr("OFF · ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch) {
-                        BracketButton(if (layout.autoLaunch) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setAutoLaunch(!layout.autoLaunch) })
+                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch) {
+                        OnOff(layout.autoLaunch) { vm.setAutoLaunch(it) }
                     }
                     Line(
                         tr("SCRATCHPAD MATHS"),
                         if (layout.scratchMath) tr("ON · 245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع") else tr("OFF"),
                         ok = layout.scratchMath, valueColorDim = !layout.scratchMath,
                     ) {
-                        BracketButton(if (layout.scratchMath) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setScratchMath(!layout.scratchMath) })
+                        OnOff(layout.scratchMath) { vm.setScratchMath(it) }
                     }
                     Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = !layout.frequentRow) {
-                        BracketButton(if (layout.frequentRow) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setFrequentRow(!layout.frequentRow) })
+                        OnOff(layout.frequentRow) { vm.setFrequentRow(it) }
                     }
                 }
 
@@ -222,8 +254,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         )
                     }
                     BasicText(
-                        tr("MINIMAL: CLOCK, PRAYER, DOCK · CONSOLE: + TELEMETRY, WEATHER, SCRATCHPAD · POWER: + FREQUENT ROW. TABS, PINS AND NOTES ARE NEVER CHANGED."),
-                        style = type.readoutLabel,
+                        tr("Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. Power adds the frequent row. Tabs, pins and notes never change."),
+                        style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     dev.console.launcher.data.HomeSection.entries.forEach { sec ->
@@ -232,48 +264,6 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             BracketButton(if (shown) tr("HIDE") else tr("SHOW"), onClick = { vm.setSectionHidden(sec, shown) })
                         }
                     }
-                }
-
-                Section(tr("WEATHER")) {
-                    val w = weather.data
-                    val status = when {
-                        "weather" in layout.hidden -> tr("HIDDEN · NOTHING IS FETCHED")
-                        weather.loading -> tr("UPDATING…")
-                        w == null -> weather.error?.let { tr("NO READING · {0}", tr(it)) } ?: tr("NO READING YET")
-                        else -> Weather.ageLabel(Weather.ageMinutes(w, System.currentTimeMillis())).let { (k, a) -> tr("UPDATED {0}", tr(k, *a.toTypedArray())) } +
-                            (weather.error?.let { " · " + tr(it) } ?: "")
-                    }
-                    Line(tr("ATMOS"), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
-                        if ("weather" !in layout.hidden) BracketButton(tr("UPDATE"), onClick = vm::refreshWeather, color = Palette.Amber)
-                    }
-                    // The weather's own place: follows the phone, or stays where it's set. Prayer
-                    // times keep theirs (PRAYER & ATHAN → LOCATION); neither moves the other.
-                    val canLocate = vm.hasLocationPermission()
-                    Line(
-                        tr("LOCATION"),
-                        when {
-                            weatherPlace.auto && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
-                            weatherPlace.auto -> tr("AUTO · {0}", weatherPlace.placeLabel)
-                            else -> tr("FIXED · {0}", weatherPlace.placeLabel)
-                        },
-                        ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
-                    ) {
-                        if (weatherPlace.auto && !canLocate) {
-                            BracketButton(tr("ALLOW"), onClick = { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
-                        } else if (weatherPlace.auto) {
-                            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setWeatherAuto(false) })
-                        } else {
-                            BracketButton(tr("AUTO"), onClick = {
-                                if (canLocate) vm.setWeatherAuto(true) else { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-                            }, color = Palette.Amber)
-                        }
-                        BracketButton(tr("ENTER"), onClick = vm::openWeatherCoordPrompt)
-                    }
-                    BasicText(
-                        tr("EVERY 30 MIN WHILE HOME IS ON SCREEN, OR [UPDATE]. SENDS ONLY THE WEATHER LOCATION, ROUNDED TO ~1 KM, TO OPEN-METEO.COM. NO ACCOUNT, NO KEY. ITS LOCATION IS ITS OWN: PRAYER TIMES KEEP THEIRS."),
-                        style = type.readoutLabel,
-                        modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
-                    )
                 }
 
                 Section(tr("WIDGET")) {
@@ -300,13 +290,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             val lookNow = listOfNotNull(
                 tr(mapOf("telemetry" to "TELEMETRY", "ink" to "INK", "paper" to "PAPER", "night" to "NIGHT")[layout.look] ?: "TELEMETRY"),
                 if (inkLook) null else tr(Accent.of(layout.accent).label),
-                "×" + "%.2f".format(java.util.Locale.US, layout.textScale),
+                tr(textSizeName(layout.textScale)),
             ).joinToString(" · ")
-            Group(tr("LOOK"), if (lookOpen) (if (inkLook) tr("LANGUAGE · LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION")) else lookNow, open = lookOpen, onToggle = { openGroups = openGroups.toggle("look") }) {
+            Group(tr("LOOK"), if (lookOpen) (if (inkLook) tr("LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION")) else lookNow, open = lookOpen, onToggle = { openGroups = openGroups.toggle("look") }) {
                 Section(tr("LOOK")) {
-                    Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true) {
-                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
-                    }
                     // The prayer widget can be Arabic in an English launcher (or the other way round).
                     val pv = Script.setting(Script.Item.PRAYER)
                     Line(
@@ -344,17 +331,67 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
                         Segmented(listOf("12" to "12H", "24" to "24H"), if (layout.clock24h) "24" else "12", { vm.setClock24h(it == "24") })
                     }
-                    Line(tr("HAPTICS"), if (layout.haptics) tr("ON · TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics) {
-                        BracketButton(if (layout.haptics) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setHaptics(!layout.haptics) })
-                    }
-                    Line(tr("TEXT SIZE"), "×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true) {
+                    Line(tr("TEXT SIZE"), tr(textSizeName(layout.textScale)) + " · ×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true) {
                         BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
                         BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
                     }
                     Line(tr("MOTION"), if (!layout.motion) tr("OFF") else if (inkLook) tr("BOOT · ENTRANCE") else tr("BOOT · ENTRANCE · SWEEP"), ok = layout.motion) {
-                        BracketButton(if (layout.motion) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setMotion(!layout.motion) })
+                        OnOff(layout.motion) { vm.setMotion(it) }
                     }
                 }
+            }
+
+            val weatherOpen = "weather" in openGroups
+            Group(
+                tr("WEATHER"),
+                if (weatherOpen) tr("UPDATES · PLACE · PRIVACY")
+                else if ("weather" in layout.hidden) tr("HIDDEN")
+                else (if (weatherPlace.auto) tr("AUTO") else tr("FIXED")) + " · " + weatherPlace.placeLabel,
+                open = weatherOpen, onToggle = { openGroups = openGroups.toggle("weather") },
+            ) {
+                Section(tr("WEATHER")) {
+                    val w = weather.data
+                    val status = when {
+                        "weather" in layout.hidden -> tr("HIDDEN · NOTHING IS FETCHED")
+                        weather.loading -> tr("UPDATING…")
+                        w == null -> weather.error?.let { tr("NO READING · {0}", tr(it)) } ?: tr("NO READING YET")
+                        else -> Weather.ageLabel(Weather.ageMinutes(w, System.currentTimeMillis())).let { (k, a) -> tr("UPDATED {0}", tr(k, *a.toTypedArray())) } +
+                            (weather.error?.let { " · " + tr(it) } ?: "")
+                    }
+                    Line(tr("ATMOS"), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
+                        if ("weather" !in layout.hidden) BracketButton(tr("UPDATE"), onClick = vm::refreshWeather, color = Palette.Amber)
+                    }
+                    // The weather's own place: follows the phone, or stays where it's set. Prayer
+                    // times keep theirs (PRAYER & ATHAN → LOCATION); neither moves the other.
+                    val canLocate = vm.hasLocationPermission()
+                    Line(
+                        tr("LOCATION"),
+                        when {
+                            !weatherPlace.located && !weatherPlace.auto -> tr("NOT SET · USING CAIRO")
+                            weatherPlace.auto && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+                            weatherPlace.auto -> tr("AUTO · {0}", weatherPlace.placeLabel)
+                            else -> tr("FIXED · {0}", weatherPlace.placeLabel)
+                        },
+                        ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
+                    ) {
+                        if (weatherPlace.auto && !canLocate) {
+                            BracketButton(tr("ALLOW"), onClick = { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
+                        } else if (weatherPlace.auto) {
+                            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setWeatherAuto(false) })
+                        } else {
+                            BracketButton(tr("AUTO"), onClick = {
+                                if (canLocate) vm.setWeatherAuto(true) else { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+                            }, color = Palette.Amber)
+                        }
+                        BracketButton(tr("ENTER"), onClick = vm::openWeatherCoordPrompt)
+                    }
+                    BasicText(
+                        tr("Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only the weather place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times keep their own place."),
+                        style = type.body.copy(color = Palette.Dim),
+                        modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                    )
+                }
+
             }
 
             val prayerOpen = "prayer" in openGroups
@@ -366,14 +403,15 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 else (if (prayer.located) prayer.placeLabel + " · " else "") + tr(prayer.resolvedMethod.label),
                 open = prayerOpen, onToggle = { openGroups = openGroups.toggle("prayer") }) {
                 Section(tr("PRAYER")) {
-                    Line(tr("SHOW IN HUD"), if (prayer.enabled) tr("ON") else tr("OFF"), ok = prayer.enabled) {
-                        BracketButton(if (prayer.enabled) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setPrayerEnabled(!prayer.enabled) })
+                    Line(tr("SHOW ON HOME"), "", ok = prayer.enabled) {
+                        OnOff(prayer.enabled) { vm.setPrayerEnabled(it) }
                     }
                     // AUTO follows the phone (prayer times and weather); FIXED keeps one place.
                     val canLocate = vm.hasLocationPermission()
                     Line(
                         tr("LOCATION"),
                         when {
+                            !prayer.located && !prayer.autoLocate -> tr("NOT SET · USING CAIRO")
                             prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
                             prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
                             else -> tr("FIXED · {0}", prayer.placeLabel)
@@ -392,8 +430,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
                     }
                     BasicText(
-                        tr("AUTO: CHECKED WHILE HOME IS ON SCREEN. PRAYER TIMES AND THE ATHAN FOLLOW YOU. THE WEATHER HAS ITS OWN LOCATION (HOME → WEATHER). TYPED COORDINATES SWITCH TO FIXED."),
-                        style = type.readoutLabel,
+                        tr("Auto checks your place while home is on screen, and prayer times and the athan follow you. The weather keeps its own place (the Weather group). Typing coordinates switches to fixed."),
+                        style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
@@ -451,7 +489,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             BracketButton("−", onClick = { vm.updatePrayer { it.copy(hijriAdjust = (it.hijriAdjust - 1).coerceAtLeast(-2)) } })
                             BracketButton("+", onClick = { vm.updatePrayer { it.copy(hijriAdjust = (it.hijriAdjust + 1).coerceAtMost(2)) } })
                         }
-                        BracketButton(if (prayer.showHijri) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.updatePrayer { it.copy(showHijri = !it.showHijri) } })
+                        OnOff(prayer.showHijri) { on -> vm.updatePrayer { it.copy(showHijri = on) } }
                     }
                 }
 
@@ -554,7 +592,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             ok = a != null, valueColorDim = true,
                         )
                         if (anySound) {
-                            BasicText(tr("STOP: NOTIFICATION BUTTON, OR [STOP] ON THE HOME PRAYER BAR. VOLUME = ALARM VOLUME."), style = type.readoutLabel, modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                            BasicText(tr("To stop the athan, use the notification button or [STOP] on the home prayer bar. It plays at alarm volume."), style = type.body.copy(color = Palette.Dim), modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
                         }
                         // What the athan actually did, newest first: armed / arrived / played / skipped.
                         Line(tr("ATHAN LOG"), if (athanLog.isEmpty()) tr("EMPTY") else tr("LAST {0}", minOf(athanLog.size, 12)), ok = true, valueColorDim = true) {
@@ -580,7 +618,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
             }
 
-            Group(tr("SYSTEM"), tr("LAYOUT FILE · BACKUPS · ICONS · CONTROLS · DIAGNOSTICS"), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
+            Group(tr("SYSTEM"), tr("LAYOUT FILE · BACKUPS · ICONS · DIAGNOSTICS"), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
                 Section(tr("LAYOUT")) {
                     Line(tr("EXPORT TO FILE"), tr("JSON"), ok = true) {
                         BracketButton(tr("EXPORT"), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
@@ -615,20 +653,6 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             refresh++
                         })
                     }
-                }
-
-                Section(tr("CONTROLS")) {
-                    listOf(
-                        tr("SWIPE UP") to tr("APP DRAWER"),
-                        tr("SWIPE DOWN") to tr("NOTIFICATIONS"),
-                        tr("SWIPE DOCK ← →") to tr("NEXT / PREVIOUS TAB"),
-                        tr("LONG-PRESS TAB") to tr("RENAME · ROWS · MOVE · DELETE"),
-                        tr("TAP [+] BY TABS") to tr("NEW TAB"),
-                        tr("TAP EMPTY SLOT") to tr("ASSIGN APP"),
-                        tr("LONG-PRESS APP") to tr("PIN · MOVE · INFO · UNINSTALL"),
-                        tr("ENTER IN SEARCH") to tr("RUNS THE ROW MARKED ↵"),
-                        tr("HOME BUTTON") to tr("RESET TO DOCK"),
-                    ).forEach { (k, v) -> Line(k, v, ok = true, valueColorDim = true) }
                 }
 
                 var crash by remember { mutableStateOf(dev.console.launcher.CrashLog.read(ctx)) }
@@ -673,6 +697,26 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
         }
         EdgeFade(top = true, modifier = Modifier.align(Alignment.TopCenter))
         EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter))
+        // What a change did, by the thumb that made it: just left of CLOSE, over the list.
+        vm.flash?.let { f ->
+            Box(
+                Modifier
+                    .align(androidx.compose.ui.AbsoluteAlignment.BottomLeft)
+                    .absolutePadding(left = Space.l, right = Space.l + 96.dp + Space.s, bottom = Space.s)
+                    .heightIn(min = 48.dp)
+                    .panel(border = if (f.alert) Palette.Alert else Palette.Phosphor)
+                    .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText(
+                    (if (f.alert) "▲ " else "✓ ") + f.text,
+                    style = type.readoutLabel.copy(color = if (f.alert) Palette.Alert else Palette.Phosphor),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         CloseKey(
             onClick = vm::closeSettings,
             // Bottom right in both languages: it's placed for the right thumb.
@@ -680,6 +724,19 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
         )
     }
 }
+
+/** Text size by name, as people think of it: ×1.15 is LARGE. */
+internal fun textSizeName(scale: Float): String = when {
+    scale < 0.93f -> "SMALL"
+    scale < 1.07f -> "NORMAL"
+    scale < 1.22f -> "LARGE"
+    else -> "LARGER"
+}
+
+/** A two-way setting: [ON | OFF], the current one lit. */
+@Composable
+private fun OnOff(on: Boolean, set: (Boolean) -> Unit) =
+    Segmented(listOf("on" to tr("ON"), "off" to tr("OFF")), if (on) "on" else "off", { set(it == "on") })
 
 /** Microseconds as "0.42 ms". */
 private fun ms(us: Long): String = "%.2f ms".format(Locale.US, us / 1000.0)

@@ -275,7 +275,7 @@ private fun outlookClock(): Pair<(LocalDateTime) -> String, (LocalDateTime) -> S
 /** The whole reading, opened over home: readouts, 24 hours, the week, the sun. */
 /** Under the sheet's header: "FOLLOWS YOU · CHECKED 12 MIN AGO", or that the place is fixed. */
 fun atmosPlaceStatus(p: dev.console.launcher.data.WeatherPlace, nowMs: Long = System.currentTimeMillis()): String = when {
-    !p.auto -> tr("FIXED PLACE · [AUTO] IN [SYS] → HOME → WEATHER TO FOLLOW YOU")
+    !p.auto -> tr("FIXED PLACE · [AUTO] IN [SYS] → WEATHER TO FOLLOW YOU")
     p.checkedAt <= 0L -> tr("FOLLOWS YOU · NOT CHECKED YET")
     else -> Weather.ageLabel(((nowMs - p.checkedAt) / 60_000L).coerceAtLeast(0L)).let { (k, a) -> tr("FOLLOWS YOU · CHECKED {0}", tr(k, *a.toTypedArray())) }
 }
