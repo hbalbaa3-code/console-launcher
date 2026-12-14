@@ -255,7 +255,7 @@ object WeatherExplain {
         val now = buildList {
             add(Says(FEEL[b]))
             if (w.windKmh >= 2) {
-                add(Says("From the {0}: wind is named for where it comes from, so it blows toward the {1}.", listOf(Weather.compass(w.windFrom), Weather.compass(w.windFrom + 180))))
+                add(Says("From the {0}: wind is named for where it comes from, so it blows toward the {1}.", listOf(Weather.compassWord(w.windFrom), Weather.compassWord(w.windFrom + 180))))
             }
             w.gust?.let { g ->
                 if (g >= w.windKmh + 8) add(Says("Gusts up to {0} km/h: the air is turbulent, so expect sudden pushes.", listOf(n(g))))
@@ -283,7 +283,7 @@ object WeatherExplain {
                 }
                 val turn = top.windFrom
                 if (turn != null && quarter(turn) != quarter(w.windFrom) && top.wind >= 8) {
-                    add(Says("Turning to come from the {0} by {1}.", listOf(Weather.compass(turn), clock(top.at))))
+                    add(Says("Turning to come from the {0} by {1}.", listOf(Weather.compassWord(turn), clock(top.at))))
                 }
             }
         }
@@ -377,7 +377,7 @@ object WeatherExplain {
             when {
                 d < 20 -> add(Says("Very little dust in the air: winds over the desert are light or blowing away from here."))
                 egypt(w) && quarter(w.windFrom) != Quarter.NORTH ->
-                    add(Says("The wind from the {0} is bringing dust in from the desert.", listOf(Weather.compass(w.windFrom))))
+                    add(Says("The wind from the {0} is bringing dust in from the desert.", listOf(Weather.compassWord(w.windFrom))))
                 else -> add(Says("Dust lifted by strong winds over the desert has drifted here; it can travel hundreds of kilometres."))
             }
             val pm = w.pm10

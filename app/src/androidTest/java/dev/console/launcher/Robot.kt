@@ -3,6 +3,7 @@ package dev.console.launcher
 import android.graphics.Bitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -27,6 +28,18 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
 
     fun exists(text: String, substring: Boolean = false): Boolean =
         rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+
+    fun hasTag(tag: String): Boolean = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    /** The console bar on home (found by tag: its hint text rotates). */
+    fun waitForBar(ms: Long = 8_000) = rule.waitUntil(ms) { hasTag("console-bar") }
+
+    fun tapBar() {
+        waitForBar()
+        rule.onAllNodesWithTag("console-bar").onFirst().performClick()
+        rule.waitForIdle()
+        note("  tap console bar")
+    }
 
     fun waitFor(text: String, substring: Boolean = false, ms: Long = 8_000) {
         rule.waitUntil(ms) { exists(text, substring) }

@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
@@ -60,6 +61,8 @@ fun CommandLine(
             .fillMaxWidth()
             // A minimum, not a fixed height: large system text still fits.
             .heightIn(min = 54.dp)
+            // The CI journeys find the bar by this tag: its hint text rotates.
+            .testTag("console-bar")
             // The primary control on the screen: the only panel framed in the accent at rest.
             .panel(border = if (pressed) Palette.Amber else Palette.LineActive)
             .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = tr("Search apps and commands")) {

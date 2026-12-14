@@ -69,7 +69,7 @@ class JourneyTest {
         rule.waitUntil(10_000) { !vm.bootPending }
         if (vm.onboarding) robot.ui { vm.finishOnboarding() } // j01 failed: don't cascade
         robot.ui { vm.onBack(); vm.onBack(); vm.onBack(); vm.onBack() }
-        robot.waitFor("Query apps…")
+        robot.waitForBar()
     }
 
     @Test fun j01_setup() {
@@ -83,7 +83,7 @@ class JourneyTest {
             robot.shot("setup-step")
         }
         robot.tap("START")
-        robot.waitFor("Query apps…")
+        robot.waitForBar()
         assertFalse("setup finished", vm.onboarding)
         robot.shot("home-first")
     }
@@ -96,7 +96,7 @@ class JourneyTest {
 
     @Test fun j03_search() {
         home()
-        robot.tap("Query apps…")
+        robot.tapBar()
         rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val field = rule.onNode(hasSetTextAction())
         robot.shot("search-open")
@@ -253,7 +253,7 @@ class JourneyTest {
         assertTrue("weather follows again", vm.weatherPlace.value.auto)
         // Back on AUTO it checks the location ("CHECKING LOCATION…" on the command line); the
         // emulator has no fix, so every provider times out (~40 s) before the prompt returns.
-        rule.waitUntil(70_000) { robot.exists("Query apps…") }
+        rule.waitUntil(70_000) { robot.hasTag("console-bar") && vm.flash == null }
         robot.shot("after-location-check")
         home()
         // The full view opens only with a reading; the emulator's network can be slow.
@@ -280,7 +280,7 @@ class JourneyTest {
             robot.ui { vm.expand(null) }
         }
         device.pressHome()
-        robot.waitFor("Query apps…")
+        robot.waitForBar()
         robot.shot("after-churn")
     }
 }

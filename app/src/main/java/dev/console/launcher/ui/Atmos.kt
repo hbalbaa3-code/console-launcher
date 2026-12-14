@@ -264,7 +264,7 @@ private fun outlookClock(): Pair<(LocalDateTime) -> String, (LocalDateTime) -> S
     val h24 = UiPrefs.clock24h
     val tmrw = tr("TMRW")
     return remember(h24, tmrw) {
-        val f = if (h24) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h a", Locale.US)
+        val f = if (h24) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h a", dev.console.launcher.i18n.I18n.locale)
         val start: (LocalDateTime) -> String = { t ->
             (if (t.toLocalDate().isAfter(java.time.LocalDate.now())) "$tmrw " else "") + t.format(f)
         }
@@ -745,8 +745,8 @@ private fun rememberMinuteTick(): Long {
 
 @Composable
 private fun clockFormat(): DateTimeFormatter =
-    if (UiPrefs.clock24h) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    if (UiPrefs.clock24h) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h:mm a", dev.console.launcher.i18n.I18n.locale)
 
 @Composable
 private fun clockHourFormat(): DateTimeFormatter =
-    if (UiPrefs.clock24h) DateTimeFormatter.ofPattern("HH:00", Locale.US) else DateTimeFormatter.ofPattern("h a", Locale.US)
+    if (UiPrefs.clock24h) DateTimeFormatter.ofPattern("HH:00", Locale.US) else DateTimeFormatter.ofPattern("h a", dev.console.launcher.i18n.I18n.locale)

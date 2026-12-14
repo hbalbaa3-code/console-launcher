@@ -67,7 +67,7 @@ object Report {
             appendLine(CrashLog.read(ctx) ?: "none")
             appendLine()
             appendLine("== Athan log (oldest first)")
-            AthanLog.read(ctx).forEach { appendLine(AthanLog.clock(it.at) + "  " + it.kind + "  " + (it.prayer?.name ?: "") + "  " + it.detail) }
+            AthanLog.read(ctx).forEach { appendLine(AthanLog.clock(it.at) + "  " + it.kind + "  " + (it.prayer?.name ?: "") + "  " + AthanLog.describe(it.detail, arabic = false)) }
             appendLine()
             appendLine("== Last actions (oldest first)")
             Trail.snapshot().forEach { appendLine(it) }

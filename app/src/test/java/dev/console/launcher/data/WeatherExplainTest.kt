@@ -77,7 +77,7 @@ class WeatherExplainTest {
         assertTrue(t.any { "early afternoon" in it }) // peak at 14:00
         assertEquals(2, e.severity) // 52 km/h gusts
         val sayFrom = e.now.first { it.text.startsWith("From the") }
-        assertEquals(listOf("S", "N"), sayFrom.args)
+        assertEquals(listOf("south", "north"), sayFrom.args)
         // Gusts no stronger than the wind aren't worth a mention.
         val steady = WeatherExplain.explain(Gauge.WIND, data(wind = 11.0, gust = 11.0), clock)
         assertFalse(texts(steady).any { "gusts" in it })

@@ -92,13 +92,47 @@ object AthanLog {
         val prefs = runCatching { prefs(ctx) }.getOrNull() ?: return
         if (prefs.getString(KEY_ARMED, null) == key) return
         prefs.edit { putString(KEY_ARMED, key) }
-        add(ctx, Kind.ARMED, p, "FOR " + clock(atMs) + if (exact) " · EXACT" else " · INEXACT, MAY BE LATE")
+        // The time is kept as a number, so the log can show it in either language.
+        add(ctx, Kind.ARMED, p, "FOR @$atMs" + if (exact) " · EXACT" else " · INEXACT, MAY BE LATE")
     }
 
     fun clear(ctx: Context) = prefs(ctx).edit { clear() }
 
-    fun clock(ms: Long): String =
-        Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.US)).uppercase(Locale.US)
+    fun clock(ms: Long, arabic: Boolean = false): String =
+        Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("EEE HH:mm", if (arabic) Locale.forLanguageTag("ar") else Locale.US)).uppercase(Locale.US)
+
+    /** The event kind as a word (tr key). */
+    fun kindWord(k: Kind): String = when (k) {
+        Kind.ARMED -> "ALARM SET"
+        Kind.FIRED -> "ALARM ARRIVED"
+        Kind.PLAYED -> "PLAYED"
+        Kind.NOTICE -> "NOTICE"
+        Kind.SKIPPED -> "SKIPPED"
+        Kind.FAILED -> "FAILED"
+    }
+
+    private val LATE = Regex("""(\d+) MIN LATE""")
+    private val TOO_LATE = Regex("""TOO LATE TO PLAY \(OVER (\d+) MIN\)""")
+    private val ARMED_AT = Regex("""FOR @(\d+)( · .*)?""")
+    private val COULD_NOT = Regex("""COULD NOT START PLAYING \((.*)\)""")
+
+    /**
+     * [detail] (stored in English) as text in the interface language. Every stored phrase has
+     * its own words in each language; anything unknown is shown as stored.
+     */
+    fun describe(detail: String, arabic: Boolean): String {
+        fun t(key: String, vararg a: Any?) = dev.console.launcher.i18n.trAs(arabic, key, *a)
+        fun span(min: Int) = dev.console.launcher.i18n.Words.span(min, arabic)
+        LATE.matchEntire(detail)?.let { return t("{0} LATE", span(it.groupValues[1].toInt())) }
+        TOO_LATE.matchEntire(detail)?.let { return t("TOO LATE TO PLAY (OVER {0})", span(it.groupValues[1].toInt())) }
+        COULD_NOT.matchEntire(detail)?.let { return t("COULD NOT START PLAYING ({0})", it.groupValues[1]) }
+        ARMED_AT.matchEntire(detail)?.let { m ->
+            val rest = m.groupValues[2].removePrefix(" · ")
+            return t("FOR {0}", clock(m.groupValues[1].toLong(), arabic)) + if (rest.isEmpty()) "" else " · " + t(rest)
+        }
+        return t(detail)
+    }
 
     /**
      * True when Android may hold back Console in the background (battery "Optimized", or

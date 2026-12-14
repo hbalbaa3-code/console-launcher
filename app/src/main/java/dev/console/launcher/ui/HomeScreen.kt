@@ -301,7 +301,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     ),
                     BootLine(
                         tr("NEXT PRAYER"),
-                        next?.let { dev.console.launcher.i18n.Script.prayer(it.prayer) + " " + it.at.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "HH:mm" else "h:mm a", java.util.Locale.US)) } ?: tr("OFF"),
+                        next?.let { dev.console.launcher.i18n.Script.prayer(it.prayer) + " " + it.at.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "HH:mm" else "h:mm a", dev.console.launcher.i18n.I18n.locale)) } ?: tr("OFF"),
                     ),
                 )
                 val version = remember {

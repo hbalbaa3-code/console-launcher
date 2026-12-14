@@ -151,6 +151,12 @@ object Weather {
         return names[(((deg % 360) + 360) % 360 + 22) / 45 % 8]
     }
 
+    /** "north", "north-east" … the same direction as a word, for sentences. */
+    fun compassWord(deg: Int): String {
+        val names = arrayOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+        return names[(((deg % 360) + 360) % 360 + 22) / 45 % 8]
+    }
+
     private val WET = (51..67) + (80..82) + (95..99)
     private val STORMY = 95..99
 

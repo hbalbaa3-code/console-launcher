@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The CI robot (run inside the emulator by .github/workflows/device-test.yml).
+# The CI robot (run inside the emulator by .github/workflows/device-test-run.yml).
 #
 #  1. Debug build: install, make Console the home app, grant permissions, run the scripted
 #     journeys (app/src/androidTest JourneyTest), pull their screenshots and bug report.
@@ -161,5 +161,27 @@ cat "$OUT/report.md"
 
 NOTE="journeys (${JOURNEYS:-all}): ${J_SUMMARY:-no result} · cold start ${START_MS[*]} ms · monkey ${M_DONE:-0}/$EVENTS (seed $SEED) · problems $N_PROBLEMS · $SHOTS shots"
 if [ $FAILS -eq 0 ]; then echo "::notice title=Device test PASS::$NOTE"; else echo "::error title=Device test FAIL::$NOTE"; fi
+# Why each journey failed, as an annotation: readable from the run page and the API without
+# downloading the report.
+if ! grep -q '^OK (' "$OUT/journeys-raw.txt" 2>/dev/null; then
+  python3 - "$OUT/journeys-raw.txt" "$OUT/stacks.txt" <<'PY'
+import re, sys
+raw = open(sys.argv[1], errors="replace").read()
+parts = []
+for m in re.finditer(r"INSTRUMENTATION_STATUS: test=(\S+).*?INSTRUMENTATION_STATUS: stack=(.*?)(?=INSTRUMENTATION_STATUS(?:_CODE)?:)", raw, re.S):
+    stack = "\n".join(l for l in m.group(2).splitlines()[:14] if l.strip())
+    parts.append(m.group(1) + ": " + stack)
+if not parts:
+    parts.append(raw[-3000:])
+try:
+    crash = open(sys.argv[2], errors="replace").read()[:3000]
+    if crash.strip():
+        parts.append("APP CRASH:\n" + crash)
+except OSError:
+    pass
+text = "\n----\n".join(parts)[:12000]
+print("::error title=Journey failures::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+PY
+fi
 echo "$FAILS" > "$OUT/fails"
 exit 0

@@ -455,7 +455,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(
                         tr("HIJRI DATE"),
                         if (!prayer.showHijri) tr("OFF") else Hijri.label(java.time.LocalDate.now(), prayer.hijriAdjust, Script.hijriArabic, Script.arabicDigits(Script.hijriArabic)) +
-                            if (prayer.hijriAdjust != 0) "  (${if (prayer.hijriAdjust > 0) "+" else ""}${prayer.hijriAdjust} D)" else "",
+                            if (prayer.hijriAdjust != 0) "  (" + tr(if (prayer.hijriAdjust > 0) "{0} AHEAD" else "{0} BEHIND", dev.console.launcher.i18n.Words.days(kotlin.math.abs(prayer.hijriAdjust))) + ")" else "",
                         ok = prayer.showHijri, valueColorDim = !prayer.showHijri,
                     ) {
                         if (prayer.showHijri) {
@@ -561,7 +561,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         val a = armed
                         Line(
                             tr("NEXT ALERT"),
-                            if (a == null) tr("NONE") else tr("{0} · {1}", Script.prayer(a.first), a.second.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "EEE HH:mm" else "EEE h:mm a", Locale.US)).uppercase(Locale.US)),
+                            if (a == null) tr("NONE") else tr("{0} · {1}", Script.prayer(a.first), a.second.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "EEE HH:mm" else "EEE h:mm a", dev.console.launcher.i18n.I18n.locale)).uppercase(Locale.US)),
                             ok = a != null, valueColorDim = true,
                         )
                         if (anySound) {
@@ -582,7 +582,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                                 else -> Palette.Dim
                             }
                             BasicText(
-                                dev.console.launcher.athan.AthanLog.clock(e.at) + "  " + e.kind.name + "  " + (e.prayer?.let { Script.prayer(it) } ?: "") + "  " + e.detail,
+                                dev.console.launcher.athan.AthanLog.clock(e.at, dev.console.launcher.i18n.I18n.isArabic) + "  " + tr(dev.console.launcher.athan.AthanLog.kindWord(e.kind)) + "  " + (e.prayer?.let { Script.prayer(it) } ?: "") + "  " + dev.console.launcher.athan.AthanLog.describe(e.detail, dev.console.launcher.i18n.I18n.isArabic),
                                 style = type.readoutLabel.copy(color = c),
                                 modifier = Modifier.padding(end = 10.dp, bottom = 2.dp),
                             )

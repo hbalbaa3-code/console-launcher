@@ -28,6 +28,9 @@ object I18n {
         apply(value)
     }
 
+    /** Locale for dates and times in the interface language (weekday names, AM/PM as ص/م). */
+    val locale: Locale get() = if (isArabic) Locale.forLanguageTag("ar") else Locale.US
+
     /** Re-reads the phone's language for "auto" (the phone's language changed while running). */
     fun refresh() = apply(setting)
 
@@ -142,6 +145,10 @@ object Words {
 
     fun hours(n: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String =
         if (arabic) arabicCount(n, "ساعة", "ساعتين", "ساعات", "ساعة", digits = digits) else "$n H"
+
+    /** "1 DAY", "3 DAYS"; "يوم واحد"، "يومان"، "٣ أيام". */
+    fun days(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "يوم واحد", "يومان", "أيام", "يومًا", "يوم") else if (n == 1) "1 DAY" else "$n DAYS"
 
     /** A length of time in minutes: "24 MIN", "1 H 42 MIN", "3 H"; "ساعة و٤٢ دقيقة". */
     fun span(totalMinutes: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String {
