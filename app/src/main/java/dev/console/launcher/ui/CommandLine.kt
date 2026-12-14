@@ -107,22 +107,13 @@ fun CommandLine(
 @Composable
 private fun rotatingHint(): String {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val i by produceState(hintIndex, lifecycle) {
+    val i by produceState(Hints.shown, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            hintIndex = (hintIndex + 1) % HINTS.size
-            value = hintIndex
+            value = Hints.next()
         }
     }
-    return tr(HINTS[i % HINTS.size])
+    return tr(Hints.at(i))
 }
-
-private val HINTS = listOf(
-    "Search apps or type a command",
-    "timer 10 · a 10 min timer",
-    "alarm 7:30 am · an alarm",
-    "= 12*4 · quick maths",
-)
-private var hintIndex = -1
 
 @Composable
 private fun BlinkCursor() {
