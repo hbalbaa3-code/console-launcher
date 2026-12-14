@@ -542,6 +542,9 @@ object Calc {
 
     fun format(v: Double): String {
         if (v == 0.0) return "0"
+        // BigDecimal throws on these; a crash here while Home draws would repeat on every open.
+        if (v.isNaN()) return "?"
+        if (v.isInfinite()) return if (v > 0) "∞" else "-∞"
         val bd = BigDecimal(v).round(MathContext(12)).stripTrailingZeros()
         return if (bd.abs() >= BigDecimal("1e15")) "%.6e".format(Locale.US, v) else bd.toPlainString()
     }

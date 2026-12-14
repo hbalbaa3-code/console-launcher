@@ -316,8 +316,8 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
     val p = playing
     if (p != null) {
         // The athan is playing: one full-width band with the speaker and a 48 dp STOP on the
-        // right, where the thumb is.
-        Row(
+        // right, where the thumb is (in Arabic too).
+        RightThumb { Row(
             Modifier.fillMaxWidth().background(Palette.AmberWash, Shapes.Tile).border(1.dp, Palette.LineActive, Shapes.Tile).padding(start = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -331,7 +331,7 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             BracketButton(tr("STOP"), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
-        }
+        } }
         Spacer(Modifier.height(8.dp))
     } else if (hero) {
         val (caption, big, at) = when {

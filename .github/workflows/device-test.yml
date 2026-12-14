@@ -5,8 +5,12 @@ name: Device test
 # kill/restart and monkey stress on the release build). The report zip goes to the
 # "device-report" pre-release (replaced every run).
 #
-# Run on demand only (it costs ~12 Actions minutes a run): when a feature lands, it is started
-# for that feature's journeys ("journeys": j09b_weather_place). Blank journeys = the full walk.
+# Two ways in: on demand (the full walk, or one feature's journeys: "j09b_weather_place"), and
+# from the Build workflow, which runs the start-up journeys on every push and won't publish a
+# release unless they pass (so a build that crashes on open, like build-115, never ships).
+#
+# No signing keys here: the debug build (and the release build for the monkey) are signed with
+# Android's debug key, which is all an emulator needs.
 
 on:
   workflow_dispatch:
@@ -20,13 +24,25 @@ on:
       seed:
         description: Monkey seed (blank = random)
         default: ''
+  workflow_call:
+    inputs:
+      journeys:
+        type: string
+        default: ''
+      events:
+        type: string
+        default: '0'
+      seed:
+        type: string
+        default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: device-test
-  cancel-in-progress: true
+  # Called from Build, the run shares the caller's group; on demand, one at a time.
+  group: device-test-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   emulator:
@@ -34,6 +50,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -46,23 +64,17 @@ jobs:
         continue-on-error: true
         run: bash ci/fetch-fonts.sh
 
-      - name: Signing keys
-        env:
-          NEED: console
-          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
-          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
-          CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
-          CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
-        run: bash ci/signing.sh
-
       - name: Build app and journeys
+        env:
+          EVENTS: ${{ inputs.events || '0' }}
+          RUN: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           set -o pipefail
           # The release build is only needed for the monkey.
-          REL=""; [ "${{ github.event.inputs.events || '0' }}" != "0" ] && REL=assemblePersonalRelease
+          REL=""; [ "$EVENTS" != "0" ] && REL=assemblePersonalRelease
           ./gradlew --no-daemon assemblePersonalDebug assemblePersonalDebugAndroidTest $REL \
-            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+            -PbuildNumber=$((RUN + 100)) 2>&1 | tee build.log
 
       - name: Report build errors
         if: failure()
@@ -90,9 +102,9 @@ jobs:
       - name: Run the robot
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
-          MONKEY_EVENTS: ${{ github.event.inputs.events || '0' }}
-          JOURNEYS: ${{ github.event.inputs.journeys }}
-          MONKEY_SEED: ${{ github.event.inputs.seed }}
+          MONKEY_EVENTS: ${{ inputs.events || '0' }}
+          JOURNEYS: ${{ inputs.journeys }}
+          MONKEY_SEED: ${{ inputs.seed }}
         with:
           api-level: 35
           target: google_apis
@@ -105,20 +117,45 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           script: bash ci/device-test.sh
 
-      - name: Publish report
+      - name: Keep the report
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -f out/device-report.zip ] || { echo "::warning title=Device test::no report produced"; exit 0; }
-          gh release view device-report >/dev/null 2>&1 || gh release create device-report \
-            --prerelease --title "Device test report" \
-            --notes "Latest CI robot report (journeys, screenshots, monkey, logcat). Replaced on every run."
-          gh release upload device-report out/device-report.zip out/report.md --clobber
-          echo "::notice title=Device report::https://github.com/${{ github.repository }}/releases/tag/device-report"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: device-report
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            out/device-report.zip
+            out/report.md
 
       - name: Verdict
         if: always()
         run: |
           [ -f out/fails ] || exit 1
           test "$(cat out/fails)" = "0"
+
+  # On demand only: the report also goes to the "device-report" pre-release. A separate job, so
+  # only it gets write access, and only after the emulator (and its third-party action) is done.
+  publish-report:
+    needs: emulator
+    if: always() && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: device-report
+          path: out
+      - name: Publish report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -f out/device-report.zip ] || { echo "::warning title=Device test::no report produced"; exit 0; }
+          gh release view device-report --repo "$REPO" >/dev/null 2>&1 || gh release create device-report --repo "$REPO" \
+            --prerelease --title "Device test report" \
+            --notes "Latest CI robot report (journeys, screenshots, monkey, logcat). Replaced on every run."
+          gh release upload device-report out/device-report.zip out/report.md --repo "$REPO" --clobber
+          echo "::notice title=Device report::https://github.com/$REPO/releases/tag/device-report"

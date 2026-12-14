@@ -11,7 +11,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: build
+  # One queue per branch: GitHub keeps only one waiting run per group, so a shared group let a
+  # fix/** push silently replace a main build waiting its turn.
+  group: build-${{ github.ref }}
   # Queue pushes instead of cancelling: a cancelled run could stop between build and publish.
   cancel-in-progress: false
 
@@ -48,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[].tag_name | select(startswith("build-")) | ltrimstr("build-") | tonumber] | max // 0')
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[].tag_name | select(test("^build-[0-9]+$")) | ltrimstr("build-") | tonumber] | max // 0')
           n=$(( GITHUB_RUN_NUMBER + 100 ))
           if [ "$last" -ge "$n" ]; then n=$(( last + 1 )); fi
           echo "number=$n" >> "$GITHUB_OUTPUT"
@@ -140,9 +142,19 @@ jobs:
           path: |
             app/build/outputs/apk/personal/release/app-personal-release.apk
             app/build/outputs/bundle/playRelease/app-play-release.aab
+            app/build/outputs/mapping/personalRelease/mapping.txt
+
+  # The start-up journeys on an emulator: first-run setup, Home, search, every look, Arabic.
+  # Unit tests only check logic; this is what opens the screens, so a build that crashes on
+  # open (build-115) fails here and is never published.
+  smoke:
+    uses: ./.github/workflows/device-test.yml
+    with:
+      journeys: j01_setup,j02_home,j03_search,j05_looks,j06_arabic
+      events: '0'
 
   publish:
-    needs: build
+    needs: [build, smoke]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -162,21 +174,25 @@ jobs:
           TAG="build-$N"
           cp "$(find out -name app-personal-release.apk)" console.apk
           cp "$(find out -name app-play-release.aab)" console-play.aab
+          # R8's map, so a crash report from the phone ("LAST CRASH") can be read back.
+          cp "$(find out -name mapping.txt)" console-mapping.txt
           MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
-          gh release create "$TAG" console.apk console-play.aab \
+          gh release create "$TAG" console.apk console-play.aab console-mapping.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Console 0.1.$N" \
             --notes "$MSG" \
             --latest
 
-      # One release per push piles up: keep the newest 20 (enough to roll back a few weeks).
+      # One release per push piles up: keep the newest 20. They are a record and hold each
+      # build's crash map; they are not a way back. Android refuses an older version over a newer
+      # one, so going back means uninstalling (export the layout first) or a new, fixed build.
       - name: Prune old releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '[.[] | select(.tag_name | startswith("build-"))] | sort_by(.tag_name | ltrimstr("build-") | tonumber) | reverse | .[20:] | .[].tag_name' |
+            --jq '[.[] | select(.tag_name | test("^build-[0-9]+$"))] | sort_by(.tag_name | ltrimstr("build-") | tonumber) | reverse | .[20:] | .[].tag_name' |
           while read -r tag; do
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           done

@@ -88,4 +88,11 @@ class NoteMathTest {
         assertEquals(text.length, NoteMath.toOriginal(NoteMath.toTransformed(text.length, ins) + 4, ins, text.length))
         for (o in 0..text.length) assertEquals(o, NoteMath.toOriginal(NoteMath.toTransformed(o, ins), ins, text.length))
     }
+
+    @Test fun `a total that overflows is skipped, not a crash`() {
+        val lines = NoteMath.evaluate("10^308\n10^308\ntotal")
+        org.junit.Assert.assertNull(lines[2])
+        org.junit.Assert.assertEquals("∞", Calc.format(Double.POSITIVE_INFINITY))
+        org.junit.Assert.assertEquals("?", Calc.format(Double.NaN))
+    }
 }

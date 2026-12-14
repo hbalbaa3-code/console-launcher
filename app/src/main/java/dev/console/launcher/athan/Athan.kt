@@ -50,15 +50,18 @@ object Athan {
     /** Set only for previews from settings: which row started it ("regular", "fajr", "beep"). */
     const val EXTRA_TAG = "tag"
     const val EXTRA_AT = "at"
+    const val EXTRA_24H = "use24h"
 
     const val CHANNEL_PLAYING = "athan_playing"
     const val CHANNEL_NOTICE = "prayer_notice"
+    /** Same notice with no sound or vibration: in a call, or with the phone on silent. */
+    const val CHANNEL_QUIET = "prayer_quiet"
     const val NOTIF_PLAYING = 21
     const val NOTIF_NOTICE = 22
 
     /** Firings later than this (inexact alarms, phone off) don't make a sound. */
     private const val STALE_MS = 10 * 60 * 1000L
-    private const val MAX_FILE_BYTES = 40L * 1024 * 1024
+    const val MAX_FILE_BYTES = 40L * 1024 * 1024
 
     private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
@@ -228,13 +231,13 @@ object Athan {
             mode == "off" -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "ALERT TURNED OFF")
             stale -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "TOO LATE TO PLAY (OVER ${STALE_MS / 60_000} MIN)")
         }
-        if (mode != "off" && !stale) alert(ctx, p, mode, c)
+        if (mode != "off" && !stale) alert(ctx, p, mode, c, atMillis)
         schedule(ctx, c)
     }
 
-    private fun alert(ctx: Context, p: Prayer, mode: String, c: PrayerConfig) {
+    private fun alert(ctx: Context, p: Prayer, mode: String, c: PrayerConfig, atMillis: Long) {
         if (mode == "notify") {
-            notice(ctx, p, withSound = true)
+            notice(ctx, p, withSound = true, atMillis, c.use24h)
             AthanLog.add(ctx, AthanLog.Kind.NOTICE, p, "NOTIFICATION" + if (canNotify(ctx)) "" else " (BLOCKED: NOTIFICATIONS OFF)")
             return
         }
@@ -242,7 +245,7 @@ object Athan {
         val inCall = audio != null && audio.mode != AudioManager.MODE_NORMAL
         val silenced = c.respectSilent && audio != null && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
         if (inCall || silenced) {
-            notice(ctx, p, withSound = false)
+            notice(ctx, p, withSound = false, atMillis, c.use24h)
             AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, if (inCall) "IN A CALL · SILENT NOTICE" else "PHONE ON SILENT · SILENT NOTICE")
             return
         }
@@ -250,12 +253,13 @@ object Athan {
             ctx.startForegroundService(
                 Intent(ctx, AthanService::class.java).setAction(ACTION_PLAY)
                     .putExtra(EXTRA_PRAYER, p.ordinal).putExtra(EXTRA_MODE, mode)
+                    .putExtra(EXTRA_AT, atMillis).putExtra(EXTRA_24H, c.use24h)
             )
         }
         // Background start refused (e.g. inexact alarm on Android 14+): at least tell them.
         if (started.isFailure) {
             Log.w(TAG, "athan service refused", started.exceptionOrNull())
-            notice(ctx, p, withSound = true)
+            notice(ctx, p, withSound = true, atMillis, c.use24h)
             AthanLog.add(ctx, AthanLog.Kind.FAILED, p, "ANDROID REFUSED TO START PLAYBACK · NOTICE SHOWN")
         }
     }
@@ -293,9 +297,30 @@ object Athan {
                 enableVibration(true)
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_QUIET, tr("Prayer time, silent"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = tr("The same notice without sound, used during a call or when the phone is on silent.")
+                setSound(null, null)
+                enableVibration(false)
+            }
+        )
     }
 
-    fun title(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("{0} · {1}", dev.console.launcher.i18n.Script.prayer(p), LocalDateTime.now().format(HM))
+    /**
+     * "FAJR · 04:52": the prayer and its own time (when the alarm was set for, else now), in
+     * the 12- or 24-hour clock chosen for prayer times.
+     */
+    fun title(p: Prayer, atMillis: Long = 0L, use24h: Boolean = true): String {
+        val t = java.time.Instant.ofEpochMilli(if (atMillis > 0) atMillis else System.currentTimeMillis())
+            .atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+        val arabic = dev.console.launcher.i18n.Script.prayerArabic
+        val clock = if (use24h) t.format(HM) else {
+            val h = t.hour % 12
+            (if (h == 0) 12 else h).toString() + ":" + t.minute.toString().padStart(2, '0') + " " +
+                if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
+        }
+        return dev.console.launcher.i18n.Script.prayerPhrase("{0} · {1}", dev.console.launcher.i18n.Script.prayer(p), clock)
+    }
 
     /** The title already names the prayer and its time, so the body doesn't repeat them. */
     fun body(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("It's time to pray.")
@@ -309,13 +334,15 @@ object Athan {
         dev.console.launcher.ui.theme.Accent.of(key).color.toArgb()
     }.getOrElse { dev.console.launcher.ui.theme.Accent.AMBER.color.toArgb() }
 
-    private fun notice(ctx: Context, p: Prayer, withSound: Boolean) {
+    private fun notice(ctx: Context, p: Prayer, withSound: Boolean, atMillis: Long = 0L, use24h: Boolean = true) {
         ensureChannels(ctx)
         if (!canNotify(ctx)) return
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(ctx, CHANNEL_NOTICE)
+        // A separate channel for the silent notice: setOnlyAlertOnce only quiets updates of a
+        // notice already showing, so on the sound channel a "silent" notice still rang in a call.
+        val n = Notification.Builder(ctx, if (withSound) CHANNEL_NOTICE else CHANNEL_QUIET)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(title(p))
+            .setContentTitle(title(p, atMillis, use24h))
             .setContentText(body(p))
             .setColor(tint(ctx))
             .setCategory(Notification.CATEGORY_REMINDER)

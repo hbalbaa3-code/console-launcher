@@ -728,29 +728,56 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun exportTo(uri: Uri) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ok = withContext(Dispatchers.IO) {
+            val done = withContext(Dispatchers.IO) {
                 runCatching {
                     // The layout, plus prayer and weather settings and the athan recordings.
-                    val json = org.json.JSONObject(store.exportJson())
-                        .put(dev.console.launcher.data.SettingsBackup.KEY, dev.console.launcher.data.SettingsBackup.export(ctx))
-                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toString(2).toByteArray()) }
-                }.isSuccess
+                    val layout = org.json.JSONObject(store.exportJson())
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use {
+                        dev.console.launcher.data.SettingsBackup.export(ctx, layout, it)
+                    }
+                }.getOrNull()
             }
-            showFlash(if (ok) tr("EXPORTED · LAYOUT, PRAYER, ATHAN") else tr("EXPORT FAILED"), alert = !ok)
+            showFlash(
+                when {
+                    done == null -> tr("EXPORT FAILED")
+                    done.skipped > 0 -> tr("EXPORTED · LAYOUT, PRAYER · ATHAN TOO BIG, LEFT OUT")
+                    done.athan > 0 -> tr("EXPORTED · LAYOUT, PRAYER, ATHAN")
+                    else -> tr("EXPORTED · LAYOUT, PRAYER")
+                },
+                alert = done == null || done.skipped > 0,
+            )
         }
     }
 
     fun importFrom(uri: Uri) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val text = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            // Parsed once, and only if the file is a sensible size: a wrong pick (a video, a
+            // disk image) must not run the phone out of memory.
+            val json = withContext(Dispatchers.IO) {
+                runCatching {
+                    val size = ctx.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+                    require(size <= dev.console.launcher.data.SettingsBackup.MAX_IMPORT_BYTES)
+                    val limit = dev.console.launcher.data.SettingsBackup.MAX_IMPORT_BYTES
+                    val text = ctx.contentResolver.openInputStream(uri)!!.use { input ->
+                        val buf = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(chunk)
+                            if (n < 0) break
+                            buf.write(chunk, 0, n)
+                            require(buf.size() <= limit) // a provider that gave no size
+                        }
+                        buf.toString(Charsets.UTF_8.name())
+                    }
+                    org.json.JSONObject(text)
+                }.getOrNull()
             }
-            val ok = text != null && withContext(Dispatchers.IO) { store.importJson(text).isSuccess }
+            val ok = json != null && withContext(Dispatchers.IO) { store.importJson(json).isSuccess }
             // Files from 0.1.105 on also carry prayer and weather settings and the athan files.
             val settings = if (ok) withContext(Dispatchers.IO) {
                 runCatching {
-                    org.json.JSONObject(text!!).optJSONObject(dev.console.launcher.data.SettingsBackup.KEY)?.let {
+                    json!!.optJSONObject(dev.console.launcher.data.SettingsBackup.KEY)?.let {
                         dev.console.launcher.data.SettingsBackup.restore(ctx, it)
                         true
                     } ?: false
@@ -810,5 +837,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             delay(hold)
             if (flash?.id == f.id) flash = null
         }
+    }
+
+    // Last in the class on purpose: init blocks run in source order, and showFlash needs every
+    // property above to exist (a property used before its initializer ran is how build-115 broke).
+    init {
+        when (val from = store.recoveredFrom) {
+            null -> Unit
+            "" -> showFlash(tr("LAYOUT COULD NOT BE READ · STARTED FRESH"), alert = true, holdMs = 8_000)
+            else -> showFlash(tr("LAYOUT RECOVERED FROM BACKUP · {0}", from), alert = true, holdMs = 8_000)
+        }
+        store.recoveredFrom = null // said once
     }
 }

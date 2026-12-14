@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -442,3 +443,27 @@ fun CloseKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private val Space_l = dev.console.launcher.ui.theme.Space.l
+
+/**
+ * For a full-screen panel drawn over Home (search, setup, settings, widgets): its empty parts
+ * take touches too. Without this a tap on a gap or a plain label (the drawer's status line,
+ * setup's step bar) falls through to Home underneath and can open a dock app.
+ */
+fun Modifier.blockTouchesBelow(): Modifier = this.then(
+    Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) awaitPointerEvent() }
+    },
+)
+
+/**
+ * Lays [content] out left to right in both languages. For rows whose main key is placed for
+ * the right thumb (setup's NEXT, the athan's STOP): in Arabic, "end" is the left edge, out of
+ * reach of a right hand. Text inside still reads in its own direction.
+ */
+@Composable
+fun RightThumb(content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+        content = content,
+    )
+}

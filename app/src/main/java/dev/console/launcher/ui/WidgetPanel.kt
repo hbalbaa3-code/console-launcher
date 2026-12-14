@@ -196,6 +196,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
     Column(
         Modifier
             .fillMaxSize()
+            .blockTouchesBelow()
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding()

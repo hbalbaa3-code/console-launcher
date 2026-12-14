@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -168,6 +169,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     Box(
         Modifier
             .fillMaxSize()
+            .blockTouchesBelow()
             .background(Palette.Canvas)
             .systemBarsPadding(),
     ) {
@@ -681,7 +683,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
         EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter))
         CloseKey(
             onClick = vm::closeSettings,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = Space.l, bottom = Space.s),
+            // Bottom right in both languages: it's placed for the right thumb.
+            modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomRight).absolutePadding(right = Space.l, bottom = Space.s),
         )
     }
 }

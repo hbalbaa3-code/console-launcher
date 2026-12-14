@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** One phone number of one contact. */
-data class PhoneEntry(val name: String, val number: String, val label: String) {
+data class PhoneEntry(val name: String, val number: String, val label: String, val primary: Boolean = false) {
     val key: String = Search.normalize(name)
     val initials: String = Search.initials(name, key)
 }
@@ -36,16 +36,49 @@ object Calls {
     }
 
     /** Contacts' numbers for a name query, best first (same tiers as app search), at most [limit]. */
-    fun match(entries: List<PhoneEntry>, query: String, limit: Int = 6): List<PhoneEntry> {
-        fun rank(q: String) = Search.rank(entries, q, { it.key }, { it.initials })
+    fun match(entries: List<PhoneEntry>, query: String, limit: Int = 6): List<PhoneEntry> =
+        matchRanked(entries, query, limit).map { it.second }
+
+    /**
+     * Like [match], with each number's match tier (see [Search]). Arabic "اتصل بأحمد" glues
+     * the ب ("with") to the name, so the name is tried both ways and the two lists are merged
+     * by tier: a weak hit on the whole word ("بلال محمد" for "بأحمد") never beats a prefix hit
+     * on the name without ب. On a tie the whole word wins, so a contact really called "بسمة"
+     * still comes first.
+     */
+    fun matchRanked(entries: List<PhoneEntry>, query: String, limit: Int = 6): List<Pair<Int, PhoneEntry>> {
+        fun rank(q: String, order: Int) = Search.rank(entries, q, { it.key }, { it.initials })
             .filter { it.first <= Search.FUZZY }
-            .map { it.second }
-        // Arabic "اتصل بأحمد": the ب ("with") is glued to the name. Try the name both ways,
-        // whole first, so a contact really called "بسمة" still wins.
+            .map { Triple(it.first, order, it.second) }
         val q = query.trim()
-        val both = if (q.length > 2 && q.startsWith("ب")) rank(q) + rank(q.substring(1)) else rank(q)
-        return both.distinctBy { it.name + "|" + dialable(it.number) }.take(limit)
+        val both = if (q.length > 2 && q.startsWith("ب")) rank(q, 0) + rank(q.substring(1), 1) else rank(q, 0)
+        return both
+            .sortedWith(compareBy<Triple<Int, Int, PhoneEntry>> { it.first }.thenBy { it.second }.thenByDescending { it.third.primary })
+            .distinctBy { it.third.name + "|" + dialable(it.third.number) }
+            .take(limit)
+            .map { it.first to it.third }
     }
+
+    /**
+     * The number Enter may ring straight away for a name, or null (then Enter only opens the
+     * dialer with the best match filled in, and nothing rings until you press call there).
+     * Only a strong match (whole name, start of the name, or start of a word) of exactly one
+     * contact, and only that contact's single number (or the one marked default).
+     */
+    fun directTarget(ranked: List<Pair<Int, PhoneEntry>>): PhoneEntry? {
+        val strong = ranked.filter { it.first <= Search.WORD_PREFIX }.map { it.second }
+        if (strong.isEmpty() || ranked.first().first > Search.WORD_PREFIX) return null
+        if (strong.map { it.name }.distinct().size != 1) return null
+        val numbers = ranked.map { it.second }.filter { it.name == strong.first().name }
+        return numbers.singleOrNull() ?: numbers.singleOrNull { it.primary }
+    }
+
+    /**
+     * A number complete enough to ring straight away: 8 or more digits (an Egyptian mobile has
+     * 11, a landline with its area code 9 or 10). Shorter numbers, half-typed ones included,
+     * open the dialer instead.
+     */
+    fun isFullNumber(s: String): Boolean = isNumber(s) && digits(s).length >= 8
 
     /** Digits only, no "+": "+20 100-123" → "20100123". */
     fun digits(s: String): String = dialable(s).removePrefix("+")
@@ -135,6 +168,7 @@ object Calls {
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
                     ContactsContract.CommonDataKinds.Phone.TYPE,
                     ContactsContract.CommonDataKinds.Phone.LABEL,
+                    ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
                 ),
                 null, null,
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE LOCALIZED ASC",
@@ -144,7 +178,7 @@ object Calls {
                     val number = c.getString(1)?.trim().orEmpty()
                     if (name.isEmpty() || number.isEmpty()) continue
                     val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(ctx.resources, c.getInt(2), c.getString(3)).toString()
-                    out += PhoneEntry(name, number, label)
+                    out += PhoneEntry(name, number, label, primary = c.getInt(4) != 0)
                 }
             }
             out

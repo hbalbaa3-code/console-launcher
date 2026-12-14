@@ -158,14 +158,15 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
         pendingNumber?.let { if (vm.placeCall(it, direct = granted)) haptics.confirm() }
         pendingNumber = null
     }
-    val callMatches = remember(callCmd, contacts) {
+    val callRanked = remember(callCmd, contacts) {
         val t = callCmd?.target.orEmpty()
         when {
             t.isEmpty() -> emptyList()
-            Calls.isNumber(t) -> Calls.matchNumber(contacts, t, callingCode)
-            else -> Calls.match(contacts, t)
+            Calls.isNumber(t) -> Calls.matchNumber(contacts, t, callingCode).map { Search.CONTAINS to it }
+            else -> Calls.matchRanked(contacts, t)
         }
     }
+    val callMatches = remember(callRanked) { callRanked.map { it.second } }
     val numberMatches = remember(numberQuery, contacts) {
         numberQuery?.let { Calls.matchNumber(contacts, it, callingCode) } ?: emptyList()
     }
@@ -245,9 +246,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
         when (enter) {
             EnterTarget.CALL -> {
                 val target = callCmd?.target.orEmpty()
+                // Enter rings straight away only for a full number or one clear contact with one
+                // number; anything less certain opens the dialer filled in, so a weak match or a
+                // half-typed number never rings anyone by itself.
+                val direct = Calls.directTarget(callRanked)
                 when {
-                    Calls.isNumber(target) -> call(target)
-                    callMatches.isNotEmpty() -> call(callMatches.first().number)
+                    Calls.isNumber(target) -> if (Calls.isFullNumber(target)) call(target) else dial(target)
+                    direct != null -> call(direct.number)
+                    callMatches.isNotEmpty() -> dial(callMatches.first().number)
                     !canReadContacts && target.isNotEmpty() -> contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
                     else -> haptics.reject()
                 }
@@ -277,6 +283,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     Column(
         Modifier
             .fillMaxSize()
+            .blockTouchesBelow()
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding()
@@ -287,7 +294,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().nestedScroll(hideOnDrag),
-                contentPadding = PaddingValues(top = 12.dp, end = if (showRail) 26.dp else 0.dp),
+                contentPadding = PaddingValues.Absolute(top = 12.dp, right = if (showRail) 38.dp else 0.dp),
                 // Few results sit just above the prompt, within reach of one thumb.
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -398,10 +405,15 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 LetterRail(
                     letters = letters,
                     onLetter = { letter ->
+                        // The list holds the RECENT header, the recent apps and the ALL APPS
+                        // header above the alphabetical list; skip them, or every jump lands in
+                        // the letter before.
+                        val above = if (recents.isNotEmpty() && pick == null) recents.size + 2 else 0
                         val target = results.indexOfFirst { it.section == letter }
-                        if (target >= 0) scope.launch { listState.scrollToItem(target) }
+                        if (target >= 0) scope.launch { listState.scrollToItem(above + target) }
                     },
-                    modifier = Modifier.align(Alignment.CenterEnd),
+                    // Right edge in both languages: it's placed for the right thumb.
+                    modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight),
                 )
             }
         }
@@ -810,7 +822,7 @@ private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, modifier: 
 
     Column(
         modifier
-            .width(24.dp)
+            .width(36.dp) // 24 dp looked right but was hard to hit; the letters stay centred
             .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
             .pointerInput(letters) {
                 awaitEachGesture {

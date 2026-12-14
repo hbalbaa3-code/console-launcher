@@ -474,25 +474,25 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
 
         private fun read(prefs: SharedPreferences): PrayerConfig =
             PrayerConfig(
-                enabled = prefs.getBoolean("enabled", true),
-                lat = prefs.getFloat("lat", PrayerConfig.CAIRO_LAT.toFloat()).toDouble(),
-                lng = prefs.getFloat("lng", PrayerConfig.CAIRO_LNG.toFloat()).toDouble(),
-                located = prefs.getBoolean("located", false),
-                use24h = prefs.getBoolean("use24h", true),
-                method = prefs.getString("method", "auto") ?: "auto",
-                asrFactor = prefs.getInt("asr", 1).coerceIn(1, 2),
-                highLat = prefs.getString("highLat", "angle") ?: "angle",
-                offsets = (prefs.getString("offsets", null) ?: "0,0,0,0,0").split(',')
+                enabled = prefs.safeBoolean("enabled", true),
+                lat = prefs.safeFloat("lat", PrayerConfig.CAIRO_LAT.toFloat()).toDouble().coerceIn(-90.0, 90.0),
+                lng = prefs.safeFloat("lng", PrayerConfig.CAIRO_LNG.toFloat()).toDouble().coerceIn(-180.0, 180.0),
+                located = prefs.safeBoolean("located", false),
+                use24h = prefs.safeBoolean("use24h", true),
+                method = prefs.safeString("method", "auto") ?: "auto",
+                asrFactor = prefs.safeInt("asr", 1).coerceIn(1, 2),
+                highLat = prefs.safeString("highLat", "angle") ?: "angle",
+                offsets = (prefs.safeString("offsets", null) ?: "0,0,0,0,0").split(',')
                     .map { it.trim().toIntOrNull() ?: 0 }.let { (it + List(5) { 0 }).take(5) },
-                showHijri = prefs.getBoolean("hijri", true),
-                hijriAdjust = prefs.getInt("hijriAdjust", 0),
-                alerts = (prefs.getString("alerts", null) ?: "off,off,off,off,off").split(',')
+                showHijri = prefs.safeBoolean("hijri", true),
+                hijriAdjust = prefs.safeInt("hijriAdjust", 0),
+                alerts = (prefs.safeString("alerts", null) ?: "off,off,off,off,off").split(',')
                     .map { it.trim().takeIf { m -> m in ALERT_MODES } ?: "off" }.let { (it + List(5) { "off" }).take(5) },
-                athanName = prefs.getString("athanName", null),
-                fajrName = prefs.getString("fajrName", null),
-                respectSilent = prefs.getBoolean("respectSilent", true),
-                autoLocate = prefs.getBoolean("autoLocate", true),
-                place = prefs.getString("place", null),
+                athanName = prefs.safeString("athanName", null),
+                fajrName = prefs.safeString("fajrName", null),
+                respectSilent = prefs.safeBoolean("respectSilent", true),
+                autoLocate = prefs.safeBoolean("autoLocate", true),
+                place = prefs.safeString("place", null),
             )
 
         private fun write(e: SharedPreferences.Editor, c: PrayerConfig): SharedPreferences.Editor = e

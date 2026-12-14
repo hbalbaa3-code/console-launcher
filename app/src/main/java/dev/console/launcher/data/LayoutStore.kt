@@ -110,6 +110,12 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val writer = Dispatchers.IO.limitedParallelism(1)
 
+    /**
+     * Set when the saved layout could not be read at start: the label of the backup it was
+     * recovered from, or "" when no backup could be read either. Null when all was well.
+     */
+    var recoveredFrom: String? = null
+
     private val _state = MutableStateFlow(readPrefs())
     val state: StateFlow<LayoutState> = _state.asStateFlow()
 
@@ -276,8 +282,10 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
 
     fun exportJson(): String = LayoutCodec.encode(_state.value).toString(2)
 
-    fun importJson(text: String): Result<Unit> = runCatching {
-        val incoming = LayoutCodec.decode(JSONObject(text))
+    fun importJson(text: String): Result<Unit> = runCatching { JSONObject(text) }.mapCatching { importJson(it).getOrThrow() }
+
+    fun importJson(o: JSONObject): Result<Unit> = runCatching {
+        val incoming = LayoutCodec.decode(o)
         writeBackupNow(_state.value) // so the import itself can be undone
         commit(backup = false) { incoming.copy(scratchRevision = it.scratchRevision + 1) }
     }
@@ -333,10 +341,28 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    private fun readPrefs(): LayoutState = try {
-        prefs.getString(KEY, null)?.let { LayoutCodec.decode(JSONObject(it)) } ?: LayoutState()
-    } catch (_: Exception) {
-        LayoutState()
+    /**
+     * The saved layout. If it can't be read (a damaged write, a bug in a new version), the raw
+     * text is kept in a file that is never pruned, and the newest backup that still reads is
+     * used and saved in its place; an empty layout would otherwise overwrite it on the next
+     * change, and the good backups would age out one by one.
+     */
+    private fun readPrefs(): LayoutState {
+        val raw = runCatching { prefs.getString(KEY, null) }.getOrNull() ?: return LayoutState()
+        runCatching { return LayoutCodec.decode(JSONObject(raw)) }
+        runCatching {
+            File(backupDir.parentFile, "layout-damaged-" + System.currentTimeMillis() + ".txt").writeText(raw)
+            backupDir.parentFile?.listFiles { f -> f.name.startsWith("layout-damaged-") }
+                ?.sortedByDescending { it.name }?.drop(3)?.forEach { it.delete() }
+        }
+        for (b in runCatching { backups() }.getOrDefault(emptyList())) {
+            val state = runCatching { LayoutCodec.decode(JSONObject(b.file.readText())) }.getOrNull() ?: continue
+            recoveredFrom = b.label
+            runCatching { writePrefs(state) }
+            return state
+        }
+        recoveredFrom = ""
+        return LayoutState()
     }
 
     private companion object {

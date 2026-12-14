@@ -55,6 +55,8 @@ object NoteMath {
                 if (block.isEmpty()) return@map null
                 val v = if (key in SUM) block.sum() else block.average()
                 block.clear()
+                // A total can overflow even when every line is finite (two lines of 1e308).
+                if (!v.isFinite()) return@map null
                 last = v
                 return@map Line(v, Calc.format(v), shown = true, endsWithEquals = endsEq)
             }

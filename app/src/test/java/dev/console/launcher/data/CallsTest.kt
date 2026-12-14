@@ -79,4 +79,37 @@ class CallsTest {
         assertEquals("201001112222", Calls.canonical("+20 100 111 2222", "20"))
         assertEquals("201001112222", Calls.canonical("0020 100 111 2222", "20"))
     }
+
+    @Test fun `a weak whole-word hit never beats the name without the glued ba`() {
+        val book = listOf(
+            PhoneEntry("بلال محمد", "0100 111 2222", "Mobile"),
+            PhoneEntry("أحمد سمير", "0122 555 6666", "Mobile"),
+        )
+        val ranked = Calls.matchRanked(book, "بأحمد")
+        assertEquals("أحمد سمير", ranked.first().second.name)
+        assertEquals("أحمد سمير", Calls.directTarget(ranked)?.name)
+    }
+
+    @Test fun `Enter rings straight away only for one clear contact with one number`() {
+        val book = listOf(
+            PhoneEntry("Ahmed Ali", "0100 111 2222", "Mobile"),
+            PhoneEntry("Ahmed Ali", "02 2345 6789", "Work"),
+            PhoneEntry("Ahmed Samir", "0122 555 6666", "Mobile"),
+            PhoneEntry("Mom", "0100 999 0000", "Mobile"),
+            PhoneEntry("Sara", "0111 000 1111", "Mobile"),
+            PhoneEntry("Sara", "0111 000 2222", "Work", primary = true),
+        )
+        assertEquals("0100 999 0000", Calls.directTarget(Calls.matchRanked(book, "mom"))?.number)
+        assertNull(Calls.directTarget(Calls.matchRanked(book, "ahmed"))) // two people
+        assertNull(Calls.directTarget(Calls.matchRanked(book, "ahmed ali"))) // two numbers, no default
+        assertEquals("0111 000 2222", Calls.directTarget(Calls.matchRanked(book, "sara"))?.number) // the default
+        assertNull(Calls.directTarget(Calls.matchRanked(book, "mm"))) // only a loose match
+    }
+
+    @Test fun `only a full number rings straight away`() {
+        assertTrue(Calls.isFullNumber("0100 123 4567"))
+        assertTrue(Calls.isFullNumber("03 4851234"))
+        assertFalse(Calls.isFullNumber("0100"))
+        assertFalse(Calls.isFullNumber("122"))
+    }
 }

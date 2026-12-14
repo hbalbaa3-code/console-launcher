@@ -47,6 +47,8 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         if: steps.gate.outputs.on == '1'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: steps.gate.outputs.on == '1'
@@ -57,22 +59,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         if: steps.gate.outputs.on == '1'
 
-      - name: Signing keys
-        if: steps.gate.outputs.on == '1'
-        env:
-          NEED: console
-          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
-          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
-          CONSOLE_UPLOAD_KEYSTORE: ${{ secrets.CONSOLE_UPLOAD_KEYSTORE }}
-          CONSOLE_UPLOAD_PASSWORD: ${{ secrets.CONSOLE_UPLOAD_PASSWORD }}
-        run: bash ci/signing.sh
-
       - name: Build release APK
         if: steps.gate.outputs.on == '1'
+        env:
+          RUN: ${{ github.run_number }}
         run: |
           bash ci/fetch-fonts.sh || echo "fonts skipped"
           chmod +x gradlew
-          ./gradlew --no-daemon assemblePersonalRelease -PbuildNumber=$((${{ github.run_number }} + 100))
+          # Signed with Android's debug key: Robo installs it fresh, so the owner's key isn't needed.
+          ./gradlew --no-daemon assemblePersonalRelease -PbuildNumber=$((RUN + 100))
           cp app/build/outputs/apk/personal/release/app-personal-release.apk console.apk
 
       - name: Sign in to Google Cloud

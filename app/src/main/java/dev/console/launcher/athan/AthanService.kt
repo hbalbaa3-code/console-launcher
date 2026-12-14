@@ -45,7 +45,7 @@ class AthanService : Service() {
 
         try {
             Athan.ensureChannels(this)
-            val n = playingNotification(prayer)
+            val n = playingNotification(prayer, intent.getLongExtra(Athan.EXTRA_AT, 0L), intent.getBooleanExtra(Athan.EXTRA_24H, true))
             startForeground(Athan.NOTIF_PLAYING, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } catch (e: Exception) {
             Log.w(TAG, "could not go foreground", e)
@@ -61,14 +61,17 @@ class AthanService : Service() {
         requestFocus()
         val rec = if (mode == "athan") Athan.recordingFor(this, prayer) else null
         val preview = intent.getStringExtra(Athan.EXTRA_TAG) != null
+        // The 10-minute cap is set first: playBeep() then replaces it with its own short stop,
+        // so a beep (or a recording that falls back to one) ends the service, its notice and
+        // the audio focus seconds after it sounds, not 10 minutes later.
+        handler.removeCallbacks(finish)
+        handler.postDelayed(finish, MAX_MS)
         if (rec != null && playRecording(rec)) {
             if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, "ATHAN")
         } else {
             if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, if (mode == "athan") "BEEP (RECORDING COULD NOT PLAY)" else "BEEP")
             playBeep()
         }
-        handler.removeCallbacks(finish)
-        handler.postDelayed(finish, MAX_MS)
         return START_NOT_STICKY
     }
 
@@ -173,14 +176,14 @@ class AthanService : Service() {
         }
     }
 
-    private fun playingNotification(p: Prayer): Notification {
+    private fun playingNotification(p: Prayer, atMillis: Long, use24h: Boolean): Notification {
         val stop = PendingIntent.getService(
             this, 2, Intent(this, AthanService::class.java).setAction(Athan.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return Notification.Builder(this, Athan.CHANNEL_PLAYING)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(Athan.title(p))
+            .setContentTitle(Athan.title(p, atMillis, use24h))
             .setContentText(Athan.playingBody())
             .setColor(Athan.tint(this))
             .setCategory(Notification.CATEGORY_ALARM)

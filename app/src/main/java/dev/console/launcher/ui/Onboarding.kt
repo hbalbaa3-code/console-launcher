@@ -73,7 +73,7 @@ fun Onboarding(vm: LauncherViewModel) {
 
     BackHandler(enabled = step > 0) { go(step - 1) }
 
-    Box(Modifier.fillMaxSize().background(Palette.Canvas).dotGrid()) {
+    Box(Modifier.fillMaxSize().blockTouchesBelow().background(Palette.Canvas).dotGrid()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -127,8 +127,9 @@ fun Onboarding(vm: LauncherViewModel) {
                 }
             }
 
-            // The main button sits bottom right, under the thumb; SKIP is small and out of the way.
-            Row(Modifier.padding(top = Space.m), verticalAlignment = Alignment.CenterVertically) {
+            // The main button sits bottom right, under the thumb (in Arabic too); SKIP is small
+            // and out of the way.
+            RightThumb { Row(Modifier.padding(top = Space.m), verticalAlignment = Alignment.CenterVertically) {
                 if (step < STEPS - 1) BracketButton(tr("SKIP SETUP"), onClick = vm::finishOnboarding, color = Palette.Faint)
                 Spacer(Modifier.weight(1f))
                 if (step > 0) {
@@ -156,7 +157,7 @@ fun Onboarding(vm: LauncherViewModel) {
                         style = type.chip.copy(color = Palette.OnTag),
                     )
                 }
-            }
+            } }
         }
     }
 }

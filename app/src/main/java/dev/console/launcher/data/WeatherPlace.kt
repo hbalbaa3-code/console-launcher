@@ -41,12 +41,12 @@ class WeatherPlaceStore(context: Context, private val locator: Locator, prayer: 
     val config: StateFlow<WeatherPlace> = _config.asStateFlow()
 
     private fun read() = WeatherPlace(
-        auto = prefs.getBoolean("auto", true),
-        lat = prefs.getFloat("lat", 0f).toDouble(),
-        lng = prefs.getFloat("lng", 0f).toDouble(),
-        located = prefs.getBoolean("located", false),
-        place = prefs.getString("place", null),
-        checkedAt = prefs.getLong("checkedAt", 0L),
+        auto = prefs.safeBoolean("auto", true),
+        lat = prefs.safeFloat("lat", 0f).toDouble(),
+        lng = prefs.safeFloat("lng", 0f).toDouble(),
+        located = prefs.safeBoolean("located", false),
+        place = prefs.safeString("place", null),
+        checkedAt = prefs.safeLong("checkedAt", 0L),
     )
 
     /** After an import wrote the settings file: read it again. */
