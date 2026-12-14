@@ -435,7 +435,8 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
                     buildAnnotatedString {
                         append(timeOf(at))
                         val ap = ampm(at)
-                        if (ap.isNotEmpty()) withStyle(type.micro.copy(color = Palette.Dim).toSpanStyle()) { append(" $ap") }
+                        // On the reversed INK block, AM/PM is paper on ink like the time, not grey on ink.
+                        if (ap.isNotEmpty()) withStyle(type.micro.copy(color = if (isNext && Palette.ink) Palette.OnTag else Palette.Dim).toSpanStyle()) { append(" $ap") }
                     },
                     style = type.readout.copy(color = if (isNext && Palette.ink) Palette.OnTag else color, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
                     maxLines = 1,

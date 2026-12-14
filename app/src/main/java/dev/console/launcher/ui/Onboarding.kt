@@ -73,7 +73,7 @@ fun Onboarding(vm: LauncherViewModel) {
 
     BackHandler(enabled = step > 0) { go(step - 1) }
 
-    Box(Modifier.fillMaxSize().blockTouchesBelow().background(Palette.Canvas).dotGrid()) {
+    Box(Modifier.fillMaxSize().blockTouchesBelow().pane(tr("Setting up Console")).background(Palette.Canvas).dotGrid()) {
         Column(
             Modifier
                 .fillMaxSize()

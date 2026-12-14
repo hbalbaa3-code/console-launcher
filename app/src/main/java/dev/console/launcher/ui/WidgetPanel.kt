@@ -197,6 +197,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
+            .pane(tr("Add a widget"))
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding()

@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
         // The process may have started before the first unlock (for the athan); set up now.
         (application as ConsoleApp).ensureReady()
         super.onCreate(savedInstanceState)
+        lastLocale = resources.configuration.locales[0]
         // Window colour and system-bar icons for the chosen look, before the first frame.
         // The INK page used to be PAPER all day; it now turns over at Maghrib. Move a saved
         // PAPER choice to the day/night page once (NIGHT and TELEMETRY are left alone).
@@ -158,6 +159,24 @@ class MainActivity : ComponentActivity(), ActivityActions {
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (paper) 0xFFF3F1EA.toInt() else Color.BLACK))
     }
+
+    /**
+     * The activity handles locale changes itself (configChanges), so nothing is recreated: a
+     * new phone language has to reach "auto" and the app names (which are localised) by hand.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        val before = lastLocale
+        super.onConfigurationChanged(newConfig)
+        val now = newConfig.locales[0]
+        if (now != null && now != lastLocale) {
+            lastLocale = now
+            dev.console.launcher.i18n.I18n.refresh()
+            (application as ConsoleApp).apps.requestRefresh()
+            Trail.log("locale ${before?.toLanguageTag()} -> ${now.toLanguageTag()}")
+        }
+    }
+
+    private var lastLocale: java.util.Locale? = null
 
     override fun onStart() {
         Trail.log("home shown")

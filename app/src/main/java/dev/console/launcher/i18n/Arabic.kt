@@ -862,4 +862,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "HIDDEN · ATHAN ON" to "مخفية · الأذان يعمل",
     "FAJR {0}° · ISHA {1}" to "الفجر {0}° · العشاء {1}",
     "{0} AFTER MAGHRIB" to "بعد المغرب بـ{0}",
+    "Settings" to "الإعدادات",
+    "Add a widget" to "أضف أداة",
+    "Setting up Console" to "تهيئة Console",
 )

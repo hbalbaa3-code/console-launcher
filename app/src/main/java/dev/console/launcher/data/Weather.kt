@@ -469,27 +469,38 @@ class WeatherStore(context: Context) {
         lock.withLock {
             if (!force && !Weather.isDueFor(_state.value.data, System.currentTimeMillis(), lat, lng)) return
             _state.value = _state.value.copy(loading = true)
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val forecast = get(Weather.forecastUrl(lat, lng))
-                    val air = runCatching { get(Weather.airUrl(lat, lng)) }.getOrNull()
-                    val now = System.currentTimeMillis()
-                    val data = Weather.parse(forecast, air, now, lat, lng)
+            try {
+                val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        cache.writeText(
-                            JSONObject().put("forecast", forecast).put("air", air ?: "").put("fetchedAt", now)
-                                .put("lat", lat).put("lng", lng).toString(),
-                        )
+                        val forecast = get(Weather.forecastUrl(lat, lng))
+                        val air = runCatching { get(Weather.airUrl(lat, lng)) }.getOrNull()
+                        val now = System.currentTimeMillis()
+                        val data = Weather.parse(forecast, air, now, lat, lng)
+                        runCatching {
+                            // Written beside the cache and renamed over it, so a crash mid-write
+                            // never leaves half a file.
+                            val tmp = java.io.File(cache.parentFile, cache.name + ".tmp")
+                            tmp.writeText(
+                                JSONObject().put("forecast", forecast).put("air", air ?: "").put("fetchedAt", now)
+                                    .put("lat", lat).put("lng", lng).toString(),
+                            )
+                            if (!tmp.renameTo(cache)) { cache.delete(); tmp.renameTo(cache) }
+                        }
+                        data
                     }
-                    data
                 }
+                val failure = result.exceptionOrNull()
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                _state.value = result.fold(
+                    onSuccess = { WeatherState(data = it) },
+                    onFailure = { e ->
+                        _state.value.copy(loading = false, error = if (e is java.io.IOException && e !is HttpError) "OFFLINE" else "SERVER")
+                    },
+                )
+            } finally {
+                // Cancelled (home left mid-fetch): the old reading stays, without a spinner stuck on.
+                if (_state.value.loading) _state.value = _state.value.copy(loading = false)
             }
-            _state.value = result.fold(
-                onSuccess = { WeatherState(data = it) },
-                onFailure = { e ->
-                    _state.value.copy(loading = false, error = if (e is java.io.IOException && e !is HttpError) "OFFLINE" else "SERVER")
-                },
-            )
         }
     }
 

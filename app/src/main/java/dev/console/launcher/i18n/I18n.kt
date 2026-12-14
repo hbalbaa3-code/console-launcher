@@ -28,6 +28,9 @@ object I18n {
         apply(value)
     }
 
+    /** Re-reads the phone's language for "auto" (the phone's language changed while running). */
+    fun refresh() = apply(setting)
+
     private fun apply(value: String) {
         setting = value
         isArabic = when (value) {

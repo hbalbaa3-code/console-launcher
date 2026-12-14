@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -284,6 +285,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
+            .pane(tr("Search apps and commands"))
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding()
@@ -452,7 +454,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
             Modifier
                 .padding(bottom = 12.dp)
                 .fillMaxWidth()
-                .height(54.dp)
+                .heightIn(min = 54.dp)
                 .panel(border = Palette.Amber)
                 .padding(start = 14.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -522,7 +524,7 @@ private fun DrawerRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(48.dp) // the Android minimum target; 54dp showed fewer apps per screen
+                .heightIn(min = 48.dp) // the Android minimum target (grows with large text); 54dp showed fewer apps per screen
                 .pressIn(pressed)
                 .onGloballyPositioned { bounds.value = it.boundsInRoot() }
                 // On an INK page the Enter row is printed in reverse: an ink block, paper text.
@@ -746,7 +748,7 @@ private fun ActionRow(glyph: String, label: String, tag: String, enterTarget: Bo
     Row(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .background(if (active) Palette.Card else Color.Transparent, Shapes.Tile)
             .border(1.dp, if (enterTarget) Palette.Amber.copy(alpha = 0.55f) else Color.Transparent, Shapes.Tile)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)

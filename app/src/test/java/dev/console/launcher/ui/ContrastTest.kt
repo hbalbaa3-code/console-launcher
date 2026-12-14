@@ -1,0 +1,51 @@
+package dev.console.launcher.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import dev.console.launcher.ui.theme.Accent
+import dev.console.launcher.ui.theme.Look
+import dev.console.launcher.ui.theme.Palette
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.pow
+
+/** Small grey labels must stay readable (4.5:1) wherever they sit; outlines at least 3:1. */
+class ContrastTest {
+    private fun channel(c: Float) = if (c <= 0.03928f) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    private fun lum(c: Color) = 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+    private fun ratio(a: Color, b: Color): Double {
+        val (hi, lo) = listOf(lum(a), lum(b)).sortedDescending()
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    @After fun reset() {
+        Palette.look = Look.TELEMETRY
+        Palette.accent = Accent.AMBER
+        Palette.nightDim = false
+    }
+
+    @Test fun faintLabelsReadOnEverySurface() {
+        for (look in Look.entries) for (accent in Accent.entries) {
+            Palette.look = look
+            Palette.accent = accent
+            val wash = Palette.AmberWash.compositeOver(Palette.Card)
+            for ((name, bg) in listOf("canvas" to Palette.Canvas, "card" to Palette.Card, "raised" to Palette.CardRaised, "wash" to wash)) {
+                val r = ratio(Palette.Faint, bg)
+                assertTrue("Faint on $name in $look/$accent is ${"%.2f".format(r)}", r >= 4.5)
+            }
+            val outline = ratio(Palette.LineStrong, Palette.Card)
+            assertTrue("LineStrong on card in $look is ${"%.2f".format(outline)}", outline >= 3.0)
+        }
+    }
+
+    @Test fun everyAccentReadsOnACardAtNight() {
+        Palette.look = Look.TELEMETRY
+        Palette.nightDim = true
+        for (a in Accent.entries) {
+            Palette.accent = a
+            val r = ratio(Palette.Amber, Palette.Card)
+            assertTrue("$a at night on a card is ${"%.2f".format(r)}", r >= 4.5)
+        }
+    }
+}

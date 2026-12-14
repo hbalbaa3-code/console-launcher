@@ -170,6 +170,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
+            .pane(tr("Settings"))
             .background(Palette.Canvas)
             .systemBarsPadding(),
     ) {
@@ -764,22 +765,49 @@ private fun Line(
     action: (@Composable () -> Unit)? = null,
 ) {
     val type = LocalType.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            BasicText(label, style = type.mono.copy(fontSize = type.mono.fontSize))
-            if (value.isNotEmpty()) {
-                BasicText(
-                    value,
-                    style = type.readoutLabel.copy(
-                        color = when {
-                            valueColorDim -> Palette.Dim
-                            ok -> Palette.Phosphor
-                            else -> Palette.Alert
-                        }
-                    ),
-                )
+    // Label and control side by side when the control leaves the label room; when it would
+    // take more than 60% of the row (four looks, large text, a narrow phone), the control
+    // drops below the label instead of squeezing it to a letter a line.
+    androidx.compose.ui.layout.Layout(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        content = {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                BasicText(label, style = type.mono.copy(fontSize = type.mono.fontSize))
+                if (value.isNotEmpty()) {
+                    BasicText(
+                        value,
+                        style = type.readoutLabel.copy(
+                            color = when {
+                                valueColorDim -> Palette.Dim
+                                ok -> Palette.Phosphor
+                                else -> Palette.Alert
+                            }
+                        ),
+                    )
+                }
+            }
+            if (action != null) Box { action() }
+        },
+    ) { measurables, constraints ->
+        // placeRelative mirrors for Arabic: label on the start side, control on the end side.
+        val w = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val act = measurables.getOrNull(1)?.measure(loose.copy(maxWidth = w))
+        val stacked = act != null && act.width > w * 0.6f
+        val labelMax = if (act == null || stacked) w else (w - act.width).coerceAtLeast(0)
+        val lab = measurables[0].measure(loose.copy(maxWidth = labelMax))
+        if (stacked) {
+            val h = lab.height + act!!.height
+            layout(w, h) {
+                lab.placeRelative(0, 0)
+                act.placeRelative(w - act.width, lab.height)
+            }
+        } else {
+            val h = maxOf(lab.height, act?.height ?: 0)
+            layout(w, h) {
+                lab.placeRelative(0, (h - lab.height) / 2)
+                act?.let { it.placeRelative(w - it.width, (h - it.height) / 2) }
             }
         }
-        action?.invoke()
     }
 }

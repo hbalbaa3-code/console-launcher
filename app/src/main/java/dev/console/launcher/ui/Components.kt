@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -449,6 +450,10 @@ private val Space_l = dev.console.launcher.ui.theme.Space.l
  * take touches too. Without this a tap on a gap or a plain label (the drawer's status line,
  * setup's step bar) falls through to Home underneath and can open a dock app.
  */
+/** Names a full-screen panel for TalkBack, which announces it when it opens. */
+fun Modifier.pane(title: String): Modifier =
+    this.then(Modifier.semantics { paneTitle = title })
+
 fun Modifier.blockTouchesBelow(): Modifier = this.then(
     Modifier.pointerInput(Unit) {
         awaitPointerEventScope { while (true) awaitPointerEvent() }

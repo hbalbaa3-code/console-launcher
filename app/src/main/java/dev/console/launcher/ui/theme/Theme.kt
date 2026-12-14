@@ -36,7 +36,8 @@ enum class Accent(val key: String, val label: String, val color: Color) {
     CYAN("cyan", "CYAN", Color(0xFF22D3EE)),
     SIGNAL("signal", "SIGNAL", Color(0xFFFF4D4D)),
     VIOLET("violet", "VIOLET", Color(0xFFB18CFF)),
-    ICE("ice", "ICE", Color(0xFFE6F1FF));
+    // Light ice blue rather than near-white, so what you can touch still stands apart from text.
+    ICE("ice", "ICE", Color(0xFFA6D1FF));
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: AMBER
@@ -98,7 +99,11 @@ object Palette {
      */
     var nightDim by mutableStateOf(false)
     val dimmed: Boolean get() = nightDim && look == Look.TELEMETRY
-    private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, 0.2f) else c
+    private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, nightStep(c)) else c
+
+    /** SIGNAL red and VIOLET start darker, so they step down half as far to stay readable (4.5:1 on a card). */
+    private fun nightStep(c: Color): Float =
+        if (c == Accent.SIGNAL.color || c == Accent.VIOLET.color) 0.1f else 0.2f
 
     private fun pick(telemetry: Color, paper: Color, night: Color): Color = when (look) {
         Look.TELEMETRY -> telemetry
@@ -115,14 +120,16 @@ object Palette {
      */
     val Line: Color get() = pick(Color(0x24FFFFFF), Color(0x38000000), Color(0x33FFFFFF))
     /** The unlit ticks of a segment gauge: visible as a scale, clearly not lit. */
-    val Track: Color get() = pick(Color(0xFF2C2F38), Color(0xFFC9C6BC), Color(0xFF333333))
+    val Track: Color get() = pick(Color(0xFF5A5F6C), Color(0xFF8E8B82), Color(0xFF5E5E5E))
     /** Hairline for active/armed cells. */
     val LineActive: Color get() = pick(accent.color.copy(alpha = 0.15f), Color(0xB3000000), Color(0xB3FFFFFF))
-    val LineStrong: Color get() = pick(Color(0xFF353946), Color(0xFF55534E), Color(0xFF8A8882))
+    /** Control outlines: at least 3:1 against a card on every look. */
+    val LineStrong: Color get() = pick(Color(0xFF636A7C), Color(0xFF55534E), Color(0xFF8A8882))
     /** The accent ("Amber" for historical reasons) follows the ACCENT setting; on an INK page it is the emphasis ink. */
     var accent by mutableStateOf(Accent.AMBER)
     val Amber: Color get() = pick(night(accent.color), Color(0xFF000000), Color(0xFFFFFFFF))
-    val AmberWash: Color get() = pick(accent.color.copy(alpha = 0.15f), Color(0x1F000000), Color(0x29FFFFFF))
+    /** Selected-row fill. The pale ICE accent washes lighter, so it gets less of it: grey labels stay at 4.5:1. */
+    val AmberWash: Color get() = pick(accent.color.copy(alpha = if (accent == Accent.ICE) 0.12f else 0.15f), Color(0x1F000000), Color(0x29FFFFFF))
     /**
      * Readout colour: phosphor green, or readout ink. When the accent itself is PHOSPHOR the
      * readings turn white, so "live reading" and "you can touch this" still look different.
@@ -133,12 +140,13 @@ object Palette {
     )
     val PhosphorDim: Color get() = pick(Color(0xFF0E3B25), Color(0xFFCFCCC3), Color(0xFF2A2A2A))
     val Text: Color get() = pick(night(Color(0xFFE4E6EB)), Color(0xFF161616), Color(0xFFE2E0D9))
-    val Dim: Color get() = pick(Color(0xFF8B909C), Color(0xFF4F4D48), Color(0xFFA5A39C))
+    val Dim: Color get() = pick(Color(0xFFA3A8B3), Color(0xFF3D3B37), Color(0xFFB8B6AF))
     /**
-     * Small labels (9sp readout labels). At least 4.5:1 against the page on every look, the
-     * accessibility minimum for small text; still clearly quieter than [Dim].
+     * Small labels (9sp readout labels). At least 4.5:1 on the page, on cards, raised cards
+     * and the accent wash of a selected row, on every look (the accessibility minimum for
+     * small text); still clearly quieter than [Dim].
      */
-    val Faint: Color get() = pick(Color(0xFF7C8494), Color(0xFF6E6C65), Color(0xFF78766F))
+    val Faint: Color get() = pick(Color(0xFF8D95A4), Color(0xFF55534D), Color(0xFFA09E97))
     /** Red on the console; on an INK page alerts are ink too and read by weight and wording. */
     val Alert: Color get() = pick(Color(0xFFFF5F52), Color(0xFF000000), Color(0xFFFFFFFF))
     /**

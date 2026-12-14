@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -86,12 +87,16 @@ fun HomeScreen(vm: LauncherViewModel) {
 
     CompositionLocalProvider(
         LocalIcons provides vm,
-        LocalEntry provides Entry(vm.entries, layout.motion),
+        // Read again on each entry: the phone setting can change while Console is in the background.
+        LocalEntry provides Entry(vm.entries, layout.motion && !remember(vm.entries) { systemAnimationsOff(ctx) }),
     ) {
         Box(Modifier.fillMaxSize().background(Palette.Canvas).dotGrid()) {
+            // While a full-screen panel covers home, TalkBack shouldn't wander onto it underneath.
+            val covered = vm.drawerOpen || vm.settingsOpen || vm.widgetPickerOpen || vm.onboarding
             Column(
                 Modifier
                     .fillMaxSize()
+                    .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
                     .systemBarsPadding()
                     .padding(horizontal = 14.dp)
                     .padding(top = 8.dp, bottom = 10.dp)
@@ -134,6 +139,8 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // when the room returns (e.g. a dock row removed).
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 var topH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // Measured at least once: a top section squeezed to 0 then means "step down", not "not laid out yet".
+                var topMeasured by remember { mutableStateOf(false) }
                 var hudH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -147,7 +154,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val need = if (weatherOn) with(density) { (104 * layout.textScale / 1.15f).dp.toPx() } else 1f
                 val margin = with(density) { 12.dp.toPx() }
                 androidx.compose.runtime.LaunchedEffect(offered, need) {
-                    if (topH <= 0 || hudH <= 0) return@LaunchedEffect
+                    if (!topMeasured || hudH <= 0) return@LaunchedEffect
                     // Record how much the level we just entered freed, for stepping back up.
                     entered?.let { (lvl, before) ->
                         if (fitLevel == lvl) savings[lvl] = (offered - before).coerceAtLeast(0f)
@@ -157,7 +164,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     if (n > fitLevel) entered = n to offered
                     if (n != fitLevel) fitLevel = n
                 }
-                Column(Modifier.weight(1f).onSizeChanged { topH = it.height }) {
+                Column(Modifier.weight(1f).onSizeChanged { topH = it.height; topMeasured = true }) {
                     LiveHud(
                         battery = batteryState,
                         storage = storageState,

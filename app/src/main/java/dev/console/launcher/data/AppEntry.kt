@@ -36,12 +36,34 @@ class AppIndex(val apps: List<AppEntry>) {
         v.firstOrNull { !it.isOtherProfile } ?: v.first()
     }
 
+    private val byPackage = apps.groupBy { it.packageName }
+
+    /**
+     * The app a saved key points to. An app update can rename its launcher activity; when the
+     * exact one is gone and the package has a single launcher entry (in the same profile, or
+     * overall), that entry is it, so the pin survives the update.
+     */
     fun resolve(key: String?): AppEntry? {
         if (key == null) return null
-        return byKey[key] ?: byComponent[key.substringBefore('#')]
+        byKey[key]?.let { return it }
+        byComponent[key.substringBefore('#')]?.let { return it }
+        val pkg = key.substringBefore('/').takeIf { it.isNotEmpty() && it != key } ?: return null
+        val same = byPackage[pkg] ?: return null
+        val picked = samePackage(key, same.map { it.key }) ?: return null
+        return byKey[picked]
     }
 
     companion object {
         val Empty = AppIndex(emptyList())
+
+        /**
+         * Of [candidates] (keys of one package), the one [key] must mean: the single entry in
+         * the same profile, else the single entry overall, else none (ambiguous).
+         */
+        fun samePackage(key: String, candidates: List<String>): String? {
+            val serial = key.substringAfter('#', "")
+            return candidates.singleOrNull { it.substringAfter('#', "") == serial }
+                ?: candidates.singleOrNull()
+        }
     }
 }

@@ -1,5 +1,8 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,7 +58,8 @@ fun CommandLine(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            // A minimum, not a fixed height: large system text still fits.
+            .heightIn(min = 54.dp)
             // The primary control on the screen: the only panel framed in the accent at rest.
             .panel(border = if (pressed) Palette.Amber else Palette.LineActive)
             .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = tr("Search apps and commands")) {
@@ -67,7 +71,8 @@ fun CommandLine(
     ) {
         BasicText(">", style = type.value.copy(color = Palette.Amber, fontWeight = FontWeight.Bold).glow())
         Spacer(Modifier.width(10.dp))
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        // A live region: TalkBack reads each confirmation or warning as it appears.
+        Row(Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
             if (flash != null) {
                 // Done reads ✓, a problem is a ▲ tag, a state (moving, locating) is plain.
                 when {

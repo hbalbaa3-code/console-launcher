@@ -66,7 +66,16 @@ object MotionSpec {
     )
 }
 
-/** Bumped each time home comes into view. [enabled] is the MOTION setting. */
+/**
+ * The phone's "Remove animations" (Accessibility) sets the animator duration scale to 0.
+ * Console then skips its boot sequence, entrances and sweep, whatever MOTION says.
+ */
+fun systemAnimationsOff(ctx: android.content.Context): Boolean =
+    runCatching {
+        android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)
+
+/** Bumped each time home comes into view. [enabled] is the MOTION setting (and the phone allowing animation). */
 @Immutable
 data class Entry(val count: Int, val enabled: Boolean)
 

@@ -165,7 +165,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             console.bootShown = true
             // Not over first-run setup: the readout would cover the welcome screen and eat
             // the first tap on BEGIN (found by the CI robot).
-            bootPending = layout.value.motion && !console.needsOnboarding
+            bootPending = layout.value.motion && !console.needsOnboarding && !systemAnimationsOff(getApplication())
         }
     }
 
