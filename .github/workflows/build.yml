@@ -148,7 +148,7 @@ jobs:
   # Unit tests only check logic; this is what opens the screens, so a build that crashes on
   # open (build-115) fails here and is never published.
   smoke:
-    uses: ./.github/workflows/device-test.yml
+    uses: ./.github/workflows/device-test-run.yml
     with:
       journeys: j01_setup,j02_home,j03_search,j05_looks,j06_arabic
       events: '0'
