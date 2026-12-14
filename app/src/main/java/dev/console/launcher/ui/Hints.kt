@@ -9,10 +9,11 @@ package dev.console.launcher.ui
  */
 internal object Hints {
     val ALL = listOf(
-        "Search apps or type a command",
-        "timer 10 · a 10 min timer",
-        "alarm 7:30 am · an alarm",
-        "= 12*4 · quick maths",
+        // Short enough to fit beside [SYS] at large text sizes.
+        "Search apps or commands",
+        "timer 10 · countdown",
+        "alarm 7:30 am",
+        "= 12*4 · maths",
     )
 
     /** The hint showing now; the first one until home has been shown once. */

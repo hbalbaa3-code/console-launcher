@@ -115,6 +115,8 @@ fun TelemetryHud(
     hidden: Set<String> = emptySet(),
     /** How much room home gave the HUD ([HomeFit]): FULL, COMPACT (no status line), MINI. */
     size: HomeFit.Hud = HomeFit.Hud.FULL,
+    /** Asks for the phone's location in place (the not-located banner's [SET]). */
+    onSetLocation: (() -> Unit)? = null,
 ) {
     val full = size == HomeFit.Hud.FULL
     val mini = size == HomeFit.Hud.MINI
@@ -155,7 +157,7 @@ fun TelemetryHud(
             Spacer(Modifier.height(gap))
             Column(
                 Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr("Hide sunrise and night details") else tr("Show sunrise and night details")) { peek = !peek },
-            ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini) }
+            ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, onSetLocation = onSetLocation) }
         }
         val cells = listOf("power", "storage", "network").filter { it !in hidden }
         if (cells.isNotEmpty()) {
@@ -285,7 +287,14 @@ private const val SOON_MIN = 10
  * the five daily times. Recomposes once a minute. [hero] = false (MINI home) keeps one line.
  */
 @Composable
-internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolean = true, hero: Boolean = true) {
+internal fun PrayerStrip(
+    cfg: PrayerConfig,
+    peek: Boolean = false,
+    gauge: Boolean = true,
+    hero: Boolean = true,
+    /** Null (setup, which has its own USE MINE right above) hides the not-located line. */
+    onSetLocation: (() -> Unit)? = null,
+) {
     val type = LocalType.current
     val millis by rememberTicker(60_000)
     val now = remember(millis) { LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()) }
@@ -461,9 +470,18 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
     }
     }
     // Problems with the times themselves, as tags under them.
-    if (!cfg.located) {
-        Spacer(Modifier.height(8.dp))
-        Tag(tr("CAIRO TIMES · SET YOUR LOCATION IN [SYS]"))
+    if (!cfg.located && onSetLocation != null) {
+        // One quiet line with its own [SET], which asks for the location right here.
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HudText(
+                "▲ " + tr("SHOWING CAIRO TIMES"),
+                style = type.readoutLabel.copy(color = Palette.Caution),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            BracketButton(tr("USE MINE"), onClick = onSetLocation, color = Palette.Caution, description = tr("Use this phone's location for prayer times"))
+        }
     } else if (inexact) {
         Spacer(Modifier.height(8.dp))
         Tag(tr("PRAYER ALERTS MAY COME LATE"))

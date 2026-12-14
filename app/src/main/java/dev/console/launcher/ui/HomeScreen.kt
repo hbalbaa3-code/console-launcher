@@ -53,6 +53,9 @@ fun HomeScreen(vm: LauncherViewModel) {
     val storageState = vm.storage.collectAsStateWithLifecycle()
     val networkState = vm.network.collectAsStateWithLifecycle()
     val prayer by vm.prayer.collectAsStateWithLifecycle()
+    val locationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) vm.locate() }
     val weatherPlace by vm.weatherPlace.collectAsStateWithLifecycle()
 
     val actions = LocalActions.current
@@ -174,6 +177,10 @@ fun HomeScreen(vm: LauncherViewModel) {
 
                         hidden = layout.hidden,
                         size = HomeFit.hud(fitLevel),
+                        onSetLocation = {
+                            if (vm.hasLocationPermission()) vm.locate()
+                            else locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                        },
                     )
                     Spacer(Modifier.height(10.dp))
                     if ("weather" !in layout.hidden) {
@@ -216,7 +223,6 @@ fun HomeScreen(vm: LauncherViewModel) {
                 )
                 Spacer(Modifier.height(10.dp))
                 CommandLine(
-                    appCount = index.apps.size,
                     flash = vm.flash,
                     moveActive = vm.moveFrom != null,
                     onOpen = { vm.openDrawer() },
@@ -354,6 +360,7 @@ private fun LiveHud(
     modifier: Modifier,
     hidden: Set<String>,
     size: HomeFit.Hud,
+    onSetLocation: () -> Unit,
 ) {
     TelemetryHud(
         battery = battery.value,
@@ -363,5 +370,6 @@ private fun LiveHud(
         modifier = modifier,
         hidden = hidden,
         size = size,
+        onSetLocation = onSetLocation,
     )
 }

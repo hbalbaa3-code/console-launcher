@@ -442,7 +442,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         numberQuery != null && results.isEmpty() -> tr("NUMBER · ↵ OPENS THE DIALER")
                         none -> tr("NO APP · ↵ SEARCHES THE WEB")
                         results.isEmpty() && query.isNotEmpty() -> tr("NO APP")
-                        else -> "${results.size}/${index.apps.size}"
+                        else -> uiDigits("${results.size}/${index.apps.size}")
                     },
                     style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
                 )
@@ -480,7 +480,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 decorationBox = { inner ->
                     Box {
                         if (query.isEmpty()) {
-                            BasicText(tr("Search apps or type a command"), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
+                            BasicText(tr("Search…"), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
                         }
                         inner()
                     }
@@ -733,7 +733,7 @@ private fun GroupHeader(text: String, count: Int? = null) {
         Box(Modifier.weight(1f).height(1.dp).background(Palette.Line))
         if (count != null) {
             Spacer(Modifier.width(8.dp))
-            BasicText(count.toString(), style = type.readoutLabel)
+            BasicText(uiDigits(count.toString()), style = type.readoutLabel)
         }
     }
 }

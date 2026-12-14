@@ -43,7 +43,6 @@ import dev.console.launcher.i18n.tr
  */
 @Composable
 fun CommandLine(
-    appCount: Int,
     flash: Flash?,
     moveActive: Boolean,
     onOpen: () -> Unit,
@@ -101,7 +100,6 @@ fun CommandLine(
             undo != null -> BracketButton(tr("UNDO"), onClick = undo, color = Palette.Amber)
             moveActive -> BracketButton(tr("CANCEL"), onClick = onCancelMove, color = Palette.Amber)
             else -> {
-                if (flash == null) HudText(dev.console.launcher.i18n.Words.apps(appCount), style = type.micro.copy(color = Palette.Faint), maxLines = 1)
                 BracketButton(tr("SYS"), onClick = onSys)
             }
         }
