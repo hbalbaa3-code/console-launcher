@@ -91,11 +91,6 @@ object Athan {
         data class BuiltIn(val resId: Int) : Recording
     }
 
-    /**
-     * Which recording plays for [p]. Fajr: the user's Fajr file, else the built-in Fajr athan
-     * (never the regular one: Fajr's athan has «الصلاة خير من النوم»). Other prayers: the
-     * user's regular file, else the built-in regular athan. Pure, unit-tested.
-     */
     /** How long a recorded athan takes to rise from [FADE_FLOOR] to full volume. */
     const val FADE_MS = 4_000L
     const val FADE_FLOOR = 0.12f
@@ -109,6 +104,11 @@ object Athan {
         return FADE_FLOOR + (1f - FADE_FLOOR) * t * t
     }
 
+    /**
+     * Which recording plays for [p]. Fajr: the user's Fajr file, else the built-in Fajr athan
+     * (never the regular one: Fajr's athan has «الصلاة خير من النوم»). Other prayers: the
+     * user's regular file, else the built-in regular athan. Pure, unit-tested.
+     */
     fun choose(p: Prayer, userFajr: Boolean, userRegular: Boolean): String = when {
         p == Prayer.FAJR && userFajr -> "user_fajr"
         p == Prayer.FAJR -> "builtin_fajr"

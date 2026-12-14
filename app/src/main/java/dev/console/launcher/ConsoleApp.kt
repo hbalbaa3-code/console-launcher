@@ -112,13 +112,22 @@ class ConsoleApp : Application() {
         widget = WidgetSlot(this)
         val appPrefs = getSharedPreferences("app", MODE_PRIVATE)
         if (!appPrefs.getBoolean("onboarded", false)) {
-            if (layout.hadSavedLayout) appPrefs.edit { putBoolean("onboarded", true) } else needsOnboarding = true
+            // A saved layout without setup means an install from before setup existed. But setup
+            // itself saves the layout (the LOOK step), so a setup cut short by Android closing
+            // Console is told apart by its step, written when setup starts.
+            if (layout.hadSavedLayout && !appPrefs.contains("onboarding_step")) {
+                appPrefs.edit { putBoolean("onboarded", true) }
+            } else {
+                needsOnboarding = true
+                if (!appPrefs.contains("onboarding_step")) appPrefs.edit { putInt("onboarding_step", 0) }
+            }
         }
         val locator = dev.console.launcher.data.Locator(this)
         prayer = PrayerStore(this, locator)
         weather = dev.console.launcher.data.WeatherStore(this)
         weatherPlace = dev.console.launcher.data.WeatherPlaceStore(this, locator, prayer.config.value)
         ready = true
+        appScope.launch(kotlinx.coroutines.Dispatchers.Main) { apps.uninstalled.collect { (pkg, serial) -> layout.forgetUsage(pkg, serial) } }
         appScope.launch {
             // The lock layer was removed in 0.1.33; drop its old switch so nothing refers to it.
             runCatching { deleteSharedPreferences("lock") }

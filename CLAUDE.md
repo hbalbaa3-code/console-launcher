@@ -63,9 +63,12 @@ file format. Add a test with any change to that logic.
 
 ## Device test (the emulator robot)
 
-On demand only, to save Actions minutes (the owner's account ran out once): don't add a push
-trigger. When a feature lands, add a journey for it in `JourneyTest` and dispatch
-`device-test.yml` with `journeys` set to just that journey (`events` 0). See docs/TESTING.md.
+Every push runs a short smoke run first: `build.yml` calls `device-test-run.yml` with five
+journeys (setup, home, search, looks, Arabic) and no random events, and a release waits for
+it, so an app that crashes on open (build-115) can't be published. Don't add more journeys or
+events to that push run. The full robot stays on demand: when a feature lands, add a journey
+for it in `JourneyTest` and dispatch `device-test.yml` with `journeys` set to just that
+journey (`events` 0). See docs/TESTING.md.
 
 ## Conventions
 

@@ -120,7 +120,7 @@ fun TelemetryHud(
     val mini = size == HomeFit.Hud.MINI
     val gap = if (full) 12.dp else if (mini) 4.dp else 8.dp
     val type = LocalType.current
-    val countUp = rememberEntryProgress()
+    val countUp = rememberEntryProgressReader()
     var peek by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Column(
@@ -132,11 +132,11 @@ fun TelemetryHud(
     ) {
         if ("status" !in hidden && full) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("CONSOLE"), style = type.header)
+                HudText(tr("CONSOLE"), style = type.header)
                 Spacer(Modifier.width(8.dp))
                 StatusLamp(on = network?.validated == true)
                 Spacer(Modifier.width(6.dp))
-                BasicText(if (network?.validated == true) tr("LIVE") else tr("OFFLINE"), style = type.readoutLabel)
+                HudText(if (network?.validated == true) tr("LIVE") else tr("OFFLINE"), style = type.readoutLabel)
                 Spacer(Modifier.weight(1f))
                 NextAlarm()
             }
@@ -189,12 +189,12 @@ private fun NextAlarm() {
     if (at - millis > 24L * 3600_000L) return
     val text = if (UiPrefs.clock24h) time.format(HourMin) else time.format(HourMin12) + " " + tr(time.format(AmPm).uppercase(Locale.US))
     Row(
-        Modifier.tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
+        Modifier.heightIn(min = 48.dp).tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(tr("ALARM"), style = type.readoutLabel)
+        HudText(tr("ALARM"), style = type.readoutLabel)
         Spacer(Modifier.width(6.dp))
-        BasicText(text, style = type.readoutLabel.copy(color = Palette.Text))
+        HudText(text, style = type.readoutLabel.copy(color = Palette.Text))
     }
 }
 
@@ -204,7 +204,8 @@ private fun NextAlarm() {
  * (battery usage, storage, internet settings). Problems show as tags on the line below.
  */
 @Composable
-private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, cells: List<String>, countUp: Float) {
+private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, cells: List<String>, readCountUp: () -> Float) {
+    val countUp = readCountUp()
     val type = LocalType.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val low = b != null && b.percent <= 15 && !b.charging
@@ -215,6 +216,7 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
             b?.let { "${(it.percent * countUp).toInt()}%" } ?: "--",
             if (low) Palette.Alert else Palette.Phosphor,
             extra = when {
+                b?.held == true -> tr("PLUGGED IN")
                 b?.charging != true -> null
                 b.full -> tr("FULL")
                 else -> tr("CHARGING")
@@ -261,12 +263,12 @@ private fun androidx.compose.foundation.layout.RowScope.StripCell(
         Modifier.weight(1f).heightIn(min = 48.dp).tapCell(bordered = false, label = label, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(name, style = type.readoutLabel, maxLines = 1)
+        HudText(name, style = type.readoutLabel, maxLines = 1)
         Spacer(Modifier.width(6.dp))
-        BasicText(value, style = type.readout.copy(color = color), maxLines = 1, softWrap = false)
+        HudText(value, style = type.readout.copy(color = color), maxLines = 1, softWrap = false)
         if (extra != null) {
             Spacer(Modifier.width(4.dp))
-            BasicText(extra, style = type.micro.copy(color = Palette.Dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            HudText(extra, style = type.micro.copy(color = Palette.Dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -491,14 +493,14 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
             }
         }
         Spacer(Modifier.height(6.dp))
-        BasicText(
+        HudText(
             cfg.placeLabel.let { if (it.startsWith("DEFAULT")) tr(it) else it } + " · " +
                 (if (cfg.method == "auto") tr("AUTO") + " · " else "") + tr(cfg.resolvedMethod.label) +
                 (if (cfg.asrFactor == 2) " · " + tr("HANAFI") else ""),
             style = type.readoutLabel,
         )
         val adjusted = Prayer.entries.zip(cfg.offsets).filter { it.second != 0 }
-        BasicText(
+        HudText(
             if (adjusted.isEmpty()) tr("CALCULATED ON THE PHONE · NO MINUTE ADJUSTMENTS")
             else tr("CALCULATED ON THE PHONE · ADJUSTED {0}", adjusted.joinToString(" ") { tr(it.first.short) + (if (it.second > 0) "+" else "") + it.second }),
             style = type.readoutLabel,
@@ -513,7 +515,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
     val millis by rememberTicker(1_000)
     val now = remember(millis) { LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()) }
     Row(verticalAlignment = Alignment.Bottom) {
-        BasicText(
+        HudText(
             buildAnnotatedString {
                 val h24 = UiPrefs.clock24h
                 append(now.format(if (h24) HourMin else HourMin12))
@@ -526,7 +528,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
         )
         Spacer(Modifier.weight(1f))
         if (showCalendar) Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = (6 * scale).dp)) {
-            BasicText(
+            HudText(
                 Script.digits(now.format(dateFormat()).uppercase(Locale.US), Script.arabicDigits(Script.dateArabic)),
                 style = type.monoSmall.copy(color = Palette.Text),
             )
@@ -535,7 +537,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
             val hijriText = remember(now.toLocalDate(), hijri, hArabic, hDigits) {
                 hijri?.let { Hijri.label(now.toLocalDate(), it, hArabic, hDigits) }.orEmpty()
             }
-            BasicText(
+            HudText(
                 if (hijriText.isNotEmpty()) hijriText
                 else tr("WK {0} · D{1}", "%02d".format(Locale.US, now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)), "%03d".format(Locale.US, now.dayOfYear)),
                 style = type.readoutLabel,

@@ -116,7 +116,7 @@ fun Scratchpad(
                     onChange(it)
                 },
                 textStyle = type.mono,
-                visualTransformation = if (math) remember(Palette.look) { MathGhosts(if (Palette.ink) Palette.Dim else Palette.Phosphor) } else VisualTransformation.None,
+                visualTransformation = if (math) remember(Palette.look, Palette.accent, Palette.nightDim) { MathGhosts(if (Palette.ink) Palette.Dim else Palette.Phosphor) } else VisualTransformation.None,
                 cursorBrush = SolidColor(Palette.Amber),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp, max = maxHeight).focusRequester(focus),

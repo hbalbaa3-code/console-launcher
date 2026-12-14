@@ -100,7 +100,15 @@ fun Modifier.reveal(order: Int): Modifier = composed {
 
 /** 0→1 over [durationMs] on each entry (1 immediately when motion is off). */
 @Composable
-fun rememberEntryProgress(durationMs: Int = 600, delayMs: Long = 120): Float {
+fun rememberEntryProgress(durationMs: Int = 600, delayMs: Long = 120): Float =
+    rememberEntryProgressReader(durationMs, delayMs)()
+
+/**
+ * The same progress as a reader: only the composable that calls it recomposes on each frame
+ * of the count-up, not the one that set it up (the whole HUD).
+ */
+@Composable
+fun rememberEntryProgressReader(durationMs: Int = 600, delayMs: Long = 120): () -> Float {
     val entry = LocalEntry.current
     val progress = remember { Animatable(1f) }
     LaunchedEffect(entry.count) {
@@ -109,7 +117,7 @@ fun rememberEntryProgress(durationMs: Int = 600, delayMs: Long = 120): Float {
         delay(delayMs)
         progress.animateTo(1f, tween(durationMs, easing = FastOutSlowInEasing))
     }
-    return progress.value
+    return remember(progress) { { progress.value } }
 }
 
 /** One amber light band sweeping left→right across the element on each entry. */

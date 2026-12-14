@@ -54,7 +54,10 @@ class WeatherPlaceStore(context: Context, private val locator: Locator, prayer: 
         if (prefs.contains("lat")) _config.value = read()
     }
 
-    private fun update(f: (WeatherPlace) -> WeatherPlace) {
+    private val lock = Any()
+
+    /** Read, change and save as one step (a background check and a tap may overlap). */
+    private fun update(f: (WeatherPlace) -> WeatherPlace) = synchronized(lock) {
         val c = f(_config.value)
         _config.value = c
         save(c)

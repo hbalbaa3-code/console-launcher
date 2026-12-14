@@ -345,17 +345,10 @@ private fun LookStep(vm: LauncherViewModel) {
         if (!inkLook) {
             Spacer(Modifier.height(6.dp))
             BasicText(tr("ACCENT · {0}", tr(Accent.of(layout.accent).label)), style = type.mono)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(4.dp))
+            Row {
                 Accent.entries.forEach { a ->
-                    val on = a.key == layout.accent
-                    Box(
-                        Modifier
-                            .size(34.dp)
-                            .background(a.color, Shapes.Tile)
-                            .border(if (on) 2.dp else 0.dp, if (on) Palette.Text else Palette.Canvas, Shapes.Tile)
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { vm.setAccent(a.key) },
-                    )
+                    AccentSwatch(a, on = a.key == layout.accent, drawn = 34.dp) { vm.setAccent(a.key) }
                 }
             }
         }

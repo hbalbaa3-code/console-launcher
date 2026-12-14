@@ -211,7 +211,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      * dialer with it filled in. Emergency numbers always go through the dialer (Android rule).
      */
     fun placeCall(number: String, direct: Boolean): Boolean {
-        dev.console.launcher.Trail.log(if (direct) "call placed" else "dialer opened")
+        // Not written to the trail: SEND REPORT would then carry when you made calls.
         val ctx = getApplication<Application>()
         val n = dev.console.launcher.data.Calls.dialable(number)
         if (n.isEmpty()) return false

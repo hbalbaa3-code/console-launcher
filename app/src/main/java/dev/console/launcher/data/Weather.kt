@@ -453,9 +453,24 @@ object Weather {
 class WeatherStore(context: Context) {
     private val ctx = context.applicationContext
     private val cache = File(ctx.filesDir, "weather.json")
-    private val _state = MutableStateFlow(WeatherState(data = readCache()))
+    private val _state = MutableStateFlow(WeatherState())
     val state: StateFlow<WeatherState> = _state.asStateFlow()
     private val lock = Mutex()
+
+    /**
+     * The saved reading is read and parsed on its own thread, not during the app's start on
+     * the main thread. [refresh] waits for it, so it never fetches just because the cache
+     * wasn't read yet.
+     */
+    private val cacheRead = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    init {
+        Thread({
+            val saved = readCache()
+            _state.value.let { if (it.data == null && saved != null) _state.compareAndSet(it, it.copy(data = saved)) }
+            cacheRead.complete(Unit)
+        }, "weather-cache").start()
+    }
 
     private fun readCache(): WeatherData? = runCatching {
         if (!cache.exists()) return null
@@ -471,6 +486,7 @@ class WeatherStore(context: Context) {
      * [force]). A reading for another place is never kept just because it's recent.
      */
     suspend fun refresh(lat: Double, lng: Double, force: Boolean = false) {
+        cacheRead.await()
         if (!force && !Weather.isDueFor(_state.value.data, System.currentTimeMillis(), lat, lng)) return
         lock.withLock {
             if (!force && !Weather.isDueFor(_state.value.data, System.currentTimeMillis(), lat, lng)) return

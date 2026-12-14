@@ -22,7 +22,13 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
 @Immutable
-data class BatteryReading(val percent: Int, val charging: Boolean, val full: Boolean)
+data class BatteryReading(
+    val percent: Int,
+    val charging: Boolean,
+    val full: Boolean,
+    /** Plugged in but not charging: One UI's Protect battery holding it at 85%, or a hot battery. */
+    val held: Boolean = false,
+)
 
 /** Internal storage. [totalBytes] is the advertised size (128 GB), as Settings shows it. */
 @Immutable
@@ -68,8 +74,10 @@ class TelemetrySource(context: Context) {
         val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
         return BatteryReading(
             percent = if (level < 0) 0 else level * 100 / scale,
-            charging = status == BatteryManager.BATTERY_STATUS_CHARGING || (plugged != 0 && status != BatteryManager.BATTERY_STATUS_FULL),
+            charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                (plugged != 0 && status != BatteryManager.BATTERY_STATUS_FULL && status != BatteryManager.BATTERY_STATUS_NOT_CHARGING),
             full = status == BatteryManager.BATTERY_STATUS_FULL,
+            held = plugged != 0 && status == BatteryManager.BATTERY_STATUS_NOT_CHARGING,
         )
     }
 

@@ -13,6 +13,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -24,6 +25,12 @@ class Locator(context: Context) {
 
     /** The last fix this engine got, so two places checking a moment apart share one request. */
     @Volatile private var lastFix: Location? = null
+
+    /**
+     * One request at a time: prayer and weather each follow the phone, and both may check at
+     * once. The second waits, then finds the first one's fix fresh in [lastFix].
+     */
+    private val asking = kotlinx.coroutines.sync.Mutex()
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_COARSE_LOCATION) ==
@@ -37,8 +44,11 @@ class Locator(context: Context) {
      * fallback: better "no fix" than this morning's place. Otherwise a still-credible last-known
      * fix ([Geo.usableFallback]) is the fallback.
      */
+    suspend fun currentFix(maxKnownAgeMs: Long = Geo.AUTO_MAX_KNOWN_AGE_MS, freshOnly: Boolean = false): Location? =
+        asking.withLock { fix(maxKnownAgeMs, freshOnly) }
+
     @SuppressLint("MissingPermission")
-    suspend fun currentFix(maxKnownAgeMs: Long = Geo.AUTO_MAX_KNOWN_AGE_MS, freshOnly: Boolean = false): Location? {
+    private suspend fun fix(maxKnownAgeMs: Long, freshOnly: Boolean): Location? {
         if (!hasPermission()) return null
         val lm = appContext.getSystemService(LocationManager::class.java) ?: return null
         fun enabled(p: String) = runCatching { lm.isProviderEnabled(p) }.getOrDefault(false)
@@ -48,7 +58,11 @@ class Locator(context: Context) {
         if (known != null && ageMs(known) < maxKnownAgeMs) return known.also { trail("last known", it) }
         val asked = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 30) {
-            for (p in listOf("fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter(::enabled)) {
+            // Coarse permission coarsens a GPS fix to the same block a network fix gives, so GPS
+            // (20 s of radio, outdoors only) is asked only when nothing else can answer.
+            val quick = listOf("fused", LocationManager.NETWORK_PROVIDER).filter(::enabled)
+            val providers = quick.ifEmpty { listOf(LocationManager.GPS_PROVIDER).filter(::enabled) }
+            for (p in providers) {
                 val loc = request(lm, p, if (p == LocationManager.GPS_PROVIDER) 20_000L else 10_000L)
                 if (loc == null) { asked += "$p none"; continue }
                 if (!freshOnly || ageMs(loc) <= Geo.FRESH_MAX_AGE_MS) {
@@ -63,9 +77,15 @@ class Locator(context: Context) {
         return known?.takeIf { Geo.usableFallback(ageMs(it), if (it.hasAccuracy()) it.accuracy else null) }?.also { trail("old last known", it) }
     }
 
-    /** The phone's own place name for a point, on a background thread; null if unavailable. */
+    /**
+     * The phone's own place name for a point, on a background thread; null if unavailable.
+     * The point is rounded to about a kilometre first: a district name needs no more, and the
+     * geocoder may ask a server.
+     */
     @Suppress("DEPRECATION")
-    suspend fun placeName(lat: Double, lng: Double): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun placeName(exactLat: Double, exactLng: Double): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val lat = Geo.round2(exactLat)
+        val lng = Geo.round2(exactLng)
         if (!android.location.Geocoder.isPresent()) return@withContext null
         val locale = if (dev.console.launcher.i18n.I18n.isArabic) Locale.forLanguageTag("ar") else Locale.US
         val g = android.location.Geocoder(appContext, locale)

@@ -61,14 +61,26 @@ class AppRepository(
     private val loadMutex = Mutex()
     private var pendingRefresh: Job? = null
 
+    /**
+     * Apps uninstalled while Console runs (package, profile serial), so their launch counts can
+     * go too. Not sent for updates: Android reports those as a change.
+     */
+    val uninstalled = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, Long>>(extraBufferCapacity = 16)
+
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(packageName, user)
+        override fun onPackageRemoved(packageName: String, user: UserHandle) {
+            runCatching { userManager.getSerialNumberForUser(user) }.getOrNull()?.let { uninstalled.tryEmit(packageName to it) }
+            changed(packageName, user)
+        }
         override fun onPackageAdded(packageName: String, user: UserHandle) = changed(packageName, user)
         override fun onPackageChanged(packageName: String, user: UserHandle) = changed(packageName, user)
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
             scope.launch(Dispatchers.IO) { packageNames.forEach { icons.invalidatePackage(it) } }
             requestRefresh()
         }
+        // An app timer running out or Focus mode starting: redraw the app dimmed (and back).
+        override fun onPackagesSuspended(packageNames: Array<out String>, user: UserHandle) = requestRefresh()
+        override fun onPackagesUnsuspended(packageNames: Array<out String>, user: UserHandle) = requestRefresh()
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
             scope.launch(Dispatchers.IO) { packageNames.forEach { icons.invalidatePackage(it) } }
             requestRefresh()
@@ -178,6 +190,7 @@ class AppRepository(
             searchKey = normalized,
             initials = Search.initials(label, normalized),
             section = Search.section(label),
+            paused = runCatching { info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED != 0 }.getOrDefault(false),
         )
     }
 

@@ -824,7 +824,7 @@ private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, modifier: 
 
     Column(
         modifier
-            .width(36.dp) // 24 dp looked right but was hard to hit; the letters stay centred
+            .width(44.dp) // 24 dp looked right but was hard to hit; the letters stay centred
             .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
             .pointerInput(letters) {
                 awaitEachGesture {

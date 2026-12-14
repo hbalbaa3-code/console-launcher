@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -114,13 +113,13 @@ fun AtmosPanel(
         //   MINI    one line: glyph · temperature · sky · first heads-up (tap for the rest).
         val height = if (constraints.hasBoundedHeight) with(density) { constraints.maxHeight.toDp() } else 400.dp
         val lineH = with(density) { type.monoSmall.fontSize.toDp() * 1.4f + 3.dp }
-        val fixed = 84.dp // header 30 + reading 40 + paddings 14
+        val fixed = 102.dp // header 48 + reading 40 + paddings 14
         val fit = ((height - fixed) / lineH).toInt()
         when {
             w == null || fit >= 1 -> Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 0.dp, bottom = 8.dp)) {
                 AtmosHeader(state, place, now, onUpdate)
                 if (w == null) {
-                    BasicText(
+                    HudText(
                         when {
                             state.loading -> tr("FIRST READING…")
                             state.error != null -> tr("NO READING · {0}", tr(state.error))
@@ -134,13 +133,13 @@ fun AtmosPanel(
                 Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SkyGlyph(w.sky, w.isDay, 26.dp)
                     Spacer(Modifier.width(10.dp))
-                    BasicText(
+                    HudText(
                         Weather.fmt(w.temp) + "°",
                         style = type.title.copy(color = Palette.Phosphor),
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        BasicText(
+                        HudText(
                             skyLabel(w.sky) + " · " + tr("FEELS {0}°", Weather.fmt(w.feels)),
                             style = type.readoutLabel.copy(color = Palette.Text),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -148,7 +147,7 @@ fun AtmosPanel(
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val hl = w.today?.let { "↑" + Weather.fmt(it.max) + "° ↓" + Weather.fmt(it.min) + "°  " } ?: ""
-                            BasicText(
+                            HudText(
                                 hl + tr("HUM") + " ${w.humidity}%  " + tr("WIND") + " " + Weather.fmt(w.windKmh) + " " + tr(Weather.compass(w.windFrom)),
                                 style = type.readoutLabel.copy(color = Palette.Dim),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -167,12 +166,12 @@ fun AtmosPanel(
                     Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         outlook.lines.take(show).forEach { OutlookRow(it, singleLine = true) }
                         if (outlook.lines.size > show && fit > show) {
-                            BasicText(tr("+{0} MORE · TAP", outlook.lines.size - show), style = type.readoutLabel)
+                            HudText(tr("+{0} MORE · TAP", outlook.lines.size - show), style = type.readoutLabel)
                         }
                     }
                 }
             }
-            height >= 56.dp -> Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 0.dp, bottom = 6.dp)) {
+            height >= 74.dp -> Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 0.dp, bottom = 6.dp)) {
                 AtmosHeader(state, place, now, onUpdate)
                 AtmosLine(w, outlook?.lines?.firstOrNull())
             }
@@ -193,12 +192,12 @@ private fun AtmosLine(w: WeatherData, first: dev.console.launcher.data.OutlookLi
     Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         SkyGlyph(w.sky, w.isDay, 18.dp)
         Spacer(Modifier.width(8.dp))
-        BasicText(
+        HudText(
             Weather.fmt(w.temp) + "°",
             style = type.readout.copy(color = Palette.Phosphor, fontWeight = FontWeight.Medium),
         )
         Spacer(Modifier.width(8.dp))
-        BasicText(skyLabel(w.sky), style = type.readoutLabel.copy(color = Palette.Text), maxLines = 1)
+        HudText(skyLabel(w.sky), style = type.readoutLabel.copy(color = Palette.Text), maxLines = 1)
         if (first != null) {
             Spacer(Modifier.width(8.dp))
             val c = when (first.level) {
@@ -206,7 +205,7 @@ private fun AtmosLine(w: WeatherData, first: dev.console.launcher.data.OutlookLi
                 1 -> Palette.Amber
                 else -> Palette.Dim
             }
-            BasicText(
+            HudText(
                 (if (first.level == 0) "● " else "▲ ") + tr(first.text, *first.args.toTypedArray()),
                 style = type.readoutLabel.copy(color = c),
                 maxLines = 1,
@@ -223,12 +222,12 @@ private fun OutlookBlock(o: dev.console.launcher.data.Outlook, max: Int) {
     val type = LocalType.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("▸ " + tr(o.title), style = type.readoutLabel.copy(color = Palette.Dim, fontWeight = FontWeight.Bold))
+            HudText("▸ " + tr(o.title), style = type.readoutLabel.copy(color = Palette.Dim, fontWeight = FontWeight.Bold))
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f).height(1.dp).background(Palette.Line))
             if (o.lines.size > max) {
                 Spacer(Modifier.width(8.dp))
-                BasicText(tr("+{0} MORE", o.lines.size - max), style = type.readoutLabel)
+                HudText(tr("+{0} MORE", o.lines.size - max), style = type.readoutLabel)
             }
         }
         o.lines.take(max).forEach { OutlookRow(it) }
@@ -244,9 +243,9 @@ private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boo
         else -> Palette.Phosphor
     }
     Row(verticalAlignment = Alignment.Top) {
-        BasicText(if (l.level == 0) "●" else "▲", style = type.monoSmall.copy(color = c))
+        HudText(if (l.level == 0) "●" else "▲", style = type.monoSmall.copy(color = c))
         Spacer(Modifier.width(6.dp))
-        BasicText(
+        HudText(
             tr(l.text, *l.args.toTypedArray()),
             style = type.monoSmall.copy(color = if (l.level == 0) Palette.Dim else Palette.Text),
             maxLines = if (singleLine) 1 else Int.MAX_VALUE,
@@ -308,16 +307,16 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     .padding(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(tr("ATMOS"), style = type.header.copy(color = Palette.Amber))
+                    HudText(tr("ATMOS"), style = type.header.copy(color = Palette.Amber))
                     Spacer(Modifier.width(8.dp))
-                    BasicText(place, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    HudText(place, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     BracketButton(tr("CLOSE"), onClick = onClose)
                 }
                 // Whether this place follows the phone, and when that was last checked.
-                BasicText(placeStatus, style = type.readoutLabel.copy(color = Palette.Faint), maxLines = 2)
+                HudText(placeStatus, style = type.readoutLabel.copy(color = Palette.Faint), maxLines = 2)
                 val w = state.data
                 if (w == null) {
-                    BasicText(tr("NO READING YET"), style = type.readoutLabel, modifier = Modifier.padding(vertical = 16.dp))
+                    HudText(tr("NO READING YET"), style = type.readoutLabel, modifier = Modifier.padding(vertical = 16.dp))
                     BracketButton(tr("UPDATE"), onClick = onUpdate, color = Palette.Amber)
                     return@Column
                 }
@@ -326,11 +325,11 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     SkyGlyph(w.sky, w.isDay, 52.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        BasicText(
+                        HudText(
                             Weather.fmt(w.temp) + "°",
                             style = type.display.copy(color = Palette.Phosphor),
                         )
-                        BasicText(skyLabel(w.sky), style = type.chip.copy(color = Palette.Text))
+                        HudText(skyLabel(w.sky), style = type.chip.copy(color = Palette.Text))
                     }
                 }
                 val clock = outlookClock()
@@ -366,10 +365,10 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BasicText(k, style = type.readoutLabel, modifier = Modifier.weight(1f))
-                                    BasicText(if (on) "▴" else "▾", style = type.readoutLabel.copy(color = if (on) Palette.Amber else Palette.Faint))
+                                    HudText(k, style = type.readoutLabel, modifier = Modifier.weight(1f))
+                                    HudText(if (on) "▴" else "▾", style = type.readoutLabel.copy(color = if (on) Palette.Amber else Palette.Faint))
                                 }
-                                BasicText(v, style = type.readout, maxLines = 1)
+                                HudText(v, style = type.readout, maxLines = 1)
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -389,7 +388,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                         }
                     }
                 }
-                BasicText(tr("TAP A READING TO SEE WHAT IT MEANS"), style = type.readoutLabel.copy(color = Palette.Faint))
+                HudText(tr("TAP A READING TO SEE WHAT IT MEANS"), style = type.readoutLabel.copy(color = Palette.Faint))
                 Spacer(Modifier.height(8.dp))
                 SheetLabel(tr("NEXT 24 HOURS"))
                 TempTrace(w.hours.take(24), Modifier.fillMaxWidth().height(40.dp))
@@ -404,7 +403,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                         Spacer(Modifier.height(10.dp))
                         val fmt = clockFormat()
                         val mins = Weather.minutesUntil(t.sunrise, t.sunset)
-                        BasicText(
+                        HudText(
                             tr("SUNRISE {0} · SUNSET {1} · DAYLIGHT {2}H {3}M", t.sunrise.format(fmt), t.sunset.format(fmt), (mins / 60).toString(), "%02d".format(Locale.US, mins % 60)),
                             style = type.readoutLabel.copy(color = Palette.Dim),
                         )
@@ -413,7 +412,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val (age, args) = Weather.ageLabel(Weather.ageMinutes(w, now))
-                    BasicText(
+                    HudText(
                         tr("DATA · OPEN-METEO.COM") + " · " + tr(age, *args.toTypedArray()),
                         style = type.readoutLabel,
                         modifier = Modifier.weight(1f),
@@ -429,9 +428,9 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
 private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdate: () -> Unit) {
     val type = LocalType.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText(tr("ATMOS"), style = type.header)
+        HudText(tr("ATMOS"), style = type.header)
         Spacer(Modifier.width(8.dp))
-        BasicText(place, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        HudText(place, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         val w = state.data
         val age = w?.let { Weather.ageMinutes(it, nowMs) }
         val stale = age != null && age >= Weather.STALE_MINUTES
@@ -440,7 +439,7 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
             age == null -> ""
             else -> Weather.ageLabel(age).let { (k, a) -> (if (stale) tr("STALE") + " · " else "") + tr(k, *a.toTypedArray()) }
         }
-        BasicText(
+        HudText(
             label,
             style = type.readoutLabel.copy(color = when {
                 state.loading -> Palette.Phosphor
@@ -450,8 +449,8 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
             maxLines = 1,
         )
         Spacer(Modifier.width(4.dp))
-        // A compact 36dp target here; the sheet has the full-size [UPDATE].
-        BracketButton(tr("UPDATE"), onClick = onUpdate, modifier = Modifier.height(30.dp), description = tr("Update the weather now"))
+        // Full 48dp touch height: a smaller target here was easy to miss and land on the panel.
+        BracketButton(tr("UPDATE"), onClick = onUpdate, description = tr("Update the weather now"))
     }
 }
 
@@ -459,9 +458,9 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
 private fun Readout(label: String, value: String, warn: Boolean = false, arrowFrom: Int? = null) {
     val type = LocalType.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = type.readoutLabel)
+        HudText(label, style = type.readoutLabel)
         Spacer(Modifier.width(6.dp))
-        BasicText(value, style = type.monoSmall.copy(color = if (warn) Palette.Amber else Palette.Text))
+        HudText(value, style = type.monoSmall.copy(color = if (warn) Palette.Amber else Palette.Text))
         if (arrowFrom != null) {
             Spacer(Modifier.width(4.dp))
             WindArrow(arrowFrom, 9.dp)
@@ -508,8 +507,8 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BasicText(label + " · " + value, style = type.readoutLabel.copy(color = Palette.Dim))
-                BasicText(
+                HudText(label + " · " + value, style = type.readoutLabel.copy(color = Palette.Dim))
+                HudText(
                     (e.bandOf?.let { tr(it) + " · " } ?: "") + tr(e.scale[e.band]),
                     style = type.chip.copy(color = tone, fontWeight = if (e.severity == 2) FontWeight.ExtraBold else FontWeight.Bold),
                 )
@@ -529,9 +528,9 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            BasicText(tr(e.scale.first()), style = type.readoutLabel, modifier = Modifier.weight(1f))
-            BasicText(tr(e.scale.last()), style = type.readoutLabel)
+        if (e.scale.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            HudText(tr(e.scale.first()), style = type.readoutLabel, modifier = Modifier.weight(1f))
+            HudText(tr(e.scale.last()), style = type.readoutLabel)
         }
         val aheadTitle = when (e.gauge) {
             Gauge.UV -> tr("REST OF TODAY")
@@ -544,7 +543,7 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
                 Spacer(Modifier.height(10.dp))
                 SheetLabel(title)
                 lines.forEach { line ->
-                    BasicText(say(line), style = body, modifier = Modifier.padding(bottom = 4.dp))
+                    HudText(say(line), style = body, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
     }
@@ -554,7 +553,7 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
 private fun SheetLabel(text: String) {
     val type = LocalType.current
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(text, style = type.readoutLabel.copy(color = Palette.Dim))
+        HudText(text, style = type.readoutLabel.copy(color = Palette.Dim))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f).height(1.dp).background(Palette.Line))
     }
@@ -603,7 +602,7 @@ private fun TraceLabels(hours: List<HourPoint>, every: Int = 0) {
         picks.distinct().forEachIndexed { i, idx ->
             if (i > 0) Spacer(Modifier.weight(1f))
             val h = hours[idx]
-            BasicText(
+            HudText(
                 if (idx == 0) tr("NOW") + " " + Weather.fmt(h.temp) + "°" else h.at.format(fmt) + " " + Weather.fmt(h.temp) + "°",
                 style = type.readoutLabel,
             )
@@ -618,10 +617,10 @@ private fun DayRow(d: DayPoint, today: Boolean, lo: Double, hi: Double) {
     val c = Palette.Phosphor
     val track = Palette.Line
     Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(name, style = type.readoutLabel.copy(color = if (today) Palette.Amber else Palette.Dim), modifier = Modifier.width(52.dp))
+        HudText(name, style = type.readoutLabel.copy(color = if (today) Palette.Amber else Palette.Dim), modifier = Modifier.width(52.dp))
         SkyGlyph(Weather.sky(d.code), true, 16.dp)
         Spacer(Modifier.width(10.dp))
-        BasicText(Weather.fmt(d.min) + "°", style = type.monoSmall, modifier = Modifier.width(34.dp))
+        HudText(Weather.fmt(d.min) + "°", style = type.monoSmall, modifier = Modifier.width(34.dp))
         Canvas(Modifier.weight(1f).height(8.dp)) {
             val span = (hi - lo).takeIf { it > 0.5 } ?: 1.0
             val a = ((d.min - lo) / span).toFloat() * size.width
@@ -630,8 +629,8 @@ private fun DayRow(d: DayPoint, today: Boolean, lo: Double, hi: Double) {
             drawLine(track, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
             drawLine(c, Offset(a, y), Offset(b.coerceAtLeast(a + 2f), y), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Square)
         }
-        BasicText(Weather.fmt(d.max) + "°", style = type.monoSmall.copy(color = Palette.Text), modifier = Modifier.padding(start = 8.dp).width(34.dp))
-        BasicText(
+        HudText(Weather.fmt(d.max) + "°", style = type.monoSmall.copy(color = Palette.Text), modifier = Modifier.padding(start = 8.dp).width(34.dp))
+        HudText(
             if (d.rain >= 10) "${d.rain}%" else "",
             style = type.readoutLabel.copy(color = Palette.Amber),
             modifier = Modifier.width(38.dp),
@@ -730,18 +729,12 @@ private fun DrawScope.drawCloud(c: Offset, w: Float, color: Color, stroke: Float
     drawPath(p, color, style = Stroke(stroke))
 }
 
-/** Recomposes once a minute (for "12 MIN AGO"), not every second. */
+/**
+ * Recomposes once a minute (for "12 MIN AGO"), not every second, and only while home is on
+ * screen: the ticker stops with the activity.
+ */
 @Composable
-private fun rememberMinuteTick(): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L - (System.currentTimeMillis() % 60_000L))
-            now = System.currentTimeMillis()
-        }
-    }
-    return now
-}
+private fun rememberMinuteTick(): Long = rememberTicker(60_000L).value
 
 @Composable
 private fun clockFormat(): DateTimeFormatter =

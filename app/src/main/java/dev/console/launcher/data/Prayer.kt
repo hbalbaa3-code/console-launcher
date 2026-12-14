@@ -326,6 +326,9 @@ val ALERT_MODES = listOf("off", "notify", "beep", "athan")
 
 /** Distances and place labels for AUTO location (pure, unit-tested). */
 object Geo {
+    /** Two decimals, about a kilometre: what is sent off the phone (place names, weather). */
+    fun round2(v: Double): Double = Math.round(v * 100.0) / 100.0
+
     /** Moves shorter than this are GPS-less noise or a walk down the street: ignored. */
     const val MOVE_KM = 3.0
     /** A move this long gets a "LOCATION · …" notice even inside one named place. */
@@ -402,7 +405,13 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
     private val _config = MutableStateFlow(read(prefs))
     val config: StateFlow<PrayerConfig> = _config.asStateFlow()
 
-    fun update(f: (PrayerConfig) -> PrayerConfig) = save(f(_config.value))
+    /**
+     * Read, change and save as one step: the location check (background) and a settings tap
+     * (main thread) can both change the config, and neither may undo the other's change.
+     */
+    private val lock = Any()
+
+    fun update(f: (PrayerConfig) -> PrayerConfig) = synchronized(lock) { save(f(_config.value)) }
 
     fun setEnabled(on: Boolean) = update { it.copy(enabled = on) }
 
@@ -438,7 +447,7 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
     /** [LOCATE]: one fix now, saved with its place name. Returns true if found. */
     suspend fun locate(): Boolean = tracker.locate()
 
-    private fun save(c: PrayerConfig) {
+    private fun save(c: PrayerConfig) = synchronized(lock) {
         _config.value = c
         write(prefs.edit(), c).apply()
         runCatching { writeBootCopy(c) }

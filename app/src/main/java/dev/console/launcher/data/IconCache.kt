@@ -45,9 +45,13 @@ class IconCache(context: Context) {
         override fun sizeOf(key: String, value: Icon) = value.bytes
     }
 
-    /** Drops PNGs from an older renderer once (a few hundred tiny files at most). */
+    /**
+     * Drops PNGs from an older renderer or another icon size (a display size change), and
+     * half-written files from a kill mid-write: a few hundred tiny files at most.
+     */
     fun pruneOldRenders() {
-        dir.listFiles { f -> !f.name.contains("_r${RENDER}") }?.forEach { it.delete() }
+        val current = "_${sizePx}_r${RENDER}"
+        dir.listFiles { f -> !f.name.contains(current) || f.name.endsWith(".tmp") }?.forEach { it.delete() }
     }
 
     /** COLOR mode keeps the app's own artwork; otherwise the monochrome layer is preferred. */
@@ -113,7 +117,10 @@ class IconCache(context: Context) {
     private fun writeDisk(app: AppEntry, d: Drawn) {
         try {
             val f = File(dir, baseName(app) + if (d.icon.isGlyph) "_g.png" else "_f.png")
-            FileOutputStream(f).use { d.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // Written aside, then renamed: a kill mid-write leaves a .tmp, never a broken icon.
+            val tmp = File(dir, f.name + ".tmp")
+            FileOutputStream(tmp).use { d.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (!tmp.renameTo(f)) tmp.delete()
         } catch (_: Exception) {
             // Disk cache is an optimisation only.
         }

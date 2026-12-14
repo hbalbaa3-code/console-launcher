@@ -204,7 +204,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     fun applyPreset(p: HomePreset) = commit(backup = true) { p.applyTo(it) }
 
     fun setTextScale(scale: Float) = commit(backup = false) {
-        it.copy(textScale = scale.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX))
+        it.copy(textScale = if (scale.isFinite()) scale.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX) else TEXT_SCALE_DEFAULT)
     }
 
     // ---- Pins -------------------------------------------------------------------------
@@ -245,6 +245,19 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     }
 
     // ---- Usage ------------------------------------------------------------------------
+
+    /** Drops the launch counts of an uninstalled app (its pins stay, shown as empty slots). */
+    fun forgetUsage(packageName: String, serial: Long) {
+        val gone = { k: String -> k.startsWith("$packageName/") && k.endsWith("#$serial") }
+        val before = _state.value
+        if (before.launchCounts.keys.none(gone) && before.frecency.keys.none(gone)) return
+        _state.update { it.copy(launchCounts = it.launchCounts.filterKeys { k -> !gone(k) }, frecency = it.frecency.filterKeys { k -> !gone(k) }) }
+        countsJob?.cancel()
+        countsJob = scope.launch {
+            delay(1_000)
+            persist(_state.value)
+        }
+    }
 
     fun recordLaunch(key: String) {
         val now = System.currentTimeMillis()
@@ -454,7 +467,7 @@ internal object LayoutCodec {
             launchCounts = counts,
             scratchpad = o.optString("scratchpad", ""),
             textScale = o.optDouble("textScale", TEXT_SCALE_DEFAULT.toDouble()).toFloat()
-                .coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX),
+                .let { if (it.isFinite()) it.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX) else TEXT_SCALE_DEFAULT },
             motion = o.optBoolean("motion", true),
             accent = o.optString("accent", "amber").ifEmpty { "amber" },
             iconMode = o.optString("iconMode", "mono").ifEmpty { "mono" },
@@ -476,7 +489,13 @@ internal object LayoutCodec {
             frecency = buildMap {
                 val f = o.optJSONObject("frecency")
                 if (f != null) {
-                    f.keys().forEach { k -> f.optJSONArray(k)?.let { a -> put(k, a.optDouble(0, 0.0) to a.optLong(1, 0L)) } }
+                    // A damaged score (NaN, infinite, negative) would sort every app wrongly: skip it.
+                    f.keys().forEach { k ->
+                        f.optJSONArray(k)?.let { a ->
+                            val score = a.optDouble(0, 0.0)
+                            if (score.isFinite() && score >= 0.0) put(k, score to a.optLong(1, 0L))
+                        }
+                    }
                 } else {
                     // Older layouts only had raw counts: start them a week old so new habits win quickly.
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000

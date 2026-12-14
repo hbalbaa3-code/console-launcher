@@ -175,6 +175,9 @@ fun AppIcon(app: AppEntry, size: Dp, active: Boolean, modifier: Modifier = Modif
     }
     val icon = iconState.value
     val current = icon
+    // A paused app (app timer, Focus mode) is drawn faded, so it doesn't look broken when tapped.
+    @Suppress("NAME_SHADOWING")
+    val modifier = if (app.paused) modifier.graphicsLayer { alpha = 0.4f } else modifier
     if (current == null) {
         // Until the icon is drawn: its first letter in the same footprint, so nothing jumps.
         val type = LocalType.current
@@ -471,4 +474,39 @@ fun RightThumb(content: @Composable () -> Unit) {
         androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
         content = content,
     )
+}
+
+/**
+ * One accent colour to pick: a [drawn] swatch centred in a touch area [touchWidth] wide and
+ * 48dp tall, so the small square is still easy to hit. TalkBack hears "Accent amber",
+ * selected or not.
+ */
+@Composable
+fun AccentSwatch(
+    a: dev.console.launcher.ui.theme.Accent,
+    on: Boolean,
+    drawn: Dp,
+    touchWidth: Dp = 48.dp,
+    onPick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(touchWidth, 48.dp)
+            .selectable(
+                selected = on,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onPick,
+            )
+            .semantics { contentDescription = dev.console.launcher.i18n.tr("Accent {0}", dev.console.launcher.i18n.tr(a.label)) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(drawn)
+                .background(a.color, Shapes.Tile)
+                .border(if (on) 2.dp else 0.dp, if (on) Palette.Text else Palette.Canvas, Shapes.Tile),
+        )
+    }
 }

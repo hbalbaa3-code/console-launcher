@@ -325,22 +325,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     // The INK looks have no colour: no accent to pick, and their own icon choices.
                     if (!inkLook) {
                         Line(tr("ACCENT"), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true) {
-                            Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.padding(end = 4.dp)) {
                                 Accent.entries.forEach { a ->
                                     val on = a.key == layout.accent
-                                    Box(
-                                        Modifier
-                                            .size(if (on) 26.dp else 22.dp)
-                                            .background(a.color, Shapes.Tile)
-                                            .border(if (on) 2.dp else 0.dp, if (on) Palette.Text else Palette.Canvas, Shapes.Tile)
-                                            .selectable(
-                                                selected = on,
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null,
-                                                role = androidx.compose.ui.semantics.Role.RadioButton,
-                                            ) { vm.setAccent(a.key) }
-                                            .semantics { contentDescription = tr("Accent {0}", tr(a.label)) },
-                                    )
+                                    AccentSwatch(a, on, drawn = if (on) 26.dp else 22.dp, touchWidth = 40.dp) { vm.setAccent(a.key) }
                                 }
                             }
                         }

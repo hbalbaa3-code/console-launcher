@@ -23,6 +23,8 @@ data class AppEntry(
     val searchKey: String,
     val initials: String,
     val section: Char,
+    /** Paused by an app timer, Focus mode or an admin: shown dimmed, still listed. */
+    val paused: Boolean = false,
 ) {
     /** Key without the user part; used to re-match pins after importing onto another phone. */
     val componentKey: String get() = key.substringBefore('#')

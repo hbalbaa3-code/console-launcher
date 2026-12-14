@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
             // Dialog declined, or the system auto-declined after repeated asks: go to the settings page.
             openDefaultAppsSettings()
         } else {
-            vm.showFlash("CONSOLE IS NOW THE HOME APP")
+            vm.showFlash(dev.console.launcher.i18n.tr("CONSOLE IS NOW THE HOME APP"))
         }
     }
 
@@ -233,7 +233,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
     }
 
     private fun openDefaultAppsSettings() {
-        vm.showFlash("PICK CONSOLE UNDER \"HOME APP\"", holdMs = 6_000)
+        vm.showFlash(dev.console.launcher.i18n.tr("PICK CONSOLE UNDER \"HOME APP\""), holdMs = 6_000)
         val attempts = listOf(
             Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
             Settings.ACTION_HOME_SETTINGS,
@@ -294,14 +294,14 @@ class MainActivity : ComponentActivity(), ActivityActions {
         pendingWidget = -1
         vm.closeWidgetPicker()
         vm.closeSettings()
-        vm.showFlash("WIDGET ONLINE")
+        vm.showFlash(dev.console.launcher.i18n.tr("WIDGET ONLINE"))
     }
 
     /** [failed]: the widget couldn't be set up. Otherwise the user backed out on purpose. */
     private fun cancelWidget(failed: Boolean = false) {
         if (pendingWidget > 0) slot.discard(pendingWidget)
         pendingWidget = -1
-        if (failed) vm.showFlash("WIDGET NOT ADDED", alert = true) else vm.showFlash("WIDGET CANCELLED")
+        if (failed) vm.showFlash(dev.console.launcher.i18n.tr("WIDGET NOT ADDED"), alert = true) else vm.showFlash(dev.console.launcher.i18n.tr("WIDGET CANCELLED"))
     }
 
     private companion object {
