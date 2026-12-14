@@ -20,6 +20,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -295,15 +297,19 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     ) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val showRail = query.isEmpty() && results.size > 20
+            // The list grows up from the prompt (reverseLayout): what you reach for first
+            // (the command, the best match, RECENT) sits right above the thumb. Items are
+            // emitted nearest-first, so each header comes after the rows it heads.
+            var bubble by remember { mutableStateOf<Char?>(null) }
+            val browsing = query.isEmpty()
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().nestedScroll(hideOnDrag),
                 contentPadding = PaddingValues.Absolute(top = 12.dp, right = if (showRail) 38.dp else 0.dp),
-                // Few results sit just above the prompt, within reach of one thumb.
+                reverseLayout = true,
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 if (callCmd != null) {
-                    item(key = "h:call") { GroupHeader(tr("CALL"), callMatches.size.takeIf { it > 0 }) }
                     val t = callCmd.target
                     when {
                         t.isEmpty() -> item(key = "call:hint") {
@@ -339,11 +345,17 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                             )
                         }
                     }
+                    item(key = "h:call") { GroupHeader(tr("CALL"), callMatches.size.takeIf { it > 0 }) }
                 } else if (command != null) {
                     item(key = "cmd") { CommandRow(command, onRun = { run(command) }) }
                 }
                 if (numberQuery != null) {
-                    item(key = "h:number") { GroupHeader(tr("CONTACTS"), numberMatches.size.takeIf { it > 0 }) }
+                    item(key = "num:dial") {
+                        ActionRow(glyph = "#", label = tr("DIAL {0}", numberQuery), tag = tr("DIALER"), enterTarget = enter == EnterTarget.DIAL, onClick = { dial(numberQuery) })
+                    }
+                    itemsIndexed(numberMatches, key = { i, c -> "num:$i:" + c.number }) { _, c ->
+                        ActionRow(glyph = "☎", label = c.name + " · " + c.number, tag = c.label.uppercase(), enterTarget = false, onClick = { call(c.number) })
+                    }
                     if (!canReadContacts) {
                         item(key = "num:allow") {
                             ActionRow(
@@ -355,33 +367,29 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                             )
                         }
                     }
-                    itemsIndexed(numberMatches, key = { i, c -> "num:$i:" + c.number }) { _, c ->
-                        ActionRow(glyph = "☎", label = c.name + " · " + c.number, tag = c.label.uppercase(), enterTarget = false, onClick = { call(c.number) })
-                    }
-                    item(key = "num:dial") {
-                        ActionRow(glyph = "#", label = tr("DIAL {0}", numberQuery), tag = tr("DIALER"), enterTarget = enter == EnterTarget.DIAL, onClick = { dial(numberQuery) })
-                    }
+                    item(key = "h:number") { GroupHeader(tr("CONTACTS"), numberMatches.size.takeIf { it > 0 }) }
                 }
-                if (recents.isNotEmpty() && pick == null) {
-                    item(key = "h:recent") { GroupHeader(tr("RECENT")) }
+                val withRecents = recents.isNotEmpty() && pick == null
+                if (withRecents) {
                     items(recents, key = { "recent:" + it.key }) { app ->
                         DrawerRow(app = app, enterTarget = false, vm = vm, onActivate = { bounds -> activate(app, bounds) })
                     }
-                    item(key = "h:all") { GroupHeader(tr("ALL APPS"), results.size) }
+                    item(key = "h:recent") { GroupHeader(tr("RECENT")) }
                 }
-                if (query.isNotEmpty() && results.isNotEmpty()) {
-                    item(key = "h:apps") { GroupHeader(tr("APPS"), results.size) }
-                }
-                itemsIndexed(results, key = { _, app -> app.key }) { i, app ->
+                // Browsing reads A to Z downwards, so it's emitted Z first; a search keeps the
+                // best match nearest the prompt.
+                val listed = if (browsing) results.asReversed() else results
+                itemsIndexed(listed, key = { _, app -> app.key }) { i, app ->
                     DrawerRow(
                         app = app,
-                        enterTarget = i == 0 && enter == EnterTarget.APP,
+                        enterTarget = !browsing && i == 0 && enter == EnterTarget.APP,
                         vm = vm,
                         onActivate = { bounds -> activate(app, bounds) },
                     )
                 }
+                if (withRecents) item(key = "h:all") { GroupHeader(tr("ALL APPS"), results.size) }
+                else if (query.isNotEmpty() && results.isNotEmpty()) item(key = "h:apps") { GroupHeader(tr("APPS"), results.size) }
                 if (actions.isNotEmpty() || webQuery != null) {
-                    item(key = "h:actions") { GroupHeader(tr("ACTIONS")) }
                     itemsIndexed(actions, key = { _, a -> "act:" + a.id }) { i, a ->
                         ActionRow(
                             glyph = "⚙",
@@ -402,6 +410,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                             )
                         }
                     }
+                    item(key = "h:actions") { GroupHeader(tr("ACTIONS")) }
                 }
             }
             if (showRail) {
@@ -409,16 +418,30 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 LetterRail(
                     letters = letters,
                     onLetter = { letter ->
-                        // The list holds the RECENT header, the recent apps and the ALL APPS
-                        // header above the alphabetical list; skip them, or every jump lands in
-                        // the letter before.
-                        val above = if (recents.isNotEmpty() && pick == null) recents.size + 2 else 0
-                        val target = results.indexOfFirst { it.section == letter }
-                        if (target >= 0) scope.launch { listState.scrollToItem(above + target) }
+                        // Rows are emitted RECENT first, then Z to A: land on the letter's last
+                        // app at the bottom, so the whole letter shows above it.
+                        val below = if (recents.isNotEmpty() && pick == null) recents.size + 1 else 0
+                        val last = results.indexOfLast { it.section == letter }
+                        if (last >= 0) scope.launch { listState.scrollToItem(below + results.size - 1 - last) }
                     },
+                    onActive = { bubble = it },
                     // Right edge in both languages: it's placed for the right thumb.
                     modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight),
                 )
+                // The letter under the thumb, big enough to read past the thumb.
+                bubble?.let { c ->
+                    Box(
+                        Modifier
+                            .align(androidx.compose.ui.AbsoluteAlignment.CenterRight)
+                            .absolutePadding(right = 60.dp)
+                            .size(72.dp)
+                            .background(Palette.CardRaised, Shapes.Tile)
+                            .border(1.dp, Palette.Amber, Shapes.Tile),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(c.toString(), style = type.display.copy(color = Palette.Amber, fontSize = (40f * type.scale).sp))
+                    }
+                }
             }
         }
         // Status register
@@ -816,7 +839,7 @@ private fun EnterKey(inverse: Boolean = false) {
 
 /** A–Z scrubber. Touch and drag; ticks once per letter crossed. */
 @Composable
-private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, modifier: Modifier = Modifier) {
+private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, onActive: (Char?) -> Unit = {}, modifier: Modifier = Modifier) {
     val type = LocalType.current
     val haptics = rememberHaptics()
     var active by remember { mutableStateOf<Char?>(null) }
@@ -828,6 +851,7 @@ private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, modifier: 
         val c = letters[i]
         if (c != active) {
             active = c
+            onActive(c)
             haptics.scrub()
             onLetter(c)
         }
@@ -850,6 +874,7 @@ private fun LetterRail(letters: List<Char>, onLetter: (Char) -> Unit, modifier: 
                         change.consume()
                     }
                     active = null
+                    onActive(null)
                 }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
