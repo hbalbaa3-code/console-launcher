@@ -49,8 +49,19 @@ data class PickTarget(val tabId: String, val slot: Int)
 @Immutable
 data class TabEdit(val tabId: String?, val initial: String)
 
+/**
+ * A status message in the console bar. [alert] marks a problem (shown as a ▲ tag), anything
+ * else is done (shown with ✓). [undo], when set, puts [UNDO] in the bar while it shows.
+ */
 @Immutable
-data class Flash(val text: String, val alert: Boolean, val id: Long = System.nanoTime())
+data class Flash(
+    val text: String,
+    val alert: Boolean,
+    val id: Long = System.nanoTime(),
+    val undo: (() -> Unit)? = null,
+    /** Neither done nor failed: a state the bar is in (moving a tile, locating). */
+    val neutral: Boolean = false,
+)
 
 /** Things only the Activity can do (system dialogs with results). */
 interface ActivityActions {
@@ -319,8 +330,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun deleteTab(tab: Tab) {
-        if (store.deleteTab(tab.id)) showFlash(tr("TAB DELETED · {0} — RESTORE IN [SYS] → BACKUPS", tab.name))
-        else showFlash(tr("CAN'T DELETE THE LAST TAB"), alert = true)
+        val index = layout.value.tabs.indexOfFirst { it.id == tab.id }
+        val kept = layout.value.tab(tab.id) ?: tab
+        if (store.deleteTab(tab.id)) {
+            showFlash(tr("DELETED THE {0} TAB", tab.name), undo = {
+                store.restoreTab(kept, index)
+                showFlash(tr("{0} IS BACK", kept.name))
+            })
+        } else {
+            showFlash(tr("THE LAST TAB CAN'T BE DELETED"), alert = true)
+        }
     }
 
     fun moveTab(tab: Tab, delta: Int) = store.moveTab(tab.id, delta)
@@ -336,7 +355,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun startMove(slot: Int) {
         dev.console.launcher.Trail.log("move started (slot ${slot + 1})")
         moveFrom = slot
-        showFlash(tr("MOVE SLOT {0} → TAP TARGET", slotNo(slot)), alert = false, holdMs = 60_000)
+        showFlash(tr("MOVING {0} · TAP A SLOT", slotNo(slot)), alert = false, holdMs = 60_000, neutral = true)
     }
 
     fun completeMove(target: Int) {
@@ -368,9 +387,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun unpin(tab: Tab, app: AppEntry) {
+        val slot = layout.value.tab(tab.id)?.slots?.indexOf(app.key) ?: -1
         store.unpin(tab.id, app.key)
-        showFlash(tr("UNPINNED FROM {0}", tab.name))
+        showFlash(tr("REMOVED FROM {0}", tab.name), undo = {
+            if (slot >= 0 && layout.value.tab(tab.id)?.slots?.getOrNull(slot) == null) store.assign(tab.id, slot, app.key)
+            else store.pinToFirstFree(tab.id, app.key)
+            showFlash(tr("BACK IN {0}", tab.name))
+        })
     }
+
+    /** RENAME LABEL: a short name for [app] on the dock; blank goes back to its own name. */
+    fun setLabel(app: AppEntry, label: String) {
+        store.setLabel(app.key, label)
+        labelEdit = null
+    }
+
+    /** The app whose dock label is being renamed, or null. */
+    var labelEdit by mutableStateOf<AppEntry?>(null)
+
+    /** The label the dock shows for [app]: the one the user set, or the app's own name. */
+    fun labelFor(app: AppEntry): String = layout.value.labels[app.key] ?: app.label
 
     fun pinnedTabIds(app: AppEntry): Set<String> =
         layout.value.tabs.filter { app.key in it.slots }.map { it.id }.toSet()
@@ -490,7 +526,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val intent = Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
                     .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
                     .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
-                clockIntent(intent, tr("TIMER SET · {0}", Commands.clockLength(seconds)))
+                val ends = java.time.LocalTime.now().plusSeconds(seconds.toLong())
+                clockIntent(intent, tr("TIMER SET · {0} · ENDS {1}", Commands.timerWords(seconds), Commands.alarmText(ends, layout.value.clock24h)))
             }
             is Command.Alarm -> {
                 val at = cmd.time ?: run {
@@ -501,8 +538,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .putExtra(android.provider.AlarmClock.EXTRA_HOUR, at.hour)
                     .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, at.minute)
                     .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
-                val shown = at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US))
-                clockIntent(intent, tr("ALARM SET · {0}", shown))
+                val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
+                clockIntent(intent, tr("ALARM SET · {0} · RINGS IN {1}", Commands.alarmText(at, layout.value.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
             }
         }
     }
@@ -525,7 +562,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 closeDrawer()
             }
         } else {
-            showFlash(tr("NO CLOCK APP TOOK IT"), alert = true)
+            showFlash(tr("NO CLOCK APP COULD SET IT"), alert = true)
         }
         return ok
     }
@@ -681,7 +718,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun locate() {
-        showFlash(tr("LOCATING…"), holdMs = 20_000)
+        showFlash(tr("LOCATING…"), holdMs = 20_000, neutral = true)
         viewModelScope.launch {
             val ok = console.prayer.locate()
             showFlash(if (ok) tr("PRAYER LOCATION SET · {0}", prayer.value.placeLabel) else tr("NO LOCATION FIX — USING {0}", prayer.value.placeLabel), alert = !ok)
@@ -759,13 +796,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     // ---- Status line ------------------------------------------------------------------
 
-    fun showFlash(text: String, alert: Boolean = false, holdMs: Long = 2_500) {
+    /**
+     * Shows [text] in the console bar. It stays long enough to read: 2.5 s for a short line,
+     * up to 6 s for a long one, and 6 s whenever it offers [undo].
+     */
+    fun showFlash(text: String, alert: Boolean = false, holdMs: Long? = null, undo: (() -> Unit)? = null, neutral: Boolean = false) {
         if (alert) dev.console.launcher.Trail.log("alert shown: " + text.substringBefore(":")) // no app names
-        val f = Flash(text, alert)
+        val f = Flash(text, alert, undo = undo, neutral = neutral)
         flash = f
         flashJob?.cancel()
+        val hold = holdMs ?: if (undo != null) 6_000L else (1_500L + text.length * 60L).coerceIn(2_500L, 6_000L)
         flashJob = viewModelScope.launch {
-            delay(holdMs)
+            delay(hold)
             if (flash?.id == f.id) flash = null
         }
     }

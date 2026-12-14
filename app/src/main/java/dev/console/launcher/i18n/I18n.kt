@@ -108,3 +108,56 @@ object Script {
     /** A prayer time ("14:44") in the prayer digits. */
     fun prayerTime(s: String): String = digits(s, arabicDigits(prayerArabic))
 }
+
+/**
+ * Counts and lengths of time, written the way each language says them rather than one
+ * pattern filled in twice. English labels stay in instrument capitals ("24 MIN", "1 H 42 MIN");
+ * Arabic follows number agreement: one, two, three to ten, eleven and up each take their own
+ * form (دقيقة، دقيقتين، ٥ دقائق، ٢٤ دقيقة).
+ */
+object Words {
+    /**
+     * Arabic counted noun. [one] and [two] stand alone (no digit), [few] follows 3–10,
+     * [many] follows 11–99; round hundreds and 0 take [hundred] (the singular).
+     * [digits] turns the number into Arabic-Indic digits.
+     */
+    fun arabicCount(n: Int, one: String, two: String, few: String, many: String, hundred: String = one, digits: Boolean = false): String {
+        val num = Script.digits(n.toString(), digits)
+        val tail = n % 100
+        return when {
+            n == 1 -> one
+            n == 2 -> two
+            tail in 3..10 -> "$num $few"
+            tail in 11..99 -> "$num $many"
+            // 100, 101, 102, 200…: the hundred governs, singular.
+            else -> "$num $hundred"
+        }
+    }
+
+    fun minutes(n: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String =
+        if (arabic) arabicCount(n, "دقيقة", "دقيقتين", "دقائق", "دقيقة", digits = digits) else "$n MIN"
+
+    fun hours(n: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String =
+        if (arabic) arabicCount(n, "ساعة", "ساعتين", "ساعات", "ساعة", digits = digits) else "$n H"
+
+    /** A length of time in minutes: "24 MIN", "1 H 42 MIN", "3 H"; "ساعة و٤٢ دقيقة". */
+    fun span(totalMinutes: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String {
+        val m = totalMinutes.coerceAtLeast(0)
+        val h = m / 60
+        val r = m % 60
+        return when {
+            h == 0 -> minutes(r, arabic, digits)
+            r == 0 -> hours(h, arabic, digits)
+            arabic -> hours(h, true, digits) + " و" + minutes(r, true, digits)
+            else -> "${hours(h, false)} ${minutes(r, false)}"
+        }
+    }
+
+    /** "3 WIDGETS" / "٣ أدوات". */
+    fun widgets(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "أداة واحدة", "أداتان", "أدوات", "أداة", "أداة") else if (n == 1) "1 WIDGET" else "$n WIDGETS"
+
+    /** "212 APPS" / "٢١٢ تطبيقًا"-style counts of apps. */
+    fun apps(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "تطبيق واحد", "تطبيقان", "تطبيقات", "تطبيقًا", "تطبيق") else if (n == 1) "1 APP" else "$n APPS"
+}

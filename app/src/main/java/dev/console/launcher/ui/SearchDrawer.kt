@@ -309,7 +309,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         !canReadContacts -> item(key = "call:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO CALL BY NAME"),
+                                label = tr("ALLOW CONTACTS TO CALL PEOPLE BY NAME"),
                                 tag = tr("ALLOW"),
                                 enterTarget = true,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
@@ -337,7 +337,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         item(key = "num:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO SEE WHOSE NUMBER IT IS"),
+                                label = tr("ALLOW CONTACTS TO PUT NAMES TO NUMBERS"),
                                 tag = tr("ALLOW"),
                                 enterTarget = false,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
@@ -445,7 +445,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 .padding(start = 14.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(">", style = type.mono.copy(color = Palette.Amber, fontSize = (16f * type.scale).sp).glow())
+            BasicText(">", style = type.value.copy(color = Palette.Amber, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold).glow())
             Spacer(Modifier.width(10.dp))
             BasicTextField(
                 value = field,
@@ -454,7 +454,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                     vm.updateQuery(it.text)
                 },
                 singleLine = true,
-                textStyle = type.mono.copy(fontSize = (16f * type.scale).sp),
+                textStyle = type.value.copy(color = Palette.Text),
                 cursorBrush = SolidColor(Palette.Amber),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
@@ -466,7 +466,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 decorationBox = { inner ->
                     Box {
                         if (query.isEmpty()) {
-                            BasicText(tr("query apps…"), style = type.mono.copy(fontSize = (16f * type.scale).sp, color = Palette.Faint), maxLines = 1)
+                            BasicText(tr("Search apps or type a command"), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
                         }
                         inner()
                     }
@@ -598,7 +598,7 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 Spacer(Modifier.height(2.dp))
                 BasicText(cmd.expr.ifEmpty { "…" }, style = type.monoSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The answer is the point: big, phosphor, shrinking to fit a long number.
-                val big = type.readout.fontSize * 2.4f
+                val big = type.display.fontSize * 0.86f
                 BasicText(
                     "= " + (cmd.value ?: "…"),
                     style = type.readout.copy(color = if (ready) Palette.Phosphor else Palette.Faint, textAlign = TextAlign.End),
@@ -648,10 +648,10 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                         at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)),
                         style = type.readout.copy(color = Palette.Phosphor),
                     )
-                    BasicText(tr("RINGS IN {0} H {1} MIN", h.toString(), m.toString()), style = type.monoSmall)
+                    BasicText(tr("RINGS IN {0}", dev.console.launcher.i18n.Words.span(h * 60 + m)), style = type.monoSmall)
                 } else {
                     BasicText(
-                        if (cmd.typed.isEmpty()) tr("type a time… alarm 7:30 am") else tr("NOT A TIME YET · 7:30 am, 7 pm, 19:30"),
+                        if (cmd.typed.isEmpty()) tr("type a time… alarm 7:30 am") else tr("KEEP TYPING · 7:30 am, 7 pm or 19:30"),
                         style = type.mono.copy(color = if (cmd.typed.isEmpty()) Palette.Faint else Palette.Alert),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -671,8 +671,8 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                     "5k mi to km" to tr("CONVERT · LENGTH AREA VOLUME WEIGHT TEMP PRESSURE SPEED FLOW TIME ENERGY POWER FORCE TORQUE ANGLE DATA · k M B"),
                     ":w query" to tr("SEARCH THE WEB"),
                     ":t text" to tr("TIMESTAMPED NOTE TO SCRATCHPAD"),
-                    "2500+14%" to tr("MATHS WORKS WITHOUT = TOO · % AND VAT"),
-                    "0100 123" to tr("A NUMBER SHOWS WHOSE IT IS"),
+                    "2500+14%" to tr("NO = NEEDED · % AND VAT WORK TOO"),
+                    "0100 123" to tr("TYPE A NUMBER TO SEE WHOSE IT IS"),
                     "bluetooth" to tr("SETTINGS BY NAME: wifi, display, sound…"),
                     "call ahmed" to tr("CALL A CONTACT OR A NUMBER · اتصل"),
                     "timer 10" to tr("TIMER IN MINUTES · CLOCK APP · مؤقت"),

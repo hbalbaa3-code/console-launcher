@@ -235,6 +235,34 @@ fun Modifier.panel(shape: Shape = Shapes.Panel, border: Color = Palette.Line, fi
         .background(fill, shape)
         .border(1.dp, border, shape)
 
+/**
+ * Console's signature panel: the hairline frame with one chamfered corner (top end), like
+ * the bezel of an instrument. Used for the big home panels; small cells keep [panel].
+ */
+fun Modifier.instrumentPanel(border: Color = Palette.Line, fill: Color = Palette.Card): Modifier =
+    panel(Shapes.Chamfer, border, fill)
+
+// ---- Tag: ▲ caution and alert --------------------------------------------------------
+
+enum class TagKind { CAUTION, ALERT }
+
+/**
+ * A problem, said as a filled tag with ▲: caution (amber block) or alert (red block). The
+ * shape, not the colour alone, sets it apart from the accent, so it still reads when the
+ * accent is amber or red, and on an INK page it prints as a black block with paper text.
+ */
+@Composable
+fun Tag(text: String, kind: TagKind = TagKind.CAUTION, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    BasicText(
+        "▲ $text",
+        style = type.chip.copy(color = Palette.OnTag),
+        modifier = modifier
+            .background(if (kind == TagKind.ALERT) Palette.Alert else Palette.Caution, Shapes.Tile)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    )
+}
+
 // ---- Launch animation helpers --------------------------------------------------------
 
 /** Converts a composable's root-relative bounds into launcher source bounds + clip-reveal options. */

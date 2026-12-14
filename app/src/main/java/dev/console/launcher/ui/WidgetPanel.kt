@@ -87,7 +87,7 @@ fun WidgetPanel(vm: LauncherViewModel, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
             )
             Box {
-                BracketButton(tr("ADJ"), onClick = { menu = true })
+                BracketButton(tr("ADJUST"), onClick = { menu = true })
                 ConsoleMenu(expanded = menu, onDismiss = { menu = false }) {
                     WidgetMenuItem(tr("TALLER")) { menu = false; slot.resize(+20) }
                     WidgetMenuItem(tr("SHORTER")) { menu = false; slot.resize(-20) }
@@ -98,7 +98,7 @@ fun WidgetPanel(vm: LauncherViewModel, modifier: Modifier = Modifier) {
         }
         if (info == null) {
             BasicText(
-                tr("WIDGET'S APP WAS REMOVED OR UPDATED — [ADJ] → REPLACE"),
+                tr("THIS WIDGET'S APP WAS REMOVED OR UPDATED · [ADJUST] → REPLACE"),
                 style = type.monoSmall.copy(color = Palette.Alert),
                 modifier = Modifier.padding(vertical = 6.dp),
             )
@@ -236,7 +236,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
         BasicText(
             when {
                 all == null -> tr("SCANNING PROVIDERS…")
-                else -> tr("{0} WIDGETS", shown.size)
+                else -> dev.console.launcher.i18n.Words.widgets(shown.size)
             },
             style = type.readoutLabel,
             modifier = Modifier.padding(bottom = 6.dp),

@@ -101,8 +101,13 @@ object Palette {
     val Canvas: Color get() = pick(Color(0xFF000000), Color(0xFFF3F1EA), Color(0xFF000000))
     val Card: Color get() = pick(Color(0xFF121316), Color(0xFFECE9E1), Color(0xFF0B0B0B))
     val CardRaised: Color get() = pick(Color(0xFF181A1E), Color(0xFFE0DDD3), Color(0xFF1A1A1A))
-    /** Structural hairline: white at 8% over black on the console, a pencil rule on the page. */
-    val Line: Color get() = pick(Color(0x14FFFFFF), Color(0x38000000), Color(0x33FFFFFF))
+    /**
+     * Structural hairline: white at 14% over black on the console (8% melted into OLED black
+     * at normal brightness), a pencil rule on the page.
+     */
+    val Line: Color get() = pick(Color(0x24FFFFFF), Color(0x38000000), Color(0x33FFFFFF))
+    /** The unlit ticks of a segment gauge: visible as a scale, clearly not lit. */
+    val Track: Color get() = pick(Color(0xFF2C2F38), Color(0xFFC9C6BC), Color(0xFF333333))
     /** Hairline for active/armed cells. */
     val LineActive: Color get() = pick(accent.color.copy(alpha = 0.15f), Color(0xB3000000), Color(0xB3FFFFFF))
     val LineStrong: Color get() = pick(Color(0xFF353946), Color(0xFF55534E), Color(0xFF8A8882))
@@ -110,8 +115,14 @@ object Palette {
     var accent by mutableStateOf(Accent.AMBER)
     val Amber: Color get() = pick(accent.color, Color(0xFF000000), Color(0xFFFFFFFF))
     val AmberWash: Color get() = pick(accent.color.copy(alpha = 0.15f), Color(0x1F000000), Color(0x29FFFFFF))
-    /** Readout colour: phosphor green, or readout ink. */
-    val Phosphor: Color get() = pick(Color(0xFF00E676), Color(0xFF161616), Color(0xFFE9E7E0))
+    /**
+     * Readout colour: phosphor green, or readout ink. When the accent itself is PHOSPHOR the
+     * readings turn white, so "live reading" and "you can touch this" still look different.
+     */
+    val Phosphor: Color get() = pick(
+        if (accent == Accent.PHOSPHOR) Color(0xFFE4E6EB) else Color(0xFF00E676),
+        Color(0xFF161616), Color(0xFFE9E7E0),
+    )
     val PhosphorDim: Color get() = pick(Color(0xFF0E3B25), Color(0xFFCFCCC3), Color(0xFF2A2A2A))
     val Text: Color get() = pick(Color(0xFFE4E6EB), Color(0xFF161616), Color(0xFFE2E0D9))
     val Dim: Color get() = pick(Color(0xFF8B909C), Color(0xFF4F4D48), Color(0xFFA5A39C))
@@ -119,9 +130,17 @@ object Palette {
      * Small labels (9sp readout labels). At least 4.5:1 against the page on every look, the
      * accessibility minimum for small text; still clearly quieter than [Dim].
      */
-    val Faint: Color get() = pick(Color(0xFF6E7687), Color(0xFF6E6C65), Color(0xFF78766F))
+    val Faint: Color get() = pick(Color(0xFF7C8494), Color(0xFF6E6C65), Color(0xFF78766F))
     /** Red on the console; on an INK page alerts are ink too and read by weight and wording. */
     val Alert: Color get() = pick(Color(0xFFFF5F52), Color(0xFF000000), Color(0xFFFFFFFF))
+    /**
+     * Caution (a problem that isn't an error: alerts may be late, no internet). Always drawn
+     * as a filled tag with ▲ ([dev.console.launcher.ui.Tag]), so it never reads as the accent
+     * even when the accent is amber. On an INK page it is a black block with paper text.
+     */
+    val Caution: Color get() = pick(Color(0xFFFFB020), Color(0xFF000000), Color(0xFFFFFFFF))
+    /** Text on a filled tag or an inverse-printed block. */
+    val OnTag: Color get() = pick(Color(0xFF000000), Color(0xFFF3F1EA), Color(0xFF000000))
 }
 
 /** Phosphor glow, used sparingly: active tab, the > prompt, IMMINENT. Body text stays flat; ink never glows. */
@@ -132,6 +151,8 @@ fun TextStyle.glow(): TextStyle = if (Palette.ink) this else copy(
 object Shapes {
     val Tile = RoundedCornerShape(3.dp)
     val Panel = RoundedCornerShape(4.dp)
+    /** The instrument bezel: 4 dp corners, the top end cut at 45° by 10 dp. Mirrors in RTL. */
+    val Chamfer = androidx.compose.foundation.shape.CutCornerShape(topStart = 0.dp, topEnd = 10.dp, bottomEnd = 0.dp, bottomStart = 0.dp)
 }
 
 /**
@@ -203,21 +224,40 @@ private class TypefaceFont(val typeface: android.graphics.Typeface, override val
 }
 
 @Immutable
-/** Every size is multiplied by [scale] (the TEXT SIZE setting). */
-class ConsoleType(fonts: ConsoleFonts, val scale: Float) {
+/**
+ * One type scale, seven sizes (at ×1.0): display 44, title 24, value 16, body 14, label 11,
+ * micro 10, and app names in Space Grotesk at 16 (drawer) and 11 (dock). Nothing is under
+ * 10 sp. Every size is multiplied by [scale] (the TEXT SIZE setting).
+ *
+ * The old style names stay so every screen keeps compiling; each now points at a scale size.
+ * Letter spacing is for Latin capitals only: Arabic letters join, so tracked styles drop it
+ * when the interface is Arabic.
+ */
+class ConsoleType(fonts: ConsoleFonts, val scale: Float, arabic: Boolean = false) {
     private val k = scale
+    /** Tracking for capitals; none for Arabic, whose letters must stay joined. */
+    private fun track(v: Float) = if (arabic) 0.sp else (v * k).sp
 
-    val clock = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (40f * k).sp, letterSpacing = (-0.5f * k).sp, color = Palette.Text)
-    val clockSeconds = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (18f * k).sp, color = Palette.Amber)
-    val header = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (10f * k).sp, letterSpacing = (1.5f * k).sp, color = Palette.Dim)
-    val readoutLabel = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (9f * k).sp, letterSpacing = (1.2f * k).sp, color = Palette.Faint)
-    val readout = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (13f * k).sp, color = Palette.Phosphor)
-    val mono = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (13f * k).sp, color = Palette.Text, lineHeight = (18f * k).sp)
+    // ---- the scale ----
+    val display = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (44f * k).sp, letterSpacing = (-0.5f * k).sp, color = Palette.Text)
+    val title = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (24f * k).sp, color = Palette.Text)
+    val value = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (16f * k).sp, color = Palette.Phosphor)
+    val body = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (14f * k).sp, color = Palette.Text, lineHeight = (19f * k).sp)
+    val label = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (11f * k).sp, letterSpacing = track(1.1f), color = Palette.Faint)
+    val micro = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (10f * k).sp, color = Palette.Faint)
+
+    // ---- the names every screen uses, mapped onto the scale ----
+    val clock = display
+    val clockSeconds = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (24f * k).sp, color = Palette.Amber)
+    val header = label.copy(fontWeight = FontWeight.Medium, letterSpacing = track(1.4f), color = Palette.Dim)
+    val readoutLabel = label
+    val readout = value
+    val mono = body
     val monoSmall = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (11f * k).sp, color = Palette.Dim)
-    val chip = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Bold, fontSize = (11f * k).sp, letterSpacing = (1f * k).sp)
-    val tileLabel = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Medium, fontSize = (10f * k).sp, letterSpacing = (0.8f * k).sp, color = Palette.Text)
-    val listLabel = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Normal, fontSize = (15f * k).sp, color = Palette.Text)
-    val slotIndex = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (8f * k).sp, color = Palette.Faint)
+    val chip = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Bold, fontSize = (11f * k).sp, letterSpacing = track(1f))
+    val tileLabel = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Medium, fontSize = (11f * k).sp, letterSpacing = track(0.6f), color = Palette.Text)
+    val listLabel = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Normal, fontSize = (16f * k).sp, color = Palette.Text)
+    val slotIndex = micro
 }
 
 val LocalType = staticCompositionLocalOf<ConsoleType> { error("ConsoleTheme missing") }
@@ -231,7 +271,8 @@ fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "tel
     val ctx = LocalContext.current
     val fonts = remember { ConsoleFonts.load(ctx) }
     // Text styles carry their colour, so they are rebuilt when the look or accent changes.
-    val type = remember(textScale, a, l) { ConsoleType(fonts, textScale) }
+    val arabic = dev.console.launcher.i18n.I18n.isArabic
+    val type = remember(textScale, a, l, arabic) { ConsoleType(fonts, textScale, arabic) }
     val selection = remember(a, l) { TextSelectionColors(handleColor = Palette.Amber, backgroundColor = Palette.AmberWash) }
     val scheme = if (l == Look.PAPER) {
         lightColorScheme(

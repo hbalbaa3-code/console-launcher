@@ -431,10 +431,10 @@ object Weather {
     private fun optInt(h: JSONObject, name: String, i: Int): Int? = optNum(h, name, i)?.let { Math.round(it).toInt() }
 
     /** Minutes since a reading, as the header says it. */
-    fun ageLabel(minutes: Long): Pair<String, List<String>> = when {
+    fun ageLabel(minutes: Long, arabic: Boolean = dev.console.launcher.i18n.I18n.isArabic): Pair<String, List<String>> = when {
         minutes < 1 -> "JUST NOW" to emptyList()
-        minutes < 60 -> "{0} MIN AGO" to listOf(minutes.toString())
-        else -> "{0}H AGO" to listOf((minutes / 60).toString())
+        minutes < 60 -> "{0} AGO" to listOf(dev.console.launcher.i18n.Words.minutes(minutes.toInt(), arabic))
+        else -> "{0} AGO" to listOf(dev.console.launcher.i18n.Words.hours((minutes / 60).toInt(), arabic))
     }
 
     fun minutesUntil(from: LocalDateTime, to: LocalDateTime): Long = Duration.between(from, to).toMinutes()

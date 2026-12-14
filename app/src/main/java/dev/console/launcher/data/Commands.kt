@@ -195,6 +195,19 @@ object Commands {
         return if (h > 0) "%d:%02d:%02d".format(Locale.US, h, m, s) else "%d:%02d".format(Locale.US, m, s)
     }
 
+    /**
+     * A timer length in words: "10 MIN", "1 H 30 MIN", "دقيقتين"; odd seconds keep the
+     * clock form ("1:30") because "1 MIN 30 S" is longer and no clearer.
+     */
+    fun timerWords(seconds: Int, arabic: Boolean = dev.console.launcher.i18n.I18n.isArabic): String =
+        if (seconds % 60 == 0) dev.console.launcher.i18n.Words.span(seconds / 60, arabic) else clockLength(seconds)
+
+    /** An alarm time in the clock setting: "07:30" in 24-hour, "7:30 AM" (or "7:30 ص") in 12-hour. */
+    fun alarmText(at: java.time.LocalTime, h24: Boolean, arabic: Boolean = dev.console.launcher.i18n.I18n.isArabic): String =
+        if (h24) at.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+        else at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm", Locale.US)) + " " +
+            dev.console.launcher.i18n.trAs(arabic, if (at.hour < 12) "AM" else "PM")
+
     /** Hours and minutes from [now] until an alarm at [at] next rings (later today, or tomorrow). */
     fun untilAlarm(now: java.time.LocalTime, at: java.time.LocalTime): Pair<Int, Int> {
         val nowMin = now.hour * 60 + now.minute

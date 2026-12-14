@@ -59,6 +59,24 @@ fun TabNameDialog(edit: TabEdit, onDone: (String) -> Unit, onCancel: () -> Unit)
     )
 }
 
+/** A shorter name for an app on the dock. Leave it empty to go back to the app's own name. */
+@Composable
+fun LabelDialog(app: dev.console.launcher.data.AppEntry, current: String, onDone: (String) -> Unit, onCancel: () -> Unit) {
+    PromptDialog(
+        key = app.key,
+        title = tr("RENAME LABEL"),
+        initial = current,
+        placeholder = app.label.uppercase(),
+        maxLength = dev.console.launcher.data.LABEL_MAX,
+        uppercase = true,
+        confirm = tr("SAVE"),
+        onDone = onDone,
+        onCancel = onCancel,
+        hint = tr("Shown on the dock only. Clear it to use the app's own name."),
+        allowBlank = true,
+    )
+}
+
 /** One-line console prompt above the keyboard; tap outside or Back to cancel. */
 @Composable
 fun PromptDialog(
@@ -73,13 +91,14 @@ fun PromptDialog(
     onCancel: () -> Unit,
     numeric: Boolean = false,
     hint: String? = null,
+    allowBlank: Boolean = false,
 ) {
     val type = LocalType.current
     val haptics = rememberHaptics()
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var value by remember(key) { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
-    val canSave = value.text.isNotBlank()
+    val canSave = allowBlank || value.text.isNotBlank()
 
     BackHandler { onCancel() }
     LaunchedEffect(key) {

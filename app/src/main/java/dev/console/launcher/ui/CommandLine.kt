@@ -65,29 +65,64 @@ fun CommandLine(
             .padding(start = 14.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(">", style = type.mono.copy(color = Palette.Amber, fontWeight = FontWeight.Bold, fontSize = (16f * type.scale).sp).glow())
+        BasicText(">", style = type.value.copy(color = Palette.Amber, fontWeight = FontWeight.Bold).glow())
         Spacer(Modifier.width(10.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             if (flash != null) {
-                BasicText(
-                    flash.text,
-                    style = type.mono.copy(color = if (flash.alert) Palette.Alert else Palette.Phosphor),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Done reads ✓, a problem is a ▲ tag, a state (moving, locating) is plain.
+                when {
+                    flash.alert -> Tag(flash.text, TagKind.ALERT, Modifier.weight(1f, fill = false))
+                    else -> BasicText(
+                        (if (flash.neutral) "" else "✓ ") + flash.text,
+                        style = type.mono.copy(color = if (flash.neutral) Palette.Text else Palette.Phosphor),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             } else {
-                BasicText(tr("Query apps…"), style = type.mono.copy(color = Palette.Dim))
+                // A real prompt: the cursor sits where typing starts, the hint after it says
+                // what the bar can do.
                 BlinkCursor()
+                Spacer(Modifier.width(8.dp))
+                BasicText(rotatingHint(), style = type.mono.copy(color = Palette.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (moveActive) {
-            BracketButton(tr("CANCEL"), onClick = onCancelMove, color = Palette.Amber)
-        } else {
-            BasicText(tr("[{0} APPS]", appCount), style = type.monoSmall.copy(color = Palette.Phosphor))
-            BracketButton(tr("SYS"), onClick = onSys)
+        val undo = flash?.undo
+        when {
+            undo != null -> BracketButton(tr("UNDO"), onClick = undo, color = Palette.Amber)
+            moveActive -> BracketButton(tr("CANCEL"), onClick = onCancelMove, color = Palette.Amber)
+            else -> {
+                if (flash == null) BasicText(dev.console.launcher.i18n.Words.apps(appCount), style = type.micro.copy(color = Palette.Faint), maxLines = 1)
+                BracketButton(tr("SYS"), onClick = onSys)
+            }
         }
     }
 }
+
+/**
+ * What the bar can do, one example at a time: each time home shows, the next hint. Typing
+ * any of them works.
+ */
+@Composable
+private fun rotatingHint(): String {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val i by produceState(hintIndex, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            hintIndex = (hintIndex + 1) % HINTS.size
+            value = hintIndex
+        }
+    }
+    return tr(HINTS[i % HINTS.size])
+}
+
+private val HINTS = listOf(
+    "Search apps or type a command",
+    "timer 10 · a 10 min timer",
+    "alarm 7:30 am · an alarm",
+    "= 12*4 · quick maths",
+)
+private var hintIndex = -1
 
 @Composable
 private fun BlinkCursor() {
@@ -105,8 +140,7 @@ private fun BlinkCursor() {
     }
     Box(
         Modifier
-            .padding(start = 4.dp)
-            .size(width = 8.dp, height = 15.dp)
+            .size(width = 8.dp, height = 17.dp)
             // State is read in the layer block: blinking redraws one layer, no recomposition.
             .graphicsLayer { alpha = if (on) 1f else 0f }
             .background(Palette.Amber),

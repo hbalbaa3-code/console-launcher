@@ -30,6 +30,8 @@ const val ROWS_MIN = 1
 const val ROWS_MAX = 5
 const val MAX_TABS = 8
 const val TAB_NAME_MAX = 14
+/** A dock label the user sets fits one tile at the dock's single label size. */
+const val LABEL_MAX = 12
 // Every saved LOOK value, "ink" (Look.INK_AUTO, paper by day and night after Maghrib) included:
 // a value missing here is reset to telemetry each time the layout is read back.
 internal val LOOKS = setOf("telemetry", "paper", "night", "ink")
@@ -79,6 +81,8 @@ data class LayoutState(
     val scratchMath: Boolean = true,
     /** Home sections the user has hidden; keys in [HomeSection]. Content is kept, only not shown. */
     val hidden: Set<String> = emptySet(),
+    /** Short dock labels the user set (RENAME LABEL), by app key; the app's own name otherwise. */
+    val labels: Map<String, String> = emptyMap(),
 ) {
     val active: Tab get() = tabs.firstOrNull { it.id == activeId } ?: tabs.first()
 
@@ -137,6 +141,12 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
             s.copy(tabs = rest, activeId = if (s.activeId == id) rest[(i - 1).coerceAtLeast(0)].id else s.activeId)
         }
         return true
+    }
+
+    /** Puts a deleted [tab] back where it was (UNDO right after deleting it). */
+    fun restoreTab(tab: Tab, index: Int) = commit(backup = true) { s ->
+        if (s.tab(tab.id) != null || s.tabs.size >= MAX_TABS) s
+        else s.copy(tabs = s.tabs.toMutableList().apply { add(index.coerceIn(0, size), tab) }, activeId = tab.id)
     }
 
     fun moveTab(id: String, delta: Int) = commit(backup = true) { s ->
@@ -213,6 +223,12 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     fun fillEmpty(tabId: String, keys: List<String>) = updateTab(tabId) { t ->
         val queue = keys.filter { it !in t.slots }.toMutableList()
         t.copy(slots = t.slots.map { it ?: queue.removeFirstOrNull() })
+    }
+
+    /** A short dock label for [key]; blank goes back to the app's own name. */
+    fun setLabel(key: String, label: String) = commit(backup = true) { s ->
+        val clean = label.trim().replace(Regex("\\s+"), " ").take(LABEL_MAX)
+        s.copy(labels = if (clean.isEmpty()) s.labels - key else s.labels + (key to clean))
     }
 
     fun unpin(tabId: String, key: String) = updateTab(tabId) { t -> t.copy(slots = t.slots.map { if (it == key) null else it }) }
@@ -364,6 +380,7 @@ internal object LayoutCodec {
         put("haptics", s.haptics)
         put("scratchMath", s.scratchMath)
         put("hidden", JSONArray().apply { s.hidden.sorted().forEach { put(it) } })
+        put("labels", JSONObject().apply { s.labels.forEach { (k, v) -> put(k, v) } })
         put("frecency", JSONObject().apply { s.frecency.forEach { (k, v) -> put(k, JSONArray().put(v.first).put(v.second)) } })
     }
 
@@ -426,6 +443,10 @@ internal object LayoutCodec {
                 // "memory" was the RAM cell until 0.1.33; free space took its place.
                 (0 until a.length()).mapNotNull { i -> a.optString(i).let { if (it == "memory") "storage" else it }.takeIf { k -> k in HomeSection.keys } }.toSet()
             } ?: emptySet(),
+            labels = buildMap {
+                val l = o.optJSONObject("labels")
+                l?.keys()?.forEach { k -> l.optString(k).trim().take(LABEL_MAX).takeIf { it.isNotEmpty() }?.let { put(k, it) } }
+            },
             frecency = buildMap {
                 val f = o.optJSONObject("frecency")
                 if (f != null) {

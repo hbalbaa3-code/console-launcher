@@ -53,7 +53,7 @@ fun AppMenu(
     }
 
     ConsoleMenu(expanded = expanded, onDismiss = onDismiss) {
-        MenuHeader(app.label.uppercase() + if (app.isOtherProfile) "  [W]" else "")
+        MenuHeader(vm.labelFor(app).uppercase() + if (app.isOtherProfile) "  [W]" else "")
 
         val act: (() -> Unit) -> Unit = { action ->
             haptics.tap()
@@ -79,6 +79,7 @@ fun AppMenu(
                 vm.startMove(dockSlot)
             }
             MenuItem(tr("UNPIN")) { act { vm.unpin(dockTab, app) } }
+            MenuItem(tr("RENAME LABEL")) { act { vm.labelEdit = app } }
         } else {
             val pinned = remember(app.key, expanded, layout) { vm.pinnedTabIds(app) }
             layout.tabs.forEach { tab ->

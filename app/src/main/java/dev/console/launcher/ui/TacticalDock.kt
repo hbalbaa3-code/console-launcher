@@ -178,7 +178,9 @@ fun TacticalDock(
     val haptics = rememberHaptics()
     // Swipe follows reading direction: towards the start of the line is "next".
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val tabCount = vm.layout.collectAsStateWithLifecycle().value.tabs.size
+    val layoutNow = vm.layout.collectAsStateWithLifecycle().value
+    val tabCount = layoutNow.tabs.size
+    val labels = layoutNow.labels
     // The grid follows the finger; let go past the threshold (or flick) and it carries on out,
     // the next tab comes in from the other side. Otherwise it springs back.
     val scope = rememberCoroutineScope()
@@ -248,6 +250,7 @@ fun TacticalDock(
                     DockTile(
                         slot = slot,
                         app = slots.getOrNull(slot),
+                        label = slots.getOrNull(slot)?.let { labels[it.key] ?: it.label }.orEmpty(),
                         tab = tab,
                         aspect = aspect,
                         isMoveSource = moveFrom == slot,
@@ -266,6 +269,7 @@ fun TacticalDock(
 private fun DockTile(
     slot: Int,
     app: AppEntry?,
+    label: String,
     tab: Tab,
     aspect: Float,
     isMoveSource: Boolean,
@@ -328,17 +332,19 @@ private fun DockTile(
             ),
     ) {
         // Very short tiles drop the slot number; the icon and name matter more.
+        // The number sits on the edge nearest the middle of the grid, away from the thumb's path.
+        val inner = if (slot % 4 < 2) Alignment.TopEnd else Alignment.TopStart
         if (aspect < 1.9f) BasicText(
             (slot + 1).toString().padStart(2, '0'),
             style = type.slotIndex.copy(color = if (active) Palette.Amber else Palette.Faint),
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 5.dp, top = 4.dp),
+            modifier = Modifier.align(inner).padding(horizontal = 5.dp, vertical = 4.dp),
         )
         if (app != null) {
             if (app.isOtherProfile) {
                 BasicText(
                     "W",
                     style = type.slotIndex.copy(color = Palette.Amber),
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 4.dp),
+                    modifier = Modifier.align(if (inner == Alignment.TopEnd) Alignment.TopStart else Alignment.TopEnd).padding(horizontal = 5.dp, vertical = 4.dp),
                 )
             }
             Column(
@@ -351,17 +357,13 @@ private fun DockTile(
                     AppIcon(app, size = if (tiny) 20.dp else if (compact) 24.dp else 30.dp, active = active)
                     Spacer(Modifier.height(if (tiny) 2.dp else if (compact) 4.dp else 8.dp))
                 }
-                // Long names shrink (down to ~70%) before they're cut off.
+                // One size for every tile, so a row reads as a row. Long names end in "…";
+                // RENAME LABEL in the long-press menu gives an app a shorter one.
                 BasicText(
-                    app.label.uppercase(),
+                    label.uppercase(),
                     style = type.tileLabel.copy(color = if (active) Palette.Amber else Palette.Text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = type.tileLabel.fontSize * 0.7f,
-                        maxFontSize = type.tileLabel.fontSize,
-                        stepSize = 0.5.sp,
-                    ),
                 )
             }
             AppMenu(

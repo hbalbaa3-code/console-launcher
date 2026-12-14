@@ -144,7 +144,7 @@ fun Onboarding(vm: LauncherViewModel) {
 @Composable
 private fun Title(text: String, sub: String) {
     val type = LocalType.current
-    BasicText(text, style = type.clock.copy(fontSize = type.clock.fontSize * 0.7f, fontWeight = FontWeight.Bold))
+    BasicText(text, style = type.title.copy(fontWeight = FontWeight.Bold))
     Spacer(Modifier.height(10.dp))
     BasicText(sub, style = type.mono.copy(color = Palette.Dim))
     Spacer(Modifier.height(24.dp))
@@ -375,7 +375,7 @@ private fun LookStep(vm: LauncherViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(name.take(1), style = type.readout.copy(fontSize = type.readout.fontSize * 1.6f, color = if (i == 0) Palette.Amber else Palette.Text))
+                BasicText(name.take(1), style = type.title.copy(color = if (i == 0) Palette.Amber else Palette.Text))
                 Spacer(Modifier.height(6.dp))
                 BasicText(name, style = type.tileLabel.copy(color = if (i == 0) Palette.Amber else Palette.Text), maxLines = 1)
             }

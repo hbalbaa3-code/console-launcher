@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
+import dev.console.launcher.i18n.Words
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.State
@@ -110,12 +113,12 @@ fun TelemetryHud(
     modifier: Modifier = Modifier,
     /** [dev.console.launcher.data.HomeSection] keys not to show. */
     hidden: Set<String> = emptySet(),
-    /** How much room home gave the HUD ([HomeFit]): FULL, COMPACT (no status line or bars), MINI. */
+    /** How much room home gave the HUD ([HomeFit]): FULL, COMPACT (no status line), MINI. */
     size: HomeFit.Hud = HomeFit.Hud.FULL,
 ) {
     val full = size == HomeFit.Hud.FULL
     val mini = size == HomeFit.Hud.MINI
-    val gap = if (full) 8.dp else if (mini) 4.dp else 6.dp
+    val gap = if (full) 12.dp else if (mini) 4.dp else 8.dp
     val type = LocalType.current
     val countUp = rememberEntryProgress()
     var peek by remember { mutableStateOf(false) }
@@ -123,19 +126,21 @@ fun TelemetryHud(
     Column(
         modifier
             .fillMaxWidth()
-            .panel()
+            .instrumentPanel()
             .lightSweep()
-            .padding(horizontal = 14.dp, vertical = if (mini) 7.dp else 10.dp),
+            .padding(horizontal = 14.dp, vertical = if (mini) 8.dp else 12.dp),
     ) {
         if ("status" !in hidden && full) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("SYS·CONSOLE"), style = type.header)
-                Spacer(Modifier.weight(1f))
+                BasicText(tr("CONSOLE"), style = type.header)
+                Spacer(Modifier.width(8.dp))
                 StatusLamp(on = network?.validated == true)
                 Spacer(Modifier.width(6.dp))
                 BasicText(if (network?.validated == true) tr("LIVE") else tr("OFFLINE"), style = type.readoutLabel)
+                Spacer(Modifier.weight(1f))
+                NextAlarm()
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
         }
         Box(Modifier.fillMaxWidth().tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }) {
             Clock(
@@ -144,24 +149,124 @@ fun TelemetryHud(
                 scale = if (full) 1f else if (mini) 0.62f else 0.82f,
             )
         }
-        val cells = listOf("power", "storage", "network").filter { it !in hidden }
-        if (cells.isNotEmpty()) {
-            Spacer(Modifier.height(gap))
-            Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(Palette.Line) })
-            Spacer(Modifier.height(gap))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                if ("power" in cells) PowerReadout(battery, countUp, full, Modifier.weight(1f).fillMaxHeight().tapCell(active = battery?.charging == true, label = tr("Open battery usage")) { SystemShortcuts.battery(ctx) })
-                if ("storage" in cells) StorageReadout(storage, countUp, full, Modifier.weight(1f).fillMaxHeight().tapCell(active = storage?.low == true, label = tr("Open storage settings")) { SystemShortcuts.storage(ctx) })
-                if ("network" in cells) NetReadout(network, full, Modifier.weight(1f).fillMaxHeight().tapCell(label = tr("Open internet settings")) { SystemShortcuts.internet(ctx) })
-            }
-        }
         if (prayer.enabled) {
             Spacer(Modifier.height(gap))
-            Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(Palette.Line) })
+            Rule()
             Spacer(Modifier.height(gap))
             Column(
-                Modifier.tapCell(active = peek, label = if (peek) tr("Hide sunrise and night details") else tr("Show sunrise and night details")) { peek = !peek },
-            ) { PrayerStrip(prayer, peek = peek, gauge = !mini) }
+                Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr("Hide sunrise and night details") else tr("Show sunrise and night details")) { peek = !peek },
+            ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini) }
+        }
+        val cells = listOf("power", "storage", "network").filter { it !in hidden }
+        if (cells.isNotEmpty()) {
+            Spacer(Modifier.height(if (mini) 2.dp else gap / 2))
+            Rule()
+            SystemStrip(battery, storage, network, cells, countUp)
+        }
+    }
+}
+
+/** A hairline across the panel. */
+@Composable
+internal fun Rule() {
+    Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(Palette.Line) })
+}
+
+/**
+ * The phone's next alarm ("ALARM 07:30"), read from Android, so an alarm set from the
+ * console bar shows on home. Nothing when no alarm is set. Tap opens the Clock app.
+ */
+@Composable
+private fun NextAlarm() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val type = LocalType.current
+    val millis by rememberTicker(60_000)
+    val at = remember(millis) {
+        runCatching { ctx.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime }.getOrNull()
+    } ?: return
+    val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
+    // More than a day away isn't "the next alarm" anyone is waiting on tonight.
+    if (at - millis > 24L * 3600_000L) return
+    val text = if (UiPrefs.clock24h) time.format(HourMin) else time.format(HourMin12) + " " + tr(time.format(AmPm).uppercase(Locale.US))
+    Row(
+        Modifier.tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(tr("ALARM"), style = type.readoutLabel)
+        Spacer(Modifier.width(6.dp))
+        BasicText(text, style = type.readoutLabel.copy(color = Palette.Text))
+    }
+}
+
+/**
+ * Power, free space and network on one line: they change slowly and matter less than the
+ * prayer, so they no longer get three framed cells with bars. Each third is still a button
+ * (battery usage, storage, internet settings). Problems show as tags on the line below.
+ */
+@Composable
+private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, cells: List<String>, countUp: Float) {
+    val type = LocalType.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val low = b != null && b.percent <= 15 && !b.charging
+    val down = n == null || n.kind == NetKind.NONE
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if ("power" in cells) StripCell(
+            tr("PWR"),
+            b?.let { "${(it.percent * countUp).toInt()}%" } ?: "--",
+            if (low) Palette.Alert else Palette.Phosphor,
+            extra = when {
+                b?.charging != true -> null
+                b.full -> tr("FULL")
+                else -> tr("CHARGING")
+            },
+            label = tr("Open battery usage"),
+        ) { SystemShortcuts.battery(ctx) }
+        if ("storage" in cells) StripCell(
+            tr("FREE"),
+            s?.let { gb(it.freeGb * countUp) } ?: "--",
+            if (s?.low == true) Palette.Alert else Palette.Phosphor,
+            label = tr("Open storage settings"),
+        ) { SystemShortcuts.storage(ctx) }
+        if ("network" in cells) StripCell(
+            tr("NET"),
+            if (down) tr("NO LINK") else tr(n!!.kind.label),
+            if (down) Palette.Alert else Palette.Phosphor,
+            extra = if (!down && n!!.vpn && n.kind != NetKind.VPN) tr("VPN") else null,
+            label = tr("Open internet settings"),
+        ) { SystemShortcuts.internet(ctx) }
+    }
+    val tags = buildList {
+        if (low) add(TagKind.ALERT to tr("BATTERY LOW"))
+        if (s?.low == true) add(TagKind.ALERT to tr("STORAGE NEARLY FULL"))
+        if ("network" in cells && !down && n?.validated != true) add(TagKind.CAUTION to tr("CONNECTED, BUT NO INTERNET"))
+    }
+    tags.forEach { (kind, text) ->
+        Spacer(Modifier.height(4.dp))
+        Tag(text, kind)
+    }
+    if (tags.isNotEmpty()) Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.StripCell(
+    name: String,
+    value: String,
+    color: Color,
+    extra: String? = null,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val type = LocalType.current
+    Row(
+        Modifier.weight(1f).heightIn(min = 48.dp).tapCell(bordered = false, label = label, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(name, style = type.readoutLabel, maxLines = 1)
+        Spacer(Modifier.width(6.dp))
+        BasicText(value, style = type.readout.copy(color = color), maxLines = 1, softWrap = false)
+        if (extra != null) {
+            Spacer(Modifier.width(4.dp))
+            BasicText(extra, style = type.micro.copy(color = Palette.Dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -170,9 +275,15 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 private val HM12 = DateTimeFormatter.ofPattern("h:mm", Locale.US)
 private val AMPM = DateTimeFormatter.ofPattern("a", Locale.US)
 
-/** Five daily prayers with the next one lit and a countdown. Recomposes once a minute. */
+/** The minutes before a prayer when the countdown turns into a ▲ tag. */
+private const val SOON_MIN = 10
+
+/**
+ * The next prayer as the hero of home (its name, "IN 24 MIN" at title size, the time) over
+ * the five daily times. Recomposes once a minute. [hero] = false (MINI home) keeps one line.
+ */
 @Composable
-internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolean = true) {
+internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolean = true, hero: Boolean = true) {
     val type = LocalType.current
     val millis by rememberTicker(60_000)
     val now = remember(millis) { LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()) }
@@ -180,7 +291,7 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
     val params = cfg.params
     val day = remember(today, cfg) { PrayerCalc.day(today, cfg.lat, cfg.lng, params) }
     val next = remember(millis, cfg) { PrayerCalc.next(now, cfg.lat, cfg.lng, params) }
-    val soon = next.minutesLeft <= 15
+    val soon = next.minutesLeft <= SOON_MIN
     // For 20 minutes after a prayer comes in, say so instead of counting down to the next.
     val recent = remember(millis, cfg) { PrayerCalc.recent(day.times, now) }
     // How far through the interval since the previous prayer we are, for the countdown gauge.
@@ -190,126 +301,192 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
         val total = java.time.Duration.between(prev, next.at).toMinutes().coerceAtLeast(1)
         1f - next.minutesLeft.toFloat() / total
     }
+    val ar = Script.prayerArabic
+    val dig = Script.arabicDigits(ar)
 
     val playing by dev.console.launcher.athan.Athan.playing.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    playing?.let { p ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SoundMark(waves = 2, color = Palette.Amber, size = 10.dp)
-            Spacer(Modifier.width(6.dp))
-            BasicText(
-                Script.prayerPhrase("{0} · ATHAN PLAYING", Script.prayer(p)),
-                style = type.readoutLabel.copy(color = Palette.Amber, fontWeight = FontWeight.Bold).glow(),
-            )
-            Spacer(Modifier.weight(1f))
-            BracketButton(tr("STOP"), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber)
-        }
-        Spacer(Modifier.height(2.dp))
-    }
     // Alerts are on but Android only allows inexact alarms: say so where the times are.
     val inexact = remember(millis, cfg.alerts) {
         cfg.alerts.any { it != "off" } && !dev.console.launcher.athan.Athan.canExact(ctx)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicText(
-            when {
-                // Not located: the times shown are Cairo's, minutes off elsewhere (Alexandria
-                // is ~5 min later). Say so where the times are.
-                !cfg.located -> tr("PRAYER · CAIRO TIMES · SET LOCATION IN [SYS]")
-                inexact -> tr("PRAYER · ALERTS MAY BE LATE")
-                else -> tr("PRAYER")
-            },
-            style = type.readoutLabel.copy(color = if (cfg.located && !inexact) Palette.Faint else Palette.Amber),
-        )
-        Spacer(Modifier.weight(1f))
-        // While the athan plays, the line above already names the prayer (with [STOP]);
-        // the right side stays empty instead of repeating it as "MIN AGO".
-        if (playing != null) {
-            // nothing
-        } else if (recent != null) {
+    fun timeOf(at: LocalDateTime) = Script.prayerTime(at.format(if (cfg.use24h) HM else HM12))
+    fun ampm(at: LocalDateTime) = if (cfg.use24h) "" else trAs(ar, at.format(AMPM).uppercase(Locale.US))
+
+    val p = playing
+    if (p != null) {
+        // The athan is playing: one full-width band with the speaker and a 48 dp STOP on the
+        // right, where the thumb is.
+        Row(
+            Modifier.fillMaxWidth().background(Palette.AmberWash, Shapes.Tile).border(1.dp, Palette.LineActive, Shapes.Tile).padding(start = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SoundMark(waves = 2, color = Palette.Amber, size = 12.dp)
+            Spacer(Modifier.width(8.dp))
             BasicText(
-                Script.prayerPhrase("{0} · {1} MIN AGO", Script.prayer(recent.first), "%02d".format(Locale.US, recent.second)),
-                style = type.readoutLabel.copy(color = Palette.Phosphor, fontWeight = FontWeight.Bold),
+                Script.prayerPhrase("{0} · ATHAN PLAYING", Script.prayer(p)),
+                style = type.readout.copy(color = Palette.Amber, fontWeight = FontWeight.Bold),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
-        } else {
-            if (soon) {
-                BasicText(Script.prayerPhrase("IMMINENT"), style = type.readoutLabel.copy(color = Palette.Amber, fontWeight = FontWeight.Bold).glow())
-                Spacer(Modifier.width(6.dp))
-            }
-            BasicText(
-                Script.prayerPhrase("{0} −{1}", Script.prayer(next.prayer), "%02d:%02d".format(Locale.US, next.minutesLeft / 60, next.minutesLeft % 60)),
-                style = type.readoutLabel.copy(color = Palette.Amber, fontWeight = FontWeight.Bold),
+            BracketButton(tr("STOP"), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+    } else if (hero) {
+        val (caption, big, at) = when {
+            recent != null -> Triple(
+                Script.prayerPhrase("{0} BEGAN", Script.prayer(recent.first)),
+                Script.prayerPhrase("{0} AGO", Words.minutes(recent.second.toInt(), ar, dig)),
+                day.times.getValue(recent.first),
+            )
+            else -> Triple(
+                Script.prayerPhrase("NEXT · {0}", Script.prayer(next.prayer)),
+                Script.prayerPhrase("IN {0}", Words.span(next.minutesLeft, ar, dig)),
+                next.at,
             )
         }
+        val alertWaves = when (cfg.alertFor(recent?.first ?: next.prayer)) { "athan" -> 2; "beep" -> 1; else -> 0 }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(caption, style = type.readoutLabel.copy(color = Palette.Dim), maxLines = 1)
+                    if (alertWaves > 0) {
+                        Spacer(Modifier.width(6.dp))
+                        SoundMark(alertWaves, Palette.Dim, 9.dp)
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                if (soon && recent == null) {
+                    // The last minutes: a filled ▲ tag, so it reads as "now" at a glance.
+                    BasicText(
+                        "▲ $big",
+                        style = type.title.copy(color = Palette.OnTag, fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        modifier = Modifier.background(Palette.Caution, Shapes.Tile).padding(horizontal = 6.dp),
+                    )
+                } else {
+                    BasicText(big, style = type.title.copy(color = Palette.Phosphor), maxLines = 1, softWrap = false)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                BasicText(Script.prayerPhrase("AT"), style = type.readoutLabel.copy(color = Palette.Dim))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText(timeOf(at), style = type.readout.copy(color = Palette.Text))
+                    val ap = ampm(at)
+                    if (ap.isNotEmpty()) {
+                        Spacer(Modifier.width(3.dp))
+                        BasicText(ap, style = type.micro.copy(color = Palette.Dim), modifier = Modifier.padding(bottom = 2.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    } else {
+        // MINI home: one line.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(tr("PRAYER"), style = type.readoutLabel)
+            Spacer(Modifier.weight(1f))
+            BasicText(
+                if (recent != null) Script.prayerPhrase("{0} · {1} AGO", Script.prayer(recent.first), Words.minutes(recent.second.toInt(), ar, dig))
+                else Script.prayerPhrase("{0} IN {1}", Script.prayer(next.prayer), Words.span(next.minutesLeft, ar, dig)),
+                style = type.readoutLabel.copy(color = if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
     }
-    Spacer(Modifier.height(5.dp))
     // The gauge and the five times read in the prayer names' direction: Arabic names run
     // right to left (الفجر on the right), English left to right, whatever the interface is.
-    val prayerDir = if (Script.prayerArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val prayerDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides prayerDir) {
     if (gauge) {
-        SegmentBar(fraction = elapsed, color = if (soon) Palette.Amber else Palette.Phosphor, segments = 24)
+        SegmentBar(fraction = elapsed, color = if (soon) Palette.Caution else Palette.Phosphor, segments = 24)
         Spacer(Modifier.height(6.dp))
     }
     Row {
-        Prayer.entries.forEach { p ->
-            val isNext = next.prayer == p
-            val at = if (isNext) next.at else day.times.getValue(p)
+        Prayer.entries.forEach { pr ->
+            val isNext = next.prayer == pr
+            val at = if (isNext) next.at else day.times.getValue(pr)
             val passed = !isNext && at.isBefore(now)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
-                        // In 12h mode AM/PM rides on the label line so the times stay one size.
-                        if (cfg.use24h) Script.prayerShort(p) else Script.prayerShort(p) + " " + trAs(Script.prayerArabic, at.format(AMPM).uppercase(Locale.US)),
-                        style = type.readoutLabel.copy(color = if (isNext) Palette.Amber else Palette.Faint),
+                        Script.prayerShort(pr),
+                        style = type.readoutLabel.copy(color = if (isNext) Palette.Text else Palette.Faint, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
+                        maxLines = 1,
                     )
                     // A sound alert is set for this prayer: a small speaker (two waves for the
                     // athan, one for a beep). Not a music note: the athan is not music.
-                    val waves = when (cfg.alertFor(p)) { "athan" -> 2; "beep" -> 1; else -> 0 }
+                    val waves = when (cfg.alertFor(pr)) { "athan" -> 2; "beep" -> 1; else -> 0 }
                     if (waves > 0) {
-                        Spacer(Modifier.width(4.dp))
-                        SoundMark(waves, if (isNext) Palette.Amber else Palette.Faint, 8.dp)
+                        Spacer(Modifier.width(3.dp))
+                        SoundMark(waves, if (isNext) Palette.Text else Palette.Faint, 8.dp)
                     }
                 }
+                // 12-hour mode: a small AM/PM after the time; the names stay untouched and the
+                // time shrinks a step before it would crowd the next column.
+                val color = when {
+                    isNext -> Palette.Phosphor
+                    passed -> Palette.Faint
+                    else -> Palette.Text
+                }
                 BasicText(
-                    Script.prayerTime(at.format(if (cfg.use24h) HM else HM12)),
-                    style = type.readout.copy(
-                        color = when {
-                            isNext -> Palette.Amber
-                            passed -> Palette.Faint
-                            else -> Palette.Text
-                        }
+                    buildAnnotatedString {
+                        append(timeOf(at))
+                        val ap = ampm(at)
+                        if (ap.isNotEmpty()) withStyle(type.micro.copy(color = Palette.Dim).toSpanStyle()) { append(" $ap") }
+                    },
+                    style = type.readout.copy(color = color, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = type.readoutLabel.fontSize,
+                        maxFontSize = type.readout.fontSize,
+                        stepSize = 0.5.sp,
                     ),
                 )
                 if (isNext) {
                     Spacer(Modifier.height(3.dp))
-                    Box(Modifier.fillMaxWidth(0.7f).height(2.dp).background(Palette.Amber))
+                    Box(Modifier.fillMaxWidth(0.7f).height(2.dp).background(if (soon) Palette.Caution else Palette.Phosphor))
                 }
             }
         }
     }
+    }
+    // Problems with the times themselves, as tags under them.
+    if (!cfg.located) {
+        Spacer(Modifier.height(8.dp))
+        Tag(tr("CAIRO TIMES · SET YOUR LOCATION IN [SYS]"))
+    } else if (inexact) {
+        Spacer(Modifier.height(8.dp))
+        Tag(tr("PRAYER ALERTS MAY COME LATE"))
     }
     if (peek) {
         val sunrise = day.sunrise
         val third = remember(today, cfg, now.isBefore(sunrise)) { PrayerCalc.lastThird(now, cfg.lat, cfg.lng, params) }
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
+        Rule()
         Spacer(Modifier.height(6.dp))
         Row {
-            listOf(tr("SUNRISE") to sunrise, tr("LAST 1/3") to third).forEach { (label, at) ->
+            listOf(tr("SUNRISE") to sunrise, tr("LAST THIRD OF THE NIGHT") to third).forEach { (label, at) ->
                 Column(Modifier.weight(1f)) {
-                    BasicText(
-                        if (cfg.use24h) label else label + " " + tr(at.format(AMPM).uppercase(Locale.US)),
-                        style = type.readoutLabel,
-                    )
-                    BasicText(
-                        Script.prayerTime(at.format(if (cfg.use24h) HM else HM12)),
-                        style = type.readout.copy(color = if (at.isBefore(now)) Palette.Faint else Palette.Text),
-                    )
+                    BasicText(label, style = type.readoutLabel, maxLines = 1)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        BasicText(
+                            timeOf(at),
+                            style = type.readout.copy(color = if (at.isBefore(now)) Palette.Faint else Palette.Text),
+                        )
+                        val ap = ampm(at)
+                        if (ap.isNotEmpty()) {
+                            Spacer(Modifier.width(3.dp))
+                            BasicText(ap, style = type.micro.copy(color = Palette.Dim), modifier = Modifier.padding(bottom = 2.dp))
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         BasicText(
             cfg.placeLabel.let { if (it.startsWith("DEFAULT")) tr(it) else it } + " · " +
                 (if (cfg.method == "auto") tr("AUTO · ") else "") + tr(cfg.resolvedMethod.label) +
@@ -363,90 +540,15 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
     }
 }
 
-@Composable
-private fun PowerReadout(b: BatteryReading?, countUp: Float, bars: Boolean, modifier: Modifier) {
-    val type = LocalType.current
-    val low = b != null && b.percent <= 15 && !b.charging
-    val color = if (low) Palette.Alert else Palette.Phosphor
-    Column(modifier) {
-        BasicText(tr("PWR"), style = type.readoutLabel)
-        Row(verticalAlignment = Alignment.Bottom) {
-            BasicText(b?.let { "${(it.percent * countUp).toInt()}%" } ?: "--", style = type.readout.copy(color = color))
-            if (b?.charging == true) {
-                Spacer(Modifier.width(4.dp))
-                BasicText(if (b.full) tr("FULL") else tr("▲CHG"), style = type.readoutLabel.copy(color = Palette.Amber))
-            }
-        }
-        if (bars) {
-            Spacer(Modifier.height(5.dp))
-            SegmentBar(fraction = (b?.percent ?: 0) / 100f * countUp, color = color)
-        }
-    }
-}
-
-@Composable
-private fun StorageReadout(s: StorageReading?, countUp: Float, bars: Boolean, modifier: Modifier) {
-    val type = LocalType.current
-    Column(modifier) {
-        BasicText(tr("FREE SPACE"), style = type.readoutLabel)
-        BasicText(
-            s?.let { gb(it.freeGb * countUp) } ?: "--",
-            style = type.readout.copy(color = if (s?.low == true) Palette.Alert else Palette.Phosphor),
-        )
-        // The bar is space used, so a full disk reads as a full bar.
-        if (bars) Spacer(Modifier.height(5.dp))
-        if (bars) SegmentBar(fraction = (s?.usedFraction ?: 0f) * countUp, color = if (s?.low == true) Palette.Alert else Palette.Amber)
-    }
-}
-
-/** "41.2G" under 100 GB, "112G" above: three significant figures fit the cell. */
-private fun gb(v: Float): String = if (v >= 100f) "%.0fG".format(Locale.US, v) else "%.1fG".format(Locale.US, v)
-
-@Composable
-private fun NetReadout(n: NetReading?, bars: Boolean, modifier: Modifier) {
-    val type = LocalType.current
-    val down = n == null || n.kind == NetKind.NONE
-    Column(modifier) {
-        BasicText(tr("NET"), style = type.readoutLabel)
-        // VPN sits as a small tag beside the link type, so the status line stays one line.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                if (down) tr("NO LINK") else tr(n!!.kind.label),
-                style = type.readout.copy(color = if (down) Palette.Alert else Palette.Phosphor),
-                maxLines = 1,
-            )
-            if (!down && n!!.vpn && n.kind != NetKind.VPN) {
-                Spacer(Modifier.width(5.dp))
-                BasicText(
-                    tr("VPN"),
-                    style = type.readoutLabel.copy(color = Palette.Dim),
-                    modifier = Modifier.border(1.dp, Palette.Line, Shapes.Tile).padding(horizontal = 3.dp),
-                )
-            }
-        }
-        // Compact: the status line only when something's wrong.
-        if (bars || down || n?.validated != true) {
-        Spacer(Modifier.height(5.dp))
-        BasicText(
-            when {
-                down -> tr("OFFLINE")
-                n!!.validated -> listOfNotNull(tr("OK"), if (n.metered) tr("METERED") else null).joinToString(" · ")
-                else -> tr("NO INTERNET")
-            },
-            style = type.readoutLabel.copy(color = if (!down && n!!.validated) Palette.Dim else Palette.Amber),
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-        }
-    }
-}
+/** "41 GB": whole gigabytes read at a glance; under 10 GB one decimal, where it matters. */
+private fun gb(v: Float): String = if (v >= 10f) "%.0f GB".format(Locale.US, v) else "%.1f GB".format(Locale.US, v)
 
 /** 10-segment bar gauge. */
 @Composable
 internal fun SegmentBar(fraction: Float, color: Color, segments: Int = 12, modifier: Modifier = Modifier.fillMaxWidth()) {
     // Micro-gauge: [segments] vertical 2dp ticks, spread across the width, lit in proportion.
     val lit = (fraction.coerceIn(0f, 1f) * segments + 0.5f).toInt()
-    val off = Palette.Line.copy(alpha = 0.18f)
+    val off = Palette.Track
     // Fills from the start of the line: left in LTR, right in RTL.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.height(9.dp)) {
@@ -499,7 +601,7 @@ internal fun StatusLamp(on: Boolean) {
 
 /** A small speaker with [waves] sound arcs: "this prayer has an audible alert". */
 @Composable
-private fun SoundMark(waves: Int, color: Color, size: Dp) {
+internal fun SoundMark(waves: Int, color: Color, size: Dp) {
     // Waves face the reading direction (towards the prayer name in an RTL row too).
     val flip = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     Canvas(Modifier.size(width = size * 1.4f, height = size).graphicsLayer { scaleX = flip }) {

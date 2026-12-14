@@ -241,6 +241,14 @@ fun HomeScreen(vm: LauncherViewModel) {
             WidgetPicker(vm = vm)
             if (vm.onboarding) Onboarding(vm)
             vm.tabEdit?.let { edit -> TabNameDialog(edit, onDone = vm::commitTabEdit, onCancel = vm::cancelTabEdit) }
+            vm.labelEdit?.let { app ->
+                LabelDialog(
+                    app,
+                    current = vm.layout.value.labels[app.key].orEmpty(),
+                    onDone = { vm.setLabel(app, it) },
+                    onCancel = { vm.labelEdit = null },
+                )
+            }
             vm.coordPrompt?.let { target ->
                 // One prompt for either place: prayer times' or the weather's.
                 val forWeather = target == "weather"
@@ -271,7 +279,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val battery = batteryState.value
                 val network = networkState.value
                 val lines = listOf(
-                    BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else tr("{0} FOUND", index.apps.size)),
+                    BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else (if (dev.console.launcher.i18n.I18n.isArabic) dev.console.launcher.i18n.Words.apps(index.apps.size) else tr("{0} FOUND", index.apps.size))),
                     BootLine(tr("ICONS"), when { icons < 0 -> "…"; icons == 0 -> tr("DRAWING"); else -> tr("{0} CACHED", icons) }),
                     BootLine(tr("LAYOUT"), tr("{0} · {1} TABS", layout.active.name, layout.tabs.size)),
                     BootLine(

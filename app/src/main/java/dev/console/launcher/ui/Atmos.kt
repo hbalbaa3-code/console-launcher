@@ -136,7 +136,7 @@ fun AtmosPanel(
                     Spacer(Modifier.width(10.dp))
                     BasicText(
                         Weather.fmt(w.temp) + "°",
-                        style = type.readout.copy(fontSize = type.readout.fontSize * 2.0f, color = Palette.Phosphor, fontWeight = FontWeight.Medium),
+                        style = type.title.copy(color = Palette.Phosphor),
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -328,7 +328,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     Column(Modifier.weight(1f)) {
                         BasicText(
                             Weather.fmt(w.temp) + "°",
-                            style = type.readout.copy(fontSize = type.readout.fontSize * 3.4f, color = Palette.Phosphor),
+                            style = type.display.copy(color = Palette.Phosphor),
                         )
                         BasicText(skyLabel(w.sky), style = type.chip.copy(color = Palette.Text))
                     }
@@ -451,7 +451,7 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
         )
         Spacer(Modifier.width(4.dp))
         // A compact 36dp target here; the sheet has the full-size [UPDATE].
-        BracketButton(tr("UPD"), onClick = onUpdate, modifier = Modifier.height(30.dp), description = tr("Update the weather now"))
+        BracketButton(tr("UPDATE"), onClick = onUpdate, modifier = Modifier.height(30.dp), description = tr("Update the weather now"))
     }
 }
 

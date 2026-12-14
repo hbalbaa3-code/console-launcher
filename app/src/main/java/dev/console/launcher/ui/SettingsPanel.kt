@@ -335,7 +335,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             }
                         }
                         Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true) {
-                            listOf("mono" to tr("MONO"), "color" to tr("COLOR"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
+                            listOf("mono" to tr("MONO"), "color" to tr("COLOUR"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
                                 BracketButton(l, onClick = { vm.setIconMode(k) }, color = if (layout.iconMode == k) Palette.Amber else Palette.Dim)
                             }
                         }
@@ -432,7 +432,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     if (adjusting) {
                         Prayer.entries.forEachIndexed { i, p ->
                             val v = prayer.offsets[i]
-                            Line(Script.prayer(p), (if (v > 0) "+" else "") + tr("{0} MIN", v), ok = true, valueColorDim = v == 0) {
+                            Line(Script.prayer(p), (if (v > 0) "+" else if (v < 0) "−" else "") + dev.console.launcher.i18n.Words.minutes(kotlin.math.abs(v)), ok = true, valueColorDim = v == 0) {
                                 BracketButton("−", onClick = { vm.updatePrayer { c -> c.copy(offsets = c.offsets.mapIndexed { j, x -> if (j == i) (x - 1).coerceAtLeast(-30) else x }) } })
                                 BracketButton("+", onClick = { vm.updatePrayer { c -> c.copy(offsets = c.offsets.mapIndexed { j, x -> if (j == i) (x + 1).coerceAtMost(30) else x }) } })
                             }
@@ -514,7 +514,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     Line(
                         tr("SILENT / VIBRATE MODE"),
-                        if (prayer.respectSilent) tr("RESPECTED · NOTIFICATION ONLY") else tr("IGNORED · PLAYS AT ALARM VOLUME"),
+                        if (prayer.respectSilent) tr("FOLLOWS SILENT MODE · NOTIFICATION ONLY") else tr("PLAYS EVEN ON SILENT · ALARM VOLUME"),
                         ok = true, valueColorDim = true,
                     ) {
                         BracketButton(if (prayer.respectSilent) tr("IGNORE") else tr("RESPECT"), onClick = { vm.updatePrayer { it.copy(respectSilent = !it.respectSilent) } })
