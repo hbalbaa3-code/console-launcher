@@ -187,6 +187,39 @@ object Commands {
         return java.time.LocalTime.of(hour, min)
     }
 
+    private val partialTime = Regex(
+        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{0,2}))?\\s*(a|am|a\\.|a\\.m|a\\.m\\.|p|pm|p\\.|p\\.m|p\\.m\\.|ص|صب|صبا|صباح|صباحا|صباحًا|م|مس|مسا|مساء|مساءً)?$",
+    )
+
+    /**
+     * True while [text] can still become a time by typing more ("7", "7:3", "7:30 p"), so the
+     * drawer shows a grey hint, not a problem, until it really can't ("25", "7:75", "7x").
+     */
+    fun couldBeTime(text: String): Boolean {
+        val t = digitsToLatin(text.trim()).lowercase(Locale.ROOT)
+        if (t.isEmpty()) return true
+        val m = partialTime.matchEntire(t) ?: return false
+        val h = m.groupValues[1].toInt()
+        val min = m.groupValues[2]
+        if (h > 23) return false
+        if (min.isNotEmpty() && min[0] > '5') return false
+        return true
+    }
+
+    private val partialMinutes = Regex(
+        "^(\\d+(?:[.,]\\d*)?)\\s*(m|mi|min|mins|minu|minut|minute|minutes|د|دق|دقي|دقيق|دقيقة|دقا|دقائ|دقائق|دقاي|دقايق)?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** True while [text] can still become a timer length by typing more ("1", "1.", "10 mi"). */
+    fun couldBeMinutes(text: String): Boolean {
+        val t = digitsToLatin(text.trim())
+        if (t.isEmpty()) return true
+        val m = partialMinutes.matchEntire(t) ?: return false
+        val v = m.groupValues[1].replace(',', '.').trimEnd('.').toDoubleOrNull() ?: return true
+        return v * 60 <= MAX_TIMER_SECONDS
+    }
+
     /** A timer length the way the Clock app shows it: "10:00", "1:30:00", "0:45". */
     fun clockLength(seconds: Int): String {
         val h = seconds / 3600

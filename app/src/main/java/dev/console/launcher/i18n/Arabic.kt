@@ -674,7 +674,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "NO CLOCK APP TOOK IT" to "لا يوجد تطبيق ساعة لاستقباله",
     "TIMER · CLOCK APP · ↵ TO START" to "المؤقت · تطبيق الساعة · ↵ للبدء",
     "type minutes… timer 10" to "اكتب الدقائق… مؤقت 10",
-    "MINUTES, 1 TO 1440 · timer 10, timer 1.5" to "دقائق من 1 إلى 1440 · مؤقت 10، مؤقت 1.5",
+    "MINUTES, 1 TO 1440 · timer 10, timer 1.5" to "اكتب عدد الدقائق، من 1 إلى 1440 · مثل مؤقت 10 أو مؤقت 1.5",
     "ALARM · CLOCK APP · ↵ TO SET" to "المنبه · تطبيق الساعة · ↵ للضبط",
     "RINGS IN {0}" to "يرن بعد {0}",
     "type a time… alarm 7:30 am" to "اكتب وقتًا… منبه 7:30 ص",
@@ -827,4 +827,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "= 12*4 · quick maths" to "= 12*4 · حساب سريع",
     "RENAME LABEL" to "اسم مختصر",
     "Shown on the dock only. Clear it to use the app's own name." to "يظهر على الشريط فقط. امسحه ليعود اسم التطبيق الأصلي.",
+    "{0} · ENDS {1}" to "{0} · ينتهي الساعة {1}",
+    "{0} · IN {1}" to "{0} · بعد {1}",
+    "NOT A TIME · 7:30 am, 7 pm or 19:30" to "هذا ليس وقتًا · مثل 7:30 ص أو 19:30",
 )

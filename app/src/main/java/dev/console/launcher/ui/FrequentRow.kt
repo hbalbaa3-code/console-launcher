@@ -86,7 +86,8 @@ private fun FrequentTile(app: AppEntry?, vm: LauncherViewModel, modifier: Modifi
 
     Box(
         modifier
-            .height(40.dp)
+            .height(48.dp)
+            .pressIn(pressed)
             .onGloballyPositioned { bounds.value = it.boundsInRoot() }
             .background(if (active) Palette.CardRaised else Palette.Card, Shapes.Tile)
             .border(1.dp, if (active) Palette.LineActive else Palette.Line, Shapes.Tile)

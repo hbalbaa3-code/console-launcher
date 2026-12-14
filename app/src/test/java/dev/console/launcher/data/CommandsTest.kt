@@ -193,4 +193,24 @@ class CommandsTest {
         assertEquals(0 to 1, Commands.untilAlarm(LocalTime.of(7, 29), LocalTime.of(7, 30)))
         assertEquals(24 to 0, Commands.untilAlarm(LocalTime.of(7, 30), LocalTime.of(7, 30)))
     }
+
+    @Test
+    fun aTimeBeingTypedIsNotAProblemYet() {
+        for (t in listOf("", "7", "7:", "7:3", "7:30", "7:30 p", "7:30 pm", "19:30", "7 م", "٧:٣٠ ص")) {
+            assertTrue(t, Commands.couldBeTime(t))
+        }
+        for (t in listOf("25", "7:75", "7x", "7:30 pmx", "abc")) {
+            assertTrue(t, !Commands.couldBeTime(t))
+        }
+    }
+
+    @Test
+    fun minutesBeingTypedAreNotAProblemYet() {
+        for (t in listOf("", "1", "1.", "1.5", "10 mi", "10 min", "١٠ د")) {
+            assertTrue(t, Commands.couldBeMinutes(t))
+        }
+        for (t in listOf("10x", "5000", "abc")) {
+            assertTrue(t, !Commands.couldBeMinutes(t))
+        }
+    }
 }

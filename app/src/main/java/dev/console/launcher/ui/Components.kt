@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import android.app.ActivityOptions
 import android.graphics.Rect
 import android.os.Bundle
@@ -282,4 +283,19 @@ fun launchArgs(view: View, bounds: ComposeRect?): Pair<Rect?, Bundle?> {
 /** Mutable holder for bounds that must not trigger recomposition when they change. */
 class BoundsRef {
     var value: ComposeRect? = null
+}
+
+
+/**
+ * Press-in: while [pressed] the element sinks to 97% in about 70 ms; on release it springs
+ * back with the settle spring. Use with a lighter fill while pressed.
+ */
+@Composable
+fun Modifier.pressIn(pressed: Boolean): Modifier {
+    val s by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.97f else 1f,
+        animationSpec = if (pressed) androidx.compose.animation.core.tween(70) else MotionSpec.settle(),
+        label = "pressIn",
+    )
+    return this.then(Modifier.graphicsLayer { scaleX = s; scaleY = s })
 }

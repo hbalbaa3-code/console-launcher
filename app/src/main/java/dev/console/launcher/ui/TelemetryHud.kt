@@ -437,16 +437,18 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
                         val ap = ampm(at)
                         if (ap.isNotEmpty()) withStyle(type.micro.copy(color = Palette.Dim).toSpanStyle()) { append(" $ap") }
                     },
-                    style = type.readout.copy(color = color, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
+                    style = type.readout.copy(color = if (isNext && Palette.ink) Palette.OnTag else color, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
                     maxLines = 1,
                     softWrap = false,
+                    // INK has no colour to set the next time apart: print it in reverse.
+                    modifier = if (isNext && Palette.ink) Modifier.background(Palette.Amber, Shapes.Tile).padding(horizontal = 3.dp) else Modifier,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
                         minFontSize = type.readoutLabel.fontSize,
                         maxFontSize = type.readout.fontSize,
                         stepSize = 0.5.sp,
                     ),
                 )
-                if (isNext) {
+                if (isNext && !Palette.ink) {
                     Spacer(Modifier.height(3.dp))
                     Box(Modifier.fillMaxWidth(0.7f).height(2.dp).background(if (soon) Palette.Caution else Palette.Phosphor))
                 }

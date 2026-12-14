@@ -92,6 +92,14 @@ object Palette {
     /** True on either E-Ink page. */
     val ink: Boolean get() = look.ink
 
+    /**
+     * TELEMETRY at night (Isha to Fajr): text at about 80%, the accent and the readouts a step
+     * darker, no glow. The INK looks have their own night page.
+     */
+    var nightDim by mutableStateOf(false)
+    val dimmed: Boolean get() = nightDim && look == Look.TELEMETRY
+    private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, 0.2f) else c
+
     private fun pick(telemetry: Color, paper: Color, night: Color): Color = when (look) {
         Look.TELEMETRY -> telemetry
         Look.PAPER -> paper
@@ -113,18 +121,18 @@ object Palette {
     val LineStrong: Color get() = pick(Color(0xFF353946), Color(0xFF55534E), Color(0xFF8A8882))
     /** The accent ("Amber" for historical reasons) follows the ACCENT setting; on an INK page it is the emphasis ink. */
     var accent by mutableStateOf(Accent.AMBER)
-    val Amber: Color get() = pick(accent.color, Color(0xFF000000), Color(0xFFFFFFFF))
+    val Amber: Color get() = pick(night(accent.color), Color(0xFF000000), Color(0xFFFFFFFF))
     val AmberWash: Color get() = pick(accent.color.copy(alpha = 0.15f), Color(0x1F000000), Color(0x29FFFFFF))
     /**
      * Readout colour: phosphor green, or readout ink. When the accent itself is PHOSPHOR the
      * readings turn white, so "live reading" and "you can touch this" still look different.
      */
     val Phosphor: Color get() = pick(
-        if (accent == Accent.PHOSPHOR) Color(0xFFE4E6EB) else Color(0xFF00E676),
+        night(if (accent == Accent.PHOSPHOR) Color(0xFFE4E6EB) else Color(0xFF00E676)),
         Color(0xFF161616), Color(0xFFE9E7E0),
     )
     val PhosphorDim: Color get() = pick(Color(0xFF0E3B25), Color(0xFFCFCCC3), Color(0xFF2A2A2A))
-    val Text: Color get() = pick(Color(0xFFE4E6EB), Color(0xFF161616), Color(0xFFE2E0D9))
+    val Text: Color get() = pick(night(Color(0xFFE4E6EB)), Color(0xFF161616), Color(0xFFE2E0D9))
     val Dim: Color get() = pick(Color(0xFF8B909C), Color(0xFF4F4D48), Color(0xFFA5A39C))
     /**
      * Small labels (9sp readout labels). At least 4.5:1 against the page on every look, the
@@ -144,7 +152,7 @@ object Palette {
 }
 
 /** Phosphor glow, used sparingly: active tab, the > prompt, IMMINENT. Body text stays flat; ink never glows. */
-fun TextStyle.glow(): TextStyle = if (Palette.ink) this else copy(
+fun TextStyle.glow(): TextStyle = if (Palette.ink || Palette.dimmed) this else copy(
     shadow = androidx.compose.ui.graphics.Shadow(color = Palette.Amber.copy(alpha = 0.4f), blurRadius = 8f),
 )
 
@@ -263,7 +271,8 @@ class ConsoleType(fonts: ConsoleFonts, val scale: Float, private val arabic: Boo
 val LocalType = staticCompositionLocalOf<ConsoleType> { error("ConsoleTheme missing") }
 
 @Composable
-fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "telemetry", content: @Composable () -> Unit) {
+fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "telemetry", nightDim: Boolean = false, content: @Composable () -> Unit) {
+    if (Palette.nightDim != nightDim) Palette.nightDim = nightDim
     val a = Accent.of(accent)
     if (Palette.accent != a) Palette.accent = a
     val l = Look.of(look)
@@ -272,8 +281,8 @@ fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "tel
     val fonts = remember { ConsoleFonts.load(ctx) }
     // Text styles carry their colour, so they are rebuilt when the look or accent changes.
     val arabic = dev.console.launcher.i18n.I18n.isArabic
-    val type = remember(textScale, a, l, arabic) { ConsoleType(fonts, textScale, arabic) }
-    val selection = remember(a, l) { TextSelectionColors(handleColor = Palette.Amber, backgroundColor = Palette.AmberWash) }
+    val type = remember(textScale, a, l, arabic, nightDim) { ConsoleType(fonts, textScale, arabic) }
+    val selection = remember(a, l, nightDim) { TextSelectionColors(handleColor = Palette.Amber, backgroundColor = Palette.AmberWash) }
     val scheme = if (l == Look.PAPER) {
         lightColorScheme(
             primary = Palette.Amber, onPrimary = Palette.Canvas, background = Palette.Canvas,

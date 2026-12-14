@@ -1,5 +1,8 @@
 package dev.console.launcher.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -99,6 +102,9 @@ fun AppMenu(
                 vm.appInfo(app, rect)
             }
         }
+        // Apart from the rest, so it is never hit on the way to APP INFO.
+        MenuRule()
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
         MenuItem(tr("UNINSTALL"), Palette.Alert) { act { vm.uninstall(app) } }
     }
 }
@@ -109,16 +115,36 @@ fun AppMenu(
  */
 @Composable
 fun ConsoleMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    // Home behind the menu dims by half, so the menu stands apart from the black tiles.
+    if (expanded) {
+        androidx.compose.ui.window.Popup(
+            popupPositionProvider = ScreenTopLeft,
+            properties = androidx.compose.ui.window.PopupProperties(focusable = false),
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Palette.Canvas.copy(alpha = 0.5f)))
+        }
+    }
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = Shapes.Tile,
-        containerColor = Palette.Card,
+        // The raised card and a stronger edge: the menu sits above home, not in it.
+        containerColor = Palette.CardRaised,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, Palette.Amber.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, Palette.Amber.copy(alpha = if (Palette.ink) 1f else 0.55f)),
         content = content,
     )
+}
+
+/** Places a popup at the top-left of the window, so a full-size one covers it all. */
+private object ScreenTopLeft : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ) = androidx.compose.ui.unit.IntOffset.Zero
 }
 
 /** Amber title line of a menu, with a hairline under it. */
@@ -140,7 +166,7 @@ fun MenuItem(label: String, color: Color = Palette.Text, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { BasicText(label, style = type.chip.copy(color = color)) },
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.heightIn(min = 44.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     )
 }

@@ -73,7 +73,9 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
     val haptics = rememberHaptics()
     val scroll = rememberScrollState()
     val fits = tabs.size <= 4
-    Row(modifier.fillMaxWidth().height(42.dp).panel()) {
+    // A 48 dp segmented bar: names without brackets (brackets are for buttons), the active
+    // segment filled. On an INK page it is printed in reverse: an ink block with paper text.
+    Row(modifier.fillMaxWidth().height(48.dp).panel()) {
         Row(
             Modifier
                 .weight(1f)
@@ -89,7 +91,13 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                     modifier = Modifier
                         .then(if (fits) Modifier.weight(1f) else Modifier.widthIn(min = 92.dp))
                         .fillMaxHeight()
-                        .background(if (isSelected || menu) Palette.AmberWash else Color.Transparent)
+                        .background(
+                            when {
+                                isSelected && Palette.ink -> Palette.Amber
+                                isSelected || menu -> Palette.AmberWash
+                                else -> Color.Transparent
+                            },
+                        )
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -109,16 +117,22 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
-                        "[${tab.name}]",
-                        style = type.chip.copy(color = if (isSelected) Palette.Amber else Palette.Dim).let { if (isSelected) it.glow() else it },
+                        tab.name,
+                        style = type.chip.copy(
+                            color = when {
+                                isSelected && Palette.ink -> Palette.OnTag
+                                isSelected -> Palette.Amber
+                                else -> Palette.Dim
+                            },
+                        ).let { if (isSelected) it.glow() else it },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (isSelected) {
+                    if (isSelected && !Palette.ink) {
                         Box(
                             Modifier
                                 .align(Alignment.BottomCenter)
-                                .fillMaxWidth(0.5f)
+                                .fillMaxWidth()
                                 .height(2.dp)
                                 .background(Palette.Amber),
                         )
@@ -148,7 +162,7 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
         Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.Line))
         Box(
             Modifier
-                .width(44.dp)
+                .width(48.dp)
                 .fillMaxHeight()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     haptics.tap()
@@ -156,7 +170,7 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                 },
             contentAlignment = Alignment.Center,
         ) {
-            BasicText("+", style = type.chip.copy(color = Palette.Dim))
+            BasicText("+", style = type.value.copy(color = Palette.Dim))
         }
     }
 }
@@ -295,6 +309,7 @@ private fun DockTile(
     Box(
         modifier = modifier
             .aspectRatio(aspect)
+            .pressIn(pressed)
             .semantics(mergeDescendants = true) {
                 contentDescription = app?.label ?: tr("Empty slot {0}. Double-tap to pin an app.", slot + 1)
                 role = Role.Button

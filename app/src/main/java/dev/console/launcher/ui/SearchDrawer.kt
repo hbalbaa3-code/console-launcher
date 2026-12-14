@@ -511,8 +511,10 @@ private fun DrawerRow(
             Modifier
                 .fillMaxWidth()
                 .height(48.dp) // the Android minimum target; 54dp showed fewer apps per screen
+                .pressIn(pressed)
                 .onGloballyPositioned { bounds.value = it.boundsInRoot() }
-                .background(if (active) Palette.Card else Color.Transparent, Shapes.Tile)
+                // On an INK page the Enter row is printed in reverse: an ink block, paper text.
+                .background(if (enterTarget && Palette.ink) Palette.Amber else if (active) Palette.Card else Color.Transparent, Shapes.Tile)
                 .border(1.dp, if (enterTarget) Palette.Amber.copy(alpha = 0.55f) else Color.Transparent, Shapes.Tile)
                 .combinedClickable(
                     interactionSource = interaction,
@@ -532,16 +534,16 @@ private fun DrawerRow(
             }
             BasicText(
                 app.label,
-                style = type.listLabel.copy(color = if (active) Palette.Amber else Palette.Text),
+                style = type.listLabel.copy(color = if (enterTarget && Palette.ink) Palette.OnTag else if (active) Palette.Amber else Palette.Text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (app.isOtherProfile) {
-                BasicText("[W]", style = type.monoSmall.copy(color = Palette.Amber))
+                BasicText("W", style = type.monoSmall.copy(color = if (enterTarget && Palette.ink) Palette.OnTag else Palette.Amber))
                 Spacer(Modifier.width(6.dp))
             }
-            if (enterTarget) EnterKey()
+            if (enterTarget) EnterKey(inverse = Palette.ink)
         }
         AppMenu(expanded = menu, onDismiss = { menu = false }, app = app, vm = vm, bounds = bounds)
     }
@@ -579,6 +581,7 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
         is Command.Timer -> cmd.seconds != null
         is Command.Alarm -> cmd.time != null
     }
+    Box(Modifier.fillMaxWidth().pressIn(pressed && ready)) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -626,36 +629,42 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
             is Command.Timer -> {
                 BasicText(tr("TIMER · CLOCK APP · ↵ TO START"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
-                BasicText(
-                    when {
-                        cmd.seconds != null -> Commands.clockLength(cmd.seconds)
-                        cmd.typed.isEmpty() -> tr("type minutes… timer 10")
-                        else -> tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5")
-                    },
-                    style = if (cmd.seconds != null) type.readout.copy(color = Palette.Phosphor)
-                    else type.mono.copy(color = if (cmd.typed.isEmpty()) Palette.Faint else Palette.Alert),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                when {
+                    // Read at a glance, at the size of a calculator answer: "10 MIN · ENDS 18:15".
+                    cmd.seconds != null -> BigPreview(
+                        tr(
+                            "{0} · ENDS {1}",
+                            Commands.timerWords(cmd.seconds),
+                            Commands.alarmText(java.time.LocalTime.now().plusSeconds(cmd.seconds.toLong()), UiPrefs.clock24h),
+                        ),
+                    )
+                    // Grey while the text can still become a length; a ▲ tag once it can't.
+                    cmd.typed.isEmpty() || Commands.couldBeMinutes(cmd.typed) -> BasicText(
+                        if (cmd.typed.isEmpty()) tr("type minutes… timer 10") else tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5"),
+                        style = type.mono.copy(color = Palette.Faint),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    else -> Tag(tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5"))
+                }
             }
             is Command.Alarm -> {
                 BasicText(tr("ALARM · CLOCK APP · ↵ TO SET"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 val at = cmd.time
-                if (at != null) {
-                    val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
-                    BasicText(
-                        at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US)),
-                        style = type.readout.copy(color = Palette.Phosphor),
-                    )
-                    BasicText(tr("RINGS IN {0}", dev.console.launcher.i18n.Words.span(h * 60 + m)), style = type.monoSmall)
-                } else {
-                    BasicText(
+                when {
+                    // "07:30 · IN 13 H 25 MIN", in the 12 or 24-hour setting.
+                    at != null -> {
+                        val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
+                        BigPreview(tr("{0} · IN {1}", Commands.alarmText(at, UiPrefs.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
+                    }
+                    cmd.typed.isEmpty() || Commands.couldBeTime(cmd.typed) -> BasicText(
                         if (cmd.typed.isEmpty()) tr("type a time… alarm 7:30 am") else tr("KEEP TYPING · 7:30 am, 7 pm or 19:30"),
-                        style = type.mono.copy(color = if (cmd.typed.isEmpty()) Palette.Faint else Palette.Alert),
+                        style = type.mono.copy(color = Palette.Faint),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    else -> Tag(tr("NOT A TIME · 7:30 am, 7 pm or 19:30"))
                 }
             }
             is Command.Help -> {
@@ -685,6 +694,11 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 }
             }
         }
+    }
+    // The preview row carries the Enter key once Enter would run it.
+    if (ready && cmd !is Command.Calc) {
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 12.dp)) { EnterKey() }
+    }
     }
 }
 
@@ -737,7 +751,8 @@ private fun ActionRow(glyph: String, label: String, tag: String, enterTarget: Bo
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        BasicText("[$tag]", style = type.monoSmall.copy(color = Palette.Faint))
+        // A tag says what kind of row this is; brackets are kept for buttons.
+        BasicText(tag, style = type.label)
         if (enterTarget) {
             Spacer(Modifier.width(6.dp))
             EnterKey()
@@ -745,15 +760,29 @@ private fun ActionRow(glyph: String, label: String, tag: String, enterTarget: Bo
     }
 }
 
+/** A command's result in big phosphor type, shrinking to fit; the size of a calculator answer. */
+@Composable
+private fun BigPreview(text: String) {
+    val type = LocalType.current
+    BasicText(
+        text,
+        style = type.title.copy(color = Palette.Phosphor),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = type.readout.fontSize, maxFontSize = type.title.fontSize, stepSize = 1.sp),
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+    )
+}
+
 /** What Enter on the keyboard will run: one amber key cap, on exactly one row. */
 @Composable
-private fun EnterKey() {
+private fun EnterKey(inverse: Boolean = false) {
     val type = LocalType.current
     BasicText(
         "↵",
-        style = type.chip.copy(color = Palette.Canvas),
+        style = type.chip.copy(color = if (inverse) Palette.Amber else Palette.Canvas),
         modifier = Modifier
-            .background(Palette.Amber, Shapes.Tile)
+            .background(if (inverse) Palette.OnTag else Palette.Amber, Shapes.Tile)
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .semantics { contentDescription = tr("Enter runs this") },
     )

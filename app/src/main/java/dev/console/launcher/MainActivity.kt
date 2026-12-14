@@ -83,6 +83,18 @@ class MainActivity : ComponentActivity(), ActivityActions {
                 }
                 onPauseOrDispose { job.cancel() }
             }
+            // TELEMETRY dims from Isha to Fajr, re-checked at the next of the two.
+            var nightDim by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ishaNight(prayerCfg)) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(prayerCfg) {
+                val job = lifecycleScope.launch {
+                    while (true) {
+                        nightDim = ishaNight(prayerCfg)
+                        val wait = java.time.Duration.between(java.time.LocalDateTime.now(), nextIshaTurn(prayerCfg)).toMillis()
+                        kotlinx.coroutines.delay(wait.coerceIn(30_000L, 3_600_000L))
+                    }
+                }
+                onPauseOrDispose { job.cancel() }
+            }
             androidx.compose.runtime.LaunchedEffect(layout.iconMode, layout.inkIconMode, layout.look) {
                 dev.console.launcher.ui.IconLook.apply(layout, icons)
             }
@@ -90,7 +102,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
             androidx.compose.runtime.LaunchedEffect(layout.clock24h, layout.haptics) {
                 dev.console.launcher.ui.UiPrefs.apply(layout)
             }
-            ConsoleTheme(textScale = layout.textScale, accent = layout.accent, look = look) {
+            ConsoleTheme(textScale = layout.textScale, accent = layout.accent, look = look, nightDim = nightDim) {
                 CompositionLocalProvider(LocalActions provides this) {
                     HomeScreen(vm)
                 }
@@ -100,6 +112,28 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     private fun sunTimes(cfg: dev.console.launcher.data.PrayerConfig, date: java.time.LocalDate) =
         dev.console.launcher.data.PrayerCalc.day(date, cfg.lat, cfg.lng, cfg.params).let { it.sunrise to it.times.getValue(dev.console.launcher.data.Prayer.MAGHRIB) }
+
+    private fun fajrIsha(cfg: dev.console.launcher.data.PrayerConfig, date: java.time.LocalDate) =
+        dev.console.launcher.data.PrayerCalc.day(date, cfg.lat, cfg.lng, cfg.params).times.let {
+            it.getValue(dev.console.launcher.data.Prayer.FAJR) to it.getValue(dev.console.launcher.data.Prayer.ISHA)
+        }
+
+    /** True from Isha until Fajr, when TELEMETRY dims. */
+    private fun ishaNight(cfg: dev.console.launcher.data.PrayerConfig): Boolean = runCatching {
+        val now = java.time.LocalDateTime.now()
+        val (fajr, isha) = fajrIsha(cfg, now.toLocalDate())
+        now.isBefore(fajr) || !now.isBefore(isha)
+    }.getOrElse { java.time.LocalTime.now().let { it.hour >= 20 || it.hour < 5 } }
+
+    private fun nextIshaTurn(cfg: dev.console.launcher.data.PrayerConfig): java.time.LocalDateTime = runCatching {
+        val now = java.time.LocalDateTime.now()
+        val (fajr, isha) = fajrIsha(cfg, now.toLocalDate())
+        when {
+            now.isBefore(fajr) -> fajr
+            now.isBefore(isha) -> isha
+            else -> fajrIsha(cfg, now.toLocalDate().plusDays(1)).first
+        }
+    }.getOrElse { java.time.LocalDateTime.now().plusMinutes(15) }
 
     /** The look to draw right now ("ink" → paper or night by the sun at the prayer location). */
     private fun drawnLook(key: String, cfg: dev.console.launcher.data.PrayerConfig): String {
