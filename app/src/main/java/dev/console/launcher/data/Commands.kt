@@ -147,20 +147,46 @@ object Commands {
     }
 
     private val timerPattern = Regex(
-        "^(\\d+(?:[.,]\\d+)?)\\s*(m|min|mins|minute|minutes|د|دقيقة|دقائق|دقايق)?$",
+        "^(\\d+(?:[.,]\\d+)?)\\s*(s|sec|secs|second|seconds|ث|ثانية|ثوان|ثواني|m|min|mins|minute|minutes|د|دقيقة|دقائق|دقايق|h|hr|hrs|hour|hours|س|ساعة|ساعات)?$",
         RegexOption.IGNORE_CASE,
     )
+    private val timerClock = Regex("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$")
 
-    /** "10", "10 min", "1.5" (90 s) → seconds; null for 0, over a day, or anything else. */
+    private fun unitSeconds(unit: String): Int = when (unit.lowercase(Locale.ROOT)) {
+        "s", "sec", "secs", "second", "seconds", "ث", "ثانية", "ثوان", "ثواني" -> 1
+        "h", "hr", "hrs", "hour", "hours", "س", "ساعة", "ساعات" -> 3600
+        else -> 60
+    }
+
+    /**
+     * "10", "10 min", "1.5" (90 s), "30 s", "2 h", "1:30" (m:ss), "1:00:00" (h:mm:ss), with
+     * Arabic digits and the Arabic decimal mark too → seconds; null for 0, over a day, or
+     * anything else.
+     */
     fun timerSeconds(text: String): Int? {
-        val m = timerPattern.matchEntire(text.trim()) ?: return null
-        val minutes = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
-        val seconds = Math.round(minutes * 60).toInt()
+        val t = digitsToLatin(text.trim()).replace('٫', '.')
+        timerClock.matchEntire(t)?.let { c ->
+            val a = c.groupValues[1].toInt()
+            val b = c.groupValues[2].toInt()
+            val third = c.groupValues[3]
+            val seconds = if (third.isEmpty()) {
+                if (b > 59) return null
+                a * 60 + b
+            } else {
+                val sec = third.toInt()
+                if (b > 59 || sec > 59) return null
+                a * 3600 + b * 60 + sec
+            }
+            return seconds.takeIf { it in 1..MAX_TIMER_SECONDS }
+        }
+        val m = timerPattern.matchEntire(t) ?: return null
+        val amount = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
+        val seconds = Math.round(amount * unitSeconds(m.groupValues[2])).toInt()
         return seconds.takeIf { it in 1..MAX_TIMER_SECONDS }
     }
 
     private val alarmPattern = Regex(
-        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.|a|p|ص|م|صباحا|صباحًا|مساء|مساءً)?$",
+        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.|a|p|ص|م|صباحا|صباحًا|صباحاً|مساء|مساءً|مساءا)?$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -188,7 +214,7 @@ object Commands {
     }
 
     private val partialTime = Regex(
-        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{0,2}))?\\s*(a|am|a\\.|a\\.m|a\\.m\\.|p|pm|p\\.|p\\.m|p\\.m\\.|ص|صب|صبا|صباح|صباحا|صباحًا|م|مس|مسا|مساء|مساءً)?$",
+        "^(\\d{1,2})(?:\\s*[:.]\\s*(\\d{0,2}))?\\s*(a|am|a\\.|a\\.m|a\\.m\\.|p|pm|p\\.|p\\.m|p\\.m\\.|ص|صب|صبا|صباح|صباحا|صباحًا|صباحاً|م|مس|مسا|مساء|مساءً|مساءا)?$",
     )
 
     /**
@@ -207,17 +233,27 @@ object Commands {
     }
 
     private val partialMinutes = Regex(
-        "^(\\d+(?:[.,]\\d*)?)\\s*(m|mi|min|mins|minu|minut|minute|minutes|د|دق|دقي|دقيق|دقيقة|دقا|دقائ|دقائق|دقاي|دقايق)?$",
+        "^(\\d+(?:[.,]\\d*)?)\\s*(m|mi|min|mins|minu|minut|minute|minutes|د|دق|دقي|دقيق|دقيقة|دقا|دقائ|دقائق|دقاي|دقايق|s|se|sec|secs|seco|secon|second|seconds|ث|ثا|ثان|ثاني|ثانية|ثوا|ثوان|ثواني|h|ho|hou|hour|hours|hr|hrs|س|سا|ساع|ساعة|ساعا|ساعات)?$",
         RegexOption.IGNORE_CASE,
     )
+    private val partialClock = Regex("^\\d{1,2}:(\\d{0,2})(?::\\d{0,2})?$")
 
-    /** True while [text] can still become a timer length by typing more ("1", "1.", "10 mi"). */
+    /** True while [text] can still become a timer length by typing more ("1", "1.", "10 mi", "1:3"). */
     fun couldBeMinutes(text: String): Boolean {
-        val t = digitsToLatin(text.trim())
+        val t = digitsToLatin(text.trim()).replace('٫', '.')
         if (t.isEmpty()) return true
+        partialClock.matchEntire(t)?.let { c -> return c.groupValues[1].isEmpty() || c.groupValues[1][0] <= '5' }
         val m = partialMinutes.matchEntire(t) ?: return false
         val v = m.groupValues[1].replace(',', '.').trimEnd('.').toDoubleOrNull() ?: return true
-        return v * 60 <= MAX_TIMER_SECONDS
+        // A unit still being typed counts as the smallest it could become.
+        val unit = m.groupValues[2].lowercase(Locale.ROOT)
+        val per = when {
+            unit.isEmpty() -> 60
+            unit.startsWith("s") || unit.startsWith("ث") -> 1
+            unit.startsWith("h") || unit.startsWith("س") -> 3600
+            else -> 60
+        }
+        return v * per <= MAX_TIMER_SECONDS
     }
 
     /** A timer length the way the Clock app shows it: "10:00", "1:30:00", "0:45". */

@@ -337,7 +337,8 @@ internal fun PrayerStrip(cfg: PrayerConfig, peek: Boolean = false, gauge: Boolea
         val (caption, big, at) = when {
             recent != null -> Triple(
                 Script.prayerPhrase("{0} BEGAN", Script.prayer(recent.first)),
-                Script.prayerPhrase("{0} AGO", Words.minutes(recent.second.toInt(), ar, dig)),
+                // Under a minute: "NOW", not "0 MIN AGO".
+                if (recent.second < 1) Script.prayerPhrase("NOW") else Script.prayerPhrase("{0} AGO", Words.minutes(recent.second.toInt(), ar, dig)),
                 day.times.getValue(recent.first),
             )
             else -> Triple(

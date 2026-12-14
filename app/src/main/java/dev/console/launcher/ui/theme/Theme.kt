@@ -101,9 +101,15 @@ object Palette {
     val dimmed: Boolean get() = nightDim && look == Look.TELEMETRY
     private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, nightStep(c)) else c
 
-    /** SIGNAL red and VIOLET start darker, so they step down half as far to stay readable (4.5:1 on a card). */
-    private fun nightStep(c: Color): Float =
-        if (c == Accent.SIGNAL.color || c == Accent.VIOLET.color) 0.1f else 0.2f
+    /**
+     * SIGNAL red and VIOLET start darker: VIOLET steps down half as far, and SIGNAL (only
+     * 5.7:1 on a card to begin with) not at all, so both stay readable (4.5:1 on a card).
+     */
+    private fun nightStep(c: Color): Float = when (c) {
+        Accent.SIGNAL.color -> 0f
+        Accent.VIOLET.color -> 0.1f
+        else -> 0.2f
+    }
 
     private fun pick(telemetry: Color, paper: Color, night: Color): Color = when (look) {
         Look.TELEMETRY -> telemetry

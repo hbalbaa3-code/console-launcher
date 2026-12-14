@@ -213,4 +213,22 @@ class CommandsTest {
             assertTrue(t, !Commands.couldBeMinutes(t))
         }
     }
+
+    @Test
+    fun timerTakesSecondsHoursClockFormAndArabicDecimals() {
+        assertEquals(30, Commands.timerSeconds("30 s"))
+        assertEquals(45, Commands.timerSeconds("45 ثانية"))
+        assertEquals(7200, Commands.timerSeconds("2 h"))
+        assertEquals(5400, Commands.timerSeconds("1.5 ساعة"))
+        assertEquals(90, Commands.timerSeconds("1:30"))
+        assertEquals(3600, Commands.timerSeconds("1:00:00"))
+        assertEquals(90, Commands.timerSeconds("١٫٥"))
+        assertEquals(600, Commands.timerSeconds("10"))
+        assertNull(Commands.timerSeconds("1:75"))
+        assertNull(Commands.timerSeconds("25 h"))
+        for (t in listOf("30 se", "2 ho", "1:3", "١٫")) assertTrue(t, Commands.couldBeMinutes(t))
+        assertTrue(!Commands.couldBeMinutes("1:7"))
+        assertEquals(LocalTime.of(7, 30), Commands.alarmTime("7:30 صباحاً"))
+        assertEquals(LocalTime.of(19, 0), Commands.alarmTime("7 مساءا"))
+    }
 }
