@@ -479,7 +479,8 @@ internal fun PrayerStrip(
             val at = if (isNext) next.at else day.times.getValue(pr)
             val passed = !isNext && at.isBefore(now)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The end padding keeps a gap to the next column, so MAGHRIB and ISHA never touch.
+                Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     // The whole name (MAGHRIB) when the column has room; FJR, MGR at large text.
                     FullOrShort(
                         Script.prayer(pr),

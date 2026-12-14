@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -404,7 +405,11 @@ private fun LookStep(vm: LauncherViewModel) {
         }
     }
     Spacer(Modifier.height(8.dp))
-    val first = tabs.firstOrNull()?.slots.orEmpty().take(4).map { index.resolve(it) }
+    // During setup the first tab is still empty (it fills with the phone's essentials when
+    // setup ends), so the preview shows those essentials rather than four empty slots.
+    val essentials by produceState(emptyList<String>()) { value = runCatching { vm.essentialKeys() }.getOrDefault(emptyList()) }
+    val own = tabs.firstOrNull()?.slots.orEmpty().take(4)
+    val first = (if (own.all { it == null }) essentials.take(4) else own).map { index.resolve(it) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (i in 0 until 4) {
             val app = first.getOrNull(i)

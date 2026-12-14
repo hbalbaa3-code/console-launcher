@@ -673,6 +673,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         longPressTipOnce()
     }
 
+    /** The phone's own essentials, which fill an empty first tab once setup ends (for the setup preview). */
+    suspend fun essentialKeys(): List<String> {
+        repo.loaded.first { it }
+        return withContext(Dispatchers.IO) { repo.essentials() }
+    }
+
     /** Most extras live behind a long-press, which nothing on screen shows: say so once. */
     private fun longPressTipOnce() {
         val prefs = getApplication<Application>().getSharedPreferences("hints", android.content.Context.MODE_PRIVATE)
