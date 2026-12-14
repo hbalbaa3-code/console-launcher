@@ -525,9 +525,13 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
                 }
             },
             style = type.clock.copy(fontSize = type.clock.fontSize * scale),
+            // The time never breaks: in Arabic the long day name used to push the seconds onto a
+            // line of their own. The date beside it gives way instead.
+            softWrap = false,
+            maxLines = 1,
         )
-        Spacer(Modifier.weight(1f))
-        if (showCalendar) Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = (6 * scale).dp)) {
+        Spacer(Modifier.width(8.dp))
+        if (showCalendar) Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(bottom = (6 * scale).dp)) {
             HudText(
                 Script.digits(now.format(dateFormat()).uppercase(Locale.US), Script.arabicDigits(Script.dateArabic)),
                 style = type.monoSmall.copy(color = Palette.Text),

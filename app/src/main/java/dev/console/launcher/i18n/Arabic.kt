@@ -276,7 +276,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "SERVER" to "خطأ في الخادم",
     "TURN ON" to "تشغيل",
     "TURN OFF" to "إيقاف",
-    "ON · 245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع" to "يعمل · 245*18 ← = 4410 · rate = 450 · SUM / TOTAL / المجموع",
+    "ON · 245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع" to "يعمل · اكتب 245*18 فيظهر الناتج 4410 · السعر = 450 · المجموع",
     // 0.1.33
     "TYPE A NUMBER TO SEE WHOSE IT IS" to "اكتب رقمًا لتعرف صاحبه",
     "ALLOW CONTACTS TO PUT NAMES TO NUMBERS" to "اسمح بالوصول إلى جهات الاتصال لتعرف أصحاب الأرقام",
@@ -327,7 +327,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "CALL A CONTACT OR A NUMBER · اتصل" to "اتصل بجهة اتصال أو رقم · call",
     "NO PHONE APP" to "لا يوجد تطبيق هاتف",
     "SCRATCHPAD MATHS" to "الحساب في المسودة",
-    "245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع" to "245*18 ← = 4410 · rate = 450 · sum / total / المجموع",
+    "245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع" to "اكتب 245*18 فيظهر الناتج 4410 · السعر = 450 · المجموع",
     "CALCULATED ON THE PHONE · NO MINUTE ADJUSTMENTS" to "محسوبة على الهاتف · بدون تعديل بالدقائق",
     "CALCULATED ON THE PHONE · ADJUSTED {0}" to "محسوبة على الهاتف · معدّلة {0}",
     "FULL ATHAN · YOUR FAJR RECORDING" to "أذان كامل · تسجيل الفجر الخاص بك",
