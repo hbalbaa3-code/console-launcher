@@ -189,7 +189,8 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
 
     fun runAction(a: SysAction) {
         haptics.confirm()
-        if (a.id == "console") vm.openSettings() else {
+        if (a.id.startsWith("console:")) a.id.split(':').let { (_, group, row) -> vm.openSettingsAt(group, row) }
+        else if (a.id == "console") vm.openSettings() else {
             dev.console.launcher.ui.SystemShortcuts.open(ctx, a.id)
             vm.closeDrawerSoon()
         }
@@ -384,7 +385,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         ActionRow(
                             glyph = "⚙",
                             label = tr(a.label),
-                            tag = if (a.id == "console") tr("CONSOLE") else tr("SETTINGS"),
+                            tag = if (a.id.startsWith("console")) tr("CONSOLE") else tr("SETTINGS"),
                             enterTarget = i == 0 && enter == EnterTarget.ACTION,
                             onClick = { runAction(a) },
                         )

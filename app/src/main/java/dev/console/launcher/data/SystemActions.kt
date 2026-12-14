@@ -37,6 +37,25 @@ object SystemActions {
         SysAction("about", "ABOUT PHONE", listOf("about phone", "device info", "android version", "حول الهاتف")),
         SysAction("console", "CONSOLE SETTINGS", listOf("console", "sys", "launcher settings", "اعدادات المشغل")),
         SysAction("all", "ALL SETTINGS", listOf("android settings", "phone settings", "system settings", "اعدادات الهاتف")),
+        // Console's own settings: "console:<group>:<row>" opens [SYS] at that row.
+        SysAction("console:look:accent", "CONSOLE · ACCENT COLOUR", listOf("accent", "colour", "color", "اللون", "لون")),
+        SysAction("console:look:look", "CONSOLE · LOOK", listOf("look", "theme", "dark", "paper", "night", "ink", "المظهر", "ثيم")),
+        SysAction("console:look:textsize", "CONSOLE · TEXT SIZE", listOf("text size", "font size", "font", "حجم الخط", "الخط")),
+        SysAction("console:look:icons", "CONSOLE · ICONS", listOf("icons", "icon", "الايقونات", "ايقونة")),
+        SysAction("console:look:clock", "CONSOLE · 12 OR 24-HOUR CLOCK", listOf("clock", "24h", "12h", "الساعة")),
+        SysAction("console:general:language", "CONSOLE · LANGUAGE", listOf("console language", "arabic", "english", "عربي", "انجليزي")),
+        SysAction("console:general:haptics", "CONSOLE · HAPTICS", listOf("haptics", "haptic", "vibrate", "الاهتزاز")),
+        SysAction("console:general:gestures", "CONSOLE · GESTURES", listOf("gestures", "controls", "long press", "الايماءات")),
+        SysAction("console:prayer:athan", "CONSOLE · ATHAN", listOf("athan", "adhan", "azan", "اذان", "الاذان")),
+        SysAction("console:prayer:location", "CONSOLE · PRAYER TIMES", listOf("prayer", "prayer times", "salah", "masjid", "الصلاة", "مواقيت", "صلاة")),
+        SysAction("console:prayer:method", "CONSOLE · CALCULATION METHOD", listOf("method", "calculation", "fajr angle", "طريقة الحساب")),
+        SysAction("console:prayer:hijri", "CONSOLE · HIJRI DATE", listOf("hijri", "هجري", "الهجري")),
+        SysAction("console:weather:weatherplace", "CONSOLE · WEATHER", listOf("weather", "atmos", "الطقس", "طقس")),
+        SysAction("console:home:autolaunch", "CONSOLE · AUTO-LAUNCH", listOf("auto launch", "autolaunch", "الفتح التلقائي")),
+        SysAction("console:home:layout", "CONSOLE · HOME LAYOUT", listOf("layout", "preset", "sections", "الترتيب", "الاقسام")),
+        SysAction("console:home:widget", "CONSOLE · WIDGET", listOf("widget", "الاداة")),
+        SysAction("console:system:backup", "CONSOLE · BACKUP & EXPORT", listOf("backup", "export", "import", "restore", "نسخ احتياطي", "تصدير")),
+        SysAction("console:system:report", "CONSOLE · BUG REPORT", listOf("bug", "report", "crash", "بلاغ", "عطل")),
     )
 
     private class Indexed(val action: SysAction, val keys: List<Pair<String, String>>)

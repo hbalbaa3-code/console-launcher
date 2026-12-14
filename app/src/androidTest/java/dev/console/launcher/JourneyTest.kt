@@ -138,7 +138,7 @@ class JourneyTest {
         robot.shot("settings")
         // Each group toggled twice (open and closed, in whichever order it starts), by tag:
         // a group's summary line changes when it opens.
-        for (group in listOf("HOME", "LOOK", "PRAYER & ATHAN", "SYSTEM")) {
+        for (group in listOf("GENERAL", "HOME", "LOOK", "WEATHER", "PRAYER & ATHAN", "SYSTEM")) {
             robot.tapTag("group:$group")
             robot.shot("settings-group")
             robot.tapTag("group:$group")
@@ -228,13 +228,10 @@ class JourneyTest {
     @Test fun j09b_weather_place() {
         home()
         val prayerBefore = vm.prayer.value
-        robot.ui { vm.openSettings() }
+        // Only the WEATHER group open, so the one [KEEP THIS PLACE] on screen is the weather's.
+        robot.ui { vm.sysGroups = setOf("weather"); vm.openSettings() }
         robot.waitFor("SYS / CONFIG")
-        // Settings remembers which groups are open: close PRAYER & ATHAN (it has its own
-        // [KEEP THIS PLACE]) and make sure HOME, with the WEATHER section, is open.
-        if (robot.exists("THE ATHAN FOLLOW YOU", substring = true)) robot.tap("TIMES · LOCATION · ALERTS · RECORDINGS")
-        if (!robot.exists("SENDS ONLY THE WEATHER LOCATION", substring = true)) robot.tap("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET")
-        robot.waitFor("SENDS ONLY THE WEATHER LOCATION", substring = true)
+        robot.waitFor("goes to open-meteo.com", substring = true)
         if (robot.exists("[KEEP THIS PLACE]")) {
             robot.node("[KEEP THIS PLACE]").let { runCatching { it.performScrollTo() } }
             robot.shot("settings-weather-location")

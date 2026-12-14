@@ -29,6 +29,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -200,14 +201,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 open = generalOpen, onToggle = { openGroups = openGroups.toggle("general") },
             ) {
                 Section(tr("GENERAL")) {
-                    Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true) {
+                    Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true, jump = "language") {
                         Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
                     }
-                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics) {
+                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics, jump = "haptics") {
                         OnOff(layout.haptics) { vm.setHaptics(it) }
                     }
                 }
-                Section(tr("GESTURES")) {
+                Section(tr("GESTURES"), jump = "gestures") {
                     listOf(
                         tr("SWIPE UP") to tr("APP DRAWER"),
                         tr("SWIPE DOWN") to tr("NOTIFICATIONS"),
@@ -229,7 +230,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
                     }
-                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch) {
+                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch, jump = "autolaunch") {
                         OnOff(layout.autoLaunch) { vm.setAutoLaunch(it) }
                     }
                     Line(
@@ -246,7 +247,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
                 Section(tr("HOME LAYOUT")) {
                     val preset = dev.console.launcher.data.HomePreset.matching(layout)
-                    Line(tr("PRESET"), preset?.let { tr(it.label) } ?: tr("CUSTOM"), ok = true, valueColorDim = true) {
+                    Line(tr("PRESET"), preset?.let { tr(it.label) } ?: tr("CUSTOM"), ok = true, valueColorDim = true, jump = "layout") {
                         Segmented(
                             dev.console.launcher.data.HomePreset.entries.map { it.key to tr(it.label) },
                             preset?.key ?: "",
@@ -268,11 +269,11 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
                 Section(tr("WIDGET")) {
                     if (widget.id == null) {
-                        Line(tr("HOME WIDGET"), tr("NONE · E.G. PRAYER TIMES"), ok = true, valueColorDim = true) {
+                        Line(tr("HOME WIDGET"), tr("NONE · E.G. PRAYER TIMES"), ok = true, valueColorDim = true, jump = "widget") {
                             BracketButton(tr("ADD"), onClick = vm::openWidgetPicker, color = Palette.Amber)
                         }
                     } else {
-                        Line(tr("HOME WIDGET"), tr("{0}DP TALL", widget.heightDp), ok = true) {
+                        Line(tr("HOME WIDGET"), tr("{0}DP TALL", widget.heightDp), ok = true, jump = "widget") {
                             BracketButton("−", onClick = { slot.resize(-20) })
                             BracketButton("+", onClick = { slot.resize(+20) })
                         }
@@ -307,12 +308,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     ) {
                         Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), pv, { Script.set(ctx, Script.Item.PRAYER, it) })
                     }
-                    Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true) {
+                    Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true, jump = "look") {
                         Segmented(listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")), layout.look, vm::setLook)
                     }
                     // The INK looks have no colour: no accent to pick, and their own icon choices.
                     if (!inkLook) {
-                        Line(tr("ACCENT"), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true) {
+                        Line(tr("ACCENT"), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true, jump = "accent") {
                             Row(Modifier.padding(end = 4.dp)) {
                                 Accent.entries.forEach { a ->
                                     val on = a.key == layout.accent
@@ -320,18 +321,18 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                                 }
                             }
                         }
-                        Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true) {
+                        Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true, jump = "icons") {
                             Segmented(listOf("mono" to tr("MONO"), "color" to tr("COLOUR"), "hidden" to tr("HIDDEN")), layout.iconMode, vm::setIconMode)
                         }
                     } else {
-                        Line(tr("ICONS"), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true) {
+                        Line(tr("ICONS"), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true, jump = "icons") {
                             Segmented(listOf("grey" to tr("GREY"), "mono" to tr("GLYPH"), "hidden" to tr("HIDDEN")), layout.inkIconMode, vm::setInkIconMode)
                         }
                     }
-                    Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
+                    Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true, jump = "clock") {
                         Segmented(listOf("12" to "12H", "24" to "24H"), if (layout.clock24h) "24" else "12", { vm.setClock24h(it == "24") })
                     }
-                    Line(tr("TEXT SIZE"), tr(textSizeName(layout.textScale)) + " · ×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true) {
+                    Line(tr("TEXT SIZE"), tr(textSizeName(layout.textScale)) + " · ×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true, jump = "textsize") {
                         BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
                         BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
                     }
@@ -373,6 +374,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             else -> tr("FIXED · {0}", weatherPlace.placeLabel)
                         },
                         ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
+                        jump = "weatherplace",
                     ) {
                         if (weatherPlace.auto && !canLocate) {
                             BracketButton(tr("ALLOW"), onClick = { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
@@ -417,6 +419,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             else -> tr("FIXED · {0}", prayer.placeLabel)
                         },
                         ok = prayer.located && (!prayer.autoLocate || canLocate),
+                        jump = "location",
                     ) {
                         if (prayer.autoLocate && !canLocate) {
                             BracketButton(tr("ALLOW"), onClick = { askingFor = "prayer"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
@@ -441,7 +444,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             tr("FAJR {0}° · ISHA {1}", prayer.resolvedMethod.fajr,
                                 if (prayer.resolvedMethod.ishaMinutes > 0) tr("{0} AFTER MAGHRIB", dev.console.launcher.i18n.Words.span(prayer.resolvedMethod.ishaMinutes))
                                 else "${prayer.resolvedMethod.isha}°"),
-                        ok = true, valueColorDim = true,
+                        ok = true, valueColorDim = true, jump = "method",
                     ) {
                         BracketButton("‹", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, -1)) } })
                         BracketButton("›", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, +1)) } })
@@ -483,7 +486,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         tr("HIJRI DATE"),
                         if (!prayer.showHijri) tr("OFF") else Hijri.label(java.time.LocalDate.now(), prayer.hijriAdjust, Script.hijriArabic, Script.arabicDigits(Script.hijriArabic)) +
                             if (prayer.hijriAdjust != 0) "  (" + tr(if (prayer.hijriAdjust > 0) "{0} AHEAD" else "{0} BEHIND", dev.console.launcher.i18n.Words.days(kotlin.math.abs(prayer.hijriAdjust))) + ")" else "",
-                        ok = prayer.showHijri, valueColorDim = !prayer.showHijri,
+                        ok = prayer.showHijri, valueColorDim = !prayer.showHijri, jump = "hijri",
                     ) {
                         if (prayer.showHijri) {
                             BracketButton("−", onClick = { vm.updatePrayer { it.copy(hijriAdjust = (it.hijriAdjust - 1).coerceAtLeast(-2)) } })
@@ -518,7 +521,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             )
                         }
                     }
-                    Line(tr("ALL PRAYERS"), "", ok = true) {
+                    Line(tr("ALL PRAYERS"), "", ok = true, jump = "athan") {
                         listOf("off", "notify", "beep", "athan").forEach { m ->
                             BracketButton(tr(m.uppercase(Locale.US)), onClick = { vm.updatePrayer { it.copy(alerts = List(5) { m }) } }, color = Palette.Dim)
                         }
@@ -620,7 +623,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
             Group(tr("SYSTEM"), tr("LAYOUT FILE · BACKUPS · ICONS · DIAGNOSTICS"), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
                 Section(tr("LAYOUT")) {
-                    Line(tr("EXPORT TO FILE"), tr("JSON"), ok = true) {
+                    Line(tr("EXPORT TO FILE"), tr("JSON"), ok = true, jump = "backup") {
                         BracketButton(tr("EXPORT"), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
                     }
                     Line(tr("IMPORT FROM FILE"), tr("REPLACES CURRENT"), ok = true) {
@@ -668,7 +671,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     ) {
                         BracketButton(tr("RESET"), onClick = { dev.console.launcher.data.SearchStats.reset(); statsRev++ })
                     }
-                    Line(tr("BUG REPORT"), tr("DEVICE · SETTINGS · LAST ACTIONS · NO PERSONAL TEXT"), ok = true, valueColorDim = true) {
+                    Line(tr("BUG REPORT"), tr("DEVICE · SETTINGS · LAST ACTIONS · NO PERSONAL TEXT"), ok = true, valueColorDim = true, jump = "report") {
                         BracketButton(tr("SEND REPORT"), onClick = {
                             dev.console.launcher.Trail.log("send report")
                             val text = vm.bugReport()
@@ -795,13 +798,40 @@ private fun Group(title: String, summary: String, open: Boolean, onToggle: () ->
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, jump: String? = null, content: @Composable () -> Unit) {
     val type = LocalType.current
-    Column(Modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().jumpTarget(jump).panel().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)) {
         BasicText(title, style = type.header)
         Spacer(Modifier.height(6.dp))
         content()
     }
+}
+
+/** Rows a settings search can land on ([SettingsJump]): scrolled into view and lit for a moment. */
+object SettingsJump {
+    var target by mutableStateOf<String?>(null)
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.jumpTarget(jump: String?): Modifier {
+    if (jump == null) return this
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var lit by remember { mutableStateOf(false) }
+    LaunchedEffect(jump) {
+        androidx.compose.runtime.snapshotFlow { SettingsJump.target }.collect { t ->
+            if (t == jump) {
+                SettingsJump.target = null
+                kotlinx.coroutines.delay(320) // let the group finish opening
+                bring.bringIntoView()
+                lit = true
+                kotlinx.coroutines.delay(1800)
+                lit = false
+            }
+        }
+    }
+    return this.bringIntoViewRequester(bring)
+        .then(if (lit) Modifier.border(1.dp, Palette.Amber, Shapes.Panel) else Modifier)
 }
 
 @Composable
@@ -810,6 +840,7 @@ private fun Line(
     value: String,
     ok: Boolean,
     valueColorDim: Boolean = false,
+    jump: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val type = LocalType.current
@@ -817,7 +848,7 @@ private fun Line(
     // take more than 60% of the row (four looks, large text, a narrow phone), the control
     // drops below the label instead of squeezing it to a letter a line.
     androidx.compose.ui.layout.Layout(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().jumpTarget(jump).padding(vertical = 2.dp),
         content = {
             Column(Modifier.padding(vertical = 6.dp)) {
                 BasicText(label, style = type.mono.copy(fontSize = type.mono.fontSize))

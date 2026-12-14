@@ -240,6 +240,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         settingsOpen = true
     }
 
+    /** [SYS] opened at one row: its group open, the row scrolled to and lit ([SettingsJump]). */
+    fun openSettingsAt(group: String, row: String) {
+        sysGroups = setOf(group)
+        SettingsJump.target = row
+        openSettings()
+    }
+
     fun closeSettings() {
         dev.console.launcher.Trail.log("settings closed")
         settingsOpen = false
