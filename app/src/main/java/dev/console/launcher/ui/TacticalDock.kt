@@ -402,9 +402,8 @@ private fun DockTile(
             // A new or empty tab: one friendly line in the first slot instead of a grid of +.
             BasicText(
                 tr("PIN AN APP"),
-                style = type.tileLabel.copy(color = Palette.Dim),
+                style = type.tileLabel.copy(color = Palette.Dim, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 maxLines = 2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp),
             )
         } else {
