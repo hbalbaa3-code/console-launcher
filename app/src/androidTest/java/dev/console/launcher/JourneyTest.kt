@@ -114,7 +114,8 @@ class JourneyTest {
             "1 kN to lbf", "400 Nm to lb ft", "180 deg to rad", "1500 MB to GB", "5000 م إلى كم",
         )) {
             type(q)
-            val value = ((Commands.parse(q) ?: Commands.implicit(q)) as? Command.Calc)?.value
+            // The screen shows the reading form (grouped, conversions rounded); copy keeps .value.
+            val value = ((Commands.parse(q) ?: Commands.implicit(q)) as? Command.Calc)?.shown
             if (value != null) robot.waitFor("= $value")
             robot.note("  $q -> $value")
             assertTrue("no answer for $q", value != null)
