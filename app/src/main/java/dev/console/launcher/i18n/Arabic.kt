@@ -950,4 +950,6 @@ internal val ARABIC: Map<String, String> = mapOf(
     "CONSOLE · BACKUP & EXPORT" to "Console · النسخ والتصدير",
     "CONSOLE · BUG REPORT" to "Console · بلاغ عطل",
     "MIDNIGHT" to "منتصف الليل",
+    "AUTO · BY COUNTRY" to "تلقائي · حسب الدولة",
+    "Tip: long-press an app or a tab for more. Every gesture is listed in [SYS] → GENERAL." to "تلميح: اضغط مطولًا على أي تطبيق أو تبويب لترى خيارات أكثر. وتجد الإيماءات كلها في [النظام] ← عام.",
 )

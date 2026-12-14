@@ -169,9 +169,12 @@ fun AppIcon(app: AppEntry, size: Dp, active: Boolean, modifier: Modifier = Modif
     val source = LocalIcons.current
     // State is re-created whenever the app (or the icon mode) changes, so a reused slot
     // (e.g. the same dock position in another tab) never keeps the previous app's icon.
-    val iconState = remember(app.key, app.versionCode, mode) { mutableStateOf(source.peek(app)) }
+    // A new icon mode (switching to or from PAPER and INK) keeps drawing the old artwork
+    // until the new one is ready, instead of flashing every tile to a letter box.
+    val iconState = remember(app.key, app.versionCode) { mutableStateOf(source.peek(app)) }
     LaunchedEffect(app.key, app.versionCode, mode) {
-        if (iconState.value == null) iconState.value = source.load(app)
+        val ready = source.peek(app)
+        iconState.value = ready ?: source.load(app) ?: iconState.value
     }
     val icon = iconState.value
     val current = icon

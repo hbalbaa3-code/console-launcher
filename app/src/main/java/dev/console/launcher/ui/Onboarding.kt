@@ -3,6 +3,8 @@ package dev.console.launcher.ui
 import dev.console.launcher.ui.theme.Space
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.selection.selectable
 import androidx.core.net.toUri
 import android.Manifest
 import androidx.activity.compose.BackHandler
@@ -165,9 +167,9 @@ fun Onboarding(vm: LauncherViewModel) {
 @Composable
 private fun Title(text: String, sub: String) {
     val type = LocalType.current
-    BasicText(text, style = type.title.copy(fontWeight = FontWeight.Bold))
+    BasicText(text, style = type.title.copy(fontWeight = FontWeight.Bold), modifier = Modifier.background(Palette.Canvas))
     Spacer(Modifier.height(10.dp))
-    BasicText(sub, style = type.mono.copy(color = Palette.Dim))
+    BasicText(sub, style = type.mono.copy(color = Palette.Dim), modifier = Modifier.backing())
     Spacer(Modifier.height(24.dp))
 }
 
@@ -180,6 +182,7 @@ private fun WelcomeStep() {
     BasicText(
         tr("A fast, quiet home screen. Your apps in tabs, live phone telemetry, and the day's prayer times at a glance. No feed, no ads, nothing tracked."),
         style = type.mono,
+        modifier = Modifier.backing(),
     )
     Spacer(Modifier.height(24.dp))
     listOf(
@@ -188,7 +191,7 @@ private fun WelcomeStep() {
         tr("TELEMETRY") to tr("Battery, free space and network, live."),
         tr("PRAYER") to tr("Five times, the next one counted down."),
     ).forEach { (k, v) ->
-        Row(Modifier.padding(vertical = 5.dp)) {
+        Row(Modifier.padding(vertical = 5.dp).backing()) {
             BasicText(k.padEnd(10, ' '), style = type.monoSmall.copy(color = Palette.Amber))
             BasicText(v, style = type.monoSmall.copy(color = Palette.Text))
         }
@@ -257,22 +260,45 @@ private fun PrayerStep(vm: LauncherViewModel) {
                 BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
             }
             Spacer(Modifier.height(6.dp))
-            val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
+            // Method and Asr are right for most people as they come (AUTO picks by country), so
+            // they fold into one line; [CHANGE] opens a plain list instead of ‹ › through 15.
+            var adjust by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText(tr("METHOD"), style = type.mono)
                     BasicText(
-                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label),
+                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label) +
+                            " · " + tr("ASR") + " " + (if (prayer.asrFactor == 2) tr("HANAFI") else tr("STANDARD")),
                         style = type.readoutLabel.copy(color = Palette.Dim),
                     )
                 }
-                BracketButton("‹", onClick = { vm.updatePrayer { it.copy(method = methods[(methods.indexOf(it.method).coerceAtLeast(0) - 1 + methods.size) % methods.size]) } })
-                BracketButton("›", onClick = { vm.updatePrayer { it.copy(method = methods[(methods.indexOf(it.method).coerceAtLeast(0) + 1) % methods.size]) } })
+                BracketButton(if (adjust) tr("DONE") else tr("CHANGE"), onClick = { adjust = !adjust }, color = if (adjust) Palette.Amber else Palette.Dim)
             }
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("ASR"), style = type.mono, modifier = Modifier.weight(1f))
-                Segmented(listOf("1" to tr("STANDARD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
+            AnimatedVisibility(visible = adjust) {
+                Column(Modifier.padding(top = 6.dp, end = 10.dp)) {
+                    val methods = listOf("auto" to tr("AUTO · BY COUNTRY")) + PrayerMethod.entries.map { it.key to tr(it.label) }
+                    methods.forEach { (key, label) ->
+                        val on = prayer.method == key
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton) { vm.updatePrayer { it.copy(method = key) } }
+                                .then(if (on) Modifier.background(Palette.AmberWash, Shapes.Tile) else Modifier)
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicText(if (on) "●" else "○", style = type.mono.copy(color = if (on) Palette.Amber else Palette.Faint))
+                            Spacer(Modifier.width(10.dp))
+                            BasicText(label, style = type.readoutLabel.copy(color = if (on) Palette.Amber else Palette.Text))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(tr("ASR"), style = type.mono, modifier = Modifier.weight(1f))
+                        Segmented(listOf("1" to tr("STANDARD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
+                    }
+                }
             }
         }
     }
@@ -326,7 +352,8 @@ private fun PrayerStep(vm: LauncherViewModel) {
         Spacer(Modifier.height(8.dp))
         BasicText(
             tr("Fine-tune minutes to match your masjid, or change the method later in [SYS] → PRAYER."),
-            style = type.readoutLabel.copy(color = Palette.Faint),
+            style = type.readoutLabel.copy(color = Palette.Dim),
+            modifier = Modifier.backing(),
         )
     }
 }
@@ -354,7 +381,7 @@ private fun LookStep(vm: LauncherViewModel) {
         }
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("TEXT SIZE · ×") + "%.2f".format(Locale.US, layout.textScale), style = type.mono, modifier = Modifier.weight(1f))
+            BasicText(tr("TEXT SIZE") + " · " + tr(textSizeName(layout.textScale)), style = type.mono, modifier = Modifier.weight(1f))
             BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
             BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
         }
@@ -362,35 +389,55 @@ private fun LookStep(vm: LauncherViewModel) {
     Spacer(Modifier.height(18.dp))
     // Live sample of the dock in the chosen accent and text size, labelled so it doesn't
     // read as part of the controls.
-    BasicText(tr("PREVIEW"), style = type.readoutLabel, modifier = Modifier.padding(bottom = 6.dp))
+    BasicText(tr("PREVIEW"), style = type.readoutLabel, modifier = Modifier.padding(bottom = 6.dp).background(Palette.Canvas))
+    // The real thing: your own tabs and the first row of your first tab, with their icons.
+    val index by vm.index.collectAsStateWithLifecycle()
+    val tabs = layout.tabs.take(2)
     Row(Modifier.fillMaxWidth().height(42.dp).panel()) {
-        listOf(tr("HOME"), tr("WORK")).forEachIndexed { i, name ->
+        tabs.forEachIndexed { i, tab ->
             Box(
                 Modifier.weight(1f).height(42.dp).background(if (i == 0) Palette.AmberWash else Palette.Card),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText("[$name]", style = type.chip.copy(color = if (i == 0) Palette.Amber else Palette.Dim))
+                BasicText("[${tab.name}]", style = type.chip.copy(color = if (i == 0) Palette.Amber else Palette.Dim), maxLines = 1)
             }
         }
     }
     Spacer(Modifier.height(8.dp))
+    val first = tabs.firstOrNull()?.slots.orEmpty().take(4).map { index.resolve(it) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(tr("PHONE"), tr("CAMERA"), tr("MESSAGES"), tr("CLOCK")).forEachIndexed { i, name ->
+        for (i in 0 until 4) {
+            val app = first.getOrNull(i)
             Column(
                 Modifier
                     .weight(1f)
                     .height(76.dp)
-                    .panel(border = if (i == 0) Palette.LineActive else Palette.Line),
+                    .panel(border = if (i == 0) Palette.LineActive else Palette.Line, fill = if (app == null) Palette.Canvas else Palette.Card),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(name.take(1), style = type.title.copy(color = if (i == 0) Palette.Amber else Palette.Text))
-                Spacer(Modifier.height(6.dp))
-                BasicText(name, style = type.tileLabel.copy(color = if (i == 0) Palette.Amber else Palette.Text), maxLines = 1)
+                if (app == null) {
+                    BasicText("+", style = type.mono.copy(color = Palette.Faint))
+                } else {
+                    if (IconLook.shown) {
+                        AppIcon(app, size = 30.dp, active = i == 0)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    BasicText(
+                        (layout.labels[app.key] ?: app.label).uppercase(),
+                        style = type.tileLabel.copy(color = if (i == 0) Palette.Amber else Palette.Text),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
             }
         }
     }
 }
+
+/** A solid patch of page behind text, so the dot grid never runs through the letters. */
+private fun Modifier.backing(): Modifier = this.background(Palette.Canvas)
 
 @Composable
 private fun GuideStep() {
@@ -415,6 +462,7 @@ private fun GuideStep() {
     Spacer(Modifier.height(12.dp))
     BasicText(
         tr("Your first tab starts with the phone's own essentials. Long-press to change them."),
-        style = type.readoutLabel.copy(color = Palette.Faint),
+        style = type.readoutLabel.copy(color = Palette.Dim),
+        modifier = Modifier.backing(),
     )
 }

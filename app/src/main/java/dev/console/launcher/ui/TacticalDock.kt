@@ -360,10 +360,11 @@ private fun DockTile(
                 },
             ),
     ) {
-        // Very short tiles drop the slot number; the icon and name matter more.
+        // Slot numbers only while an app is being moved, when they say where it lands; the
+        // rest of the time they were noise on every tile. Very short tiles never show them.
         // The number sits on the edge nearest the middle of the grid, away from the thumb's path.
         val inner = if (slot % 4 < 2) Alignment.TopEnd else Alignment.TopStart
-        if (aspect < 1.9f) BasicText(
+        if (aspect < 1.9f && (moveActive || isMoveSource)) BasicText(
             (slot + 1).toString().padStart(2, '0'),
             style = type.slotIndex.copy(color = if (active || target) Palette.Amber else Palette.Faint),
             modifier = Modifier.align(inner).padding(horizontal = 5.dp, vertical = 4.dp),

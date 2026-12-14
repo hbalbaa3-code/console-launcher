@@ -150,6 +150,17 @@ fun HomeScreen(vm: LauncherViewModel) {
                 var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 val savings = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
                 var entered by remember { mutableStateOf<Pair<Int, Float>?>(null) }
+                // A new look, text size or set of panels changes every height the savings were
+                // measured with: start again from full and step down afresh, or a level entered
+                // under the old look can't find its way back up (weather left squeezed).
+                val activeRows = layout.tabs.firstOrNull { it.id == layout.activeId }?.rows
+                androidx.compose.runtime.LaunchedEffect(layout.look, layout.textScale, layout.hidden, layout.frequentRow, activeRows, hasWidget) {
+                    if (fitLevel != 0 || savings.isNotEmpty()) {
+                        savings.clear()
+                        entered = null
+                        fitLevel = 0
+                    }
+                }
                 val weatherOn = "weather" !in layout.hidden
                 val gaps = 1 + (if (weatherOn) 1 else 0) + (if (hasWidget) 1 else 0)
                 val scratchShown = "scratchpad" !in layout.hidden

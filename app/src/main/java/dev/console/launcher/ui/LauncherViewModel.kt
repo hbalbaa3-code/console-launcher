@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.data.safeBoolean
 import android.app.Application
 import android.app.role.RoleManager
 import android.appwidget.AppWidgetProviderInfo
@@ -669,6 +670,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val first = layout.value.tabs.first()
             if (first.slots.all { it == null }) store.fillEmpty(first.id, withContext(Dispatchers.IO) { repo.essentials() })
         }
+        longPressTipOnce()
+    }
+
+    /** Most extras live behind a long-press, which nothing on screen shows: say so once. */
+    private fun longPressTipOnce() {
+        val prefs = getApplication<Application>().getSharedPreferences("hints", android.content.Context.MODE_PRIVATE)
+        if (prefs.safeBoolean("long_press", false)) return
+        viewModelScope.launch {
+            delay(2_500) // after home has drawn and settled
+            if (onboarding || prefs.safeBoolean("long_press", false)) return@launch
+            prefs.edit().putBoolean("long_press", true).apply()
+            showFlash(tr("Tip: long-press an app or a tab for more. Every gesture is listed in [SYS] → GENERAL."), neutral = true, holdMs = 7_000)
+        }
     }
 
     fun openCoordPrompt() {
@@ -855,5 +869,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             else -> showFlash(tr("LAYOUT RECOVERED FROM BACKUP · {0}", from), alert = true, holdMs = 8_000)
         }
         store.recoveredFrom = null // said once
+        if (!onboarding) longPressTipOnce()
     }
 }
