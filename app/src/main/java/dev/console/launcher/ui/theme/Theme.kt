@@ -242,7 +242,8 @@ private class TypefaceFont(val typeface: android.graphics.Typeface, override val
  * when the interface is Arabic.
  */
 class ConsoleType(fonts: ConsoleFonts, val scale: Float, private val arabic: Boolean = false) {
-    private val k = scale
+    /** Arabic letters read smaller than Latin capitals at the same size, so Arabic is set a step up. */
+    private val k = if (arabic) scale * 1.06f else scale
     /** Tracking for capitals; none for Arabic, whose letters must stay joined. */
     private fun track(v: Float) = if (arabic) 0.sp else (v * k).sp
 
@@ -306,4 +307,17 @@ fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "tel
             content = content,
         )
     }
+}
+
+
+/**
+ * One spacing scale. Screens that were rebuilt use these steps instead of one-off numbers, so
+ * gaps line up from screen to screen.
+ */
+object Space {
+    val xs = 4.dp
+    val s = 8.dp
+    val m = 12.dp
+    val l = 16.dp
+    val xl = 24.dp
 }

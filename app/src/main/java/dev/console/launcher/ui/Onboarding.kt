@@ -1,5 +1,8 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.ui.theme.Space
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.core.net.toUri
 import android.Manifest
 import androidx.activity.compose.BackHandler
@@ -54,6 +57,9 @@ import dev.console.launcher.i18n.tr
 
 private const val STEPS = 5
 
+/** The steps by name, shown under the progress bar. */
+private val STEP_NAMES = listOf("WELCOME", "HOME", "PRAYER", "LOOK", "GESTURES")
+
 /**
  * First-run setup, in the console style: welcome, home app, prayer times, look, and a
  * one-screen guide to the gestures. Every step can be skipped; all of it lives in [SYS] later.
@@ -79,23 +85,33 @@ fun Onboarding(vm: LauncherViewModel) {
                 Spacer(Modifier.weight(1f))
                 BasicText(tr("STEP {0}/{1}", step + 1, STEPS), style = type.readoutLabel.copy(color = Palette.Amber))
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(STEPS) { i ->
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(3.dp)
-                            .background(if (i <= step) Palette.Amber else Palette.Line),
-                    )
+            Spacer(Modifier.height(Space.s))
+            // Each segment is named, so you know where you are and what's left.
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                STEP_NAMES.forEachIndexed { i, name ->
+                    Column(Modifier.weight(1f)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(if (i <= step) Palette.Amber else Palette.Line),
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        BasicText(
+                            tr(name),
+                            style = type.micro.copy(color = if (i == step) Palette.Amber else if (i < step) Palette.Dim else Palette.Faint),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(Space.xl))
 
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
-                    (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 10 }) togetherWith fadeOut(tween(120))
+                    (fadeIn(MotionSpec.enter()) + slideInHorizontally(MotionSpec.enter()) { it / 10 }) togetherWith fadeOut(MotionSpec.exit())
                 },
                 modifier = Modifier.weight(1f),
                 label = "step",
@@ -111,21 +127,25 @@ fun Onboarding(vm: LauncherViewModel) {
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (step > 0) BracketButton(tr("BACK"), onClick = { go(step - 1) })
+            // The main button sits bottom right, under the thumb; SKIP is small and out of the way.
+            Row(Modifier.padding(top = Space.m), verticalAlignment = Alignment.CenterVertically) {
+                if (step < STEPS - 1) BracketButton(tr("SKIP SETUP"), onClick = vm::finishOnboarding, color = Palette.Faint)
                 Spacer(Modifier.weight(1f))
-                if (step < STEPS - 1) {
-                    BracketButton(tr("SKIP SETUP"), onClick = vm::finishOnboarding)
-                    Spacer(Modifier.width(4.dp))
+                if (step > 0) {
+                    BracketButton(tr("BACK"), onClick = { go(step - 1) })
+                    Spacer(Modifier.width(Space.xs))
                 }
                 Box(
                     Modifier
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 112.dp)
                         .background(Palette.Amber, Shapes.Panel)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                             haptics.confirm()
                             if (step < STEPS - 1) go(step + 1) else vm.finishOnboarding()
                         }
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .padding(horizontal = Space.l, vertical = Space.m),
+                    contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
                         when (step) {
@@ -133,7 +153,7 @@ fun Onboarding(vm: LauncherViewModel) {
                             STEPS - 1 -> tr("START")
                             else -> tr("NEXT")
                         },
-                        style = type.chip.copy(color = Palette.Canvas),
+                        style = type.chip.copy(color = Palette.OnTag),
                     )
                 }
             }
@@ -218,8 +238,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
     Column(Modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(tr("SHOW PRAYER TIMES"), style = type.mono, modifier = Modifier.weight(1f))
-            BracketButton(tr("ON"), onClick = { vm.setPrayerEnabled(true) }, color = if (prayer.enabled) Palette.Amber else Palette.Dim)
-            BracketButton(tr("OFF"), onClick = { vm.setPrayerEnabled(false) }, color = if (!prayer.enabled) Palette.Amber else Palette.Dim)
+            Segmented(listOf("on" to tr("ON"), "off" to tr("OFF")), if (prayer.enabled) "on" else "off", { vm.setPrayerEnabled(it == "on") })
         }
         if (prayer.enabled) {
             Spacer(Modifier.height(6.dp))
@@ -252,8 +271,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicText(tr("ASR"), style = type.mono, modifier = Modifier.weight(1f))
-                BracketButton(tr("STANDARD"), onClick = { vm.updatePrayer { it.copy(asrFactor = 1) } }, color = if (prayer.asrFactor == 1) Palette.Amber else Palette.Dim)
-                BracketButton(tr("HANAFI"), onClick = { vm.updatePrayer { it.copy(asrFactor = 2) } }, color = if (prayer.asrFactor == 2) Palette.Amber else Palette.Dim)
+                Segmented(listOf("1" to tr("STANDARD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
             }
         }
     }
@@ -320,11 +338,8 @@ private fun LookStep(vm: LauncherViewModel) {
     Title(tr("LOOK"), if (inkLook) tr("Pick a look and a comfortable text size.") else tr("Pick a look, an accent colour and a comfortable text size."))
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 14.dp, vertical = 14.dp)) {
         BasicText(tr("LOOK · {0}", tr(Look.label(layout.look))), style = type.mono)
-        Row {
-            listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")).forEach { (k, l) ->
-                BracketButton(l, onClick = { vm.setLook(k) }, color = if (layout.look == k) Palette.Amber else Palette.Dim)
-            }
-        }
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")), layout.look, vm::setLook)
         // No colour on an INK page, so nothing to pick.
         if (!inkLook) {
             Spacer(Modifier.height(6.dp))

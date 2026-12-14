@@ -1,5 +1,10 @@
 package dev.console.launcher.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import android.app.ActivityOptions
 import android.graphics.Rect
@@ -299,3 +304,86 @@ fun Modifier.pressIn(pressed: Boolean): Modifier {
     )
     return this.then(Modifier.graphicsLayer { scaleX = s; scaleY = s })
 }
+
+
+/** A dashed hairline round a tile: an empty slot, or a free slot to move an app to. */
+fun Modifier.dashedBorder(color: Color, radius: Dp = 3.dp): Modifier = this.then(
+    Modifier.drawBehind {
+        val stroke = 1.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+            size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = stroke,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+            ),
+        )
+    },
+)
+
+
+/**
+ * One choice from a few, as one control: a framed row of 48 dp segments with the chosen one
+ * filled (printed in reverse on an INK page). Replaces a run of loose bracket buttons.
+ */
+@Composable
+fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    val haptics = rememberHaptics()
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .padding(end = 10.dp)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .border(1.dp, Palette.LineStrong, dev.console.launcher.ui.theme.Shapes.Tile),
+    ) {
+        options.forEachIndexed { i, (key, label) ->
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.LineStrong))
+            val on = key == selected
+            Box(
+                Modifier
+                    .sizeIn(minWidth = 44.dp, minHeight = 48.dp)
+                    .background(
+                        when {
+                            on && Palette.ink -> Palette.Amber
+                            on -> Palette.AmberWash
+                            else -> Color.Transparent
+                        },
+                    )
+                    .androidx_selectable(on) {
+                        if (!on) {
+                            haptics.tap()
+                            onSelect(key)
+                        }
+                    }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    label,
+                    style = type.chip.copy(
+                        color = when {
+                            on && Palette.ink -> Palette.OnTag
+                            on -> Palette.Amber
+                            else -> Palette.Dim
+                        },
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.androidx_selectable(selected: Boolean, onClick: () -> Unit): Modifier =
+    this.then(
+        Modifier.selectable(
+            selected = selected,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+    )

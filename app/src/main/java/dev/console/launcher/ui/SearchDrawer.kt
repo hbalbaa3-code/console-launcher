@@ -675,20 +675,21 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 BasicText(tr("COMMANDS"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 listOf(
-                    "= 2*(3+4)" to tr("CALCULATE · TAP TO COPY"),
-                    ":c 12%5" to tr("CALCULATE (% IS REMAINDER)"),
-                    "5k mi to km" to tr("CONVERT · LENGTH AREA VOLUME WEIGHT TEMP PRESSURE SPEED FLOW TIME ENERGY POWER FORCE TORQUE ANGLE DATA · k M B"),
-                    ":w query" to tr("SEARCH THE WEB"),
-                    ":t text" to tr("TIMESTAMPED NOTE TO SCRATCHPAD"),
-                    "2500+14%" to tr("NO = NEEDED · % AND VAT WORK TOO"),
-                    "0100 123" to tr("TYPE A NUMBER TO SEE WHOSE IT IS"),
-                    "bluetooth" to tr("SETTINGS BY NAME: wifi, display, sound…"),
-                    "call ahmed" to tr("CALL A CONTACT OR A NUMBER · اتصل"),
-                    "timer 10" to tr("TIMER IN MINUTES · CLOCK APP · مؤقت"),
-                    "alarm 7:30 am" to tr("ALARM AT A TIME · CLOCK APP · منبه"),
+                    tr("= 2*(3+4)") to tr("Work it out, then tap to copy the answer"),
+                    tr(":c 12%5") to tr("Here % means the remainder"),
+                    tr("5k mi to km") to tr("Convert length, weight, temperature, data and more"),
+                    tr(":w query") to tr("Search the web"),
+                    tr(":t text") to tr("Add a note with the time to the scratchpad"),
+                    tr("2500+14%") to tr("No = needed, and % and VAT work too"),
+                    tr("0100 123") to tr("Type a number to see whose it is"),
+                    tr("bluetooth") to tr("Open a setting by its name"),
+                    tr("call ahmed") to tr("Call a contact or a number"),
+                    tr("timer 10") to tr("Start a timer in the Clock app"),
+                    tr("alarm 7:30 am") to tr("Set an alarm in the Clock app"),
                 ).forEach { (k, v) ->
-                    Row(Modifier.padding(vertical = 2.dp)) {
-                        BasicText(k, style = type.mono.copy(color = Palette.Amber), modifier = Modifier.width(110.dp))
+                    // The command over a short line: no fixed key column to overflow.
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        BasicText(k, style = type.mono.copy(color = Palette.Amber))
                         BasicText(v, style = type.monoSmall)
                     }
                 }

@@ -184,7 +184,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 BasicText("> " + f.text, style = type.mono.copy(color = if (f.alert) Palette.Alert else Palette.Phosphor))
             }
 
-            Group(tr("HOME"), tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET"), open = "home" in openGroups, onToggle = { openGroups = openGroups.toggle("home") }) {
+            val homeOpen = "home" in openGroups
+            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + tr(dev.console.launcher.data.HomePreset.matching(layout)?.label ?: "CUSTOM"), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
                 Section(tr("HOME")) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
@@ -207,9 +208,11 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 Section(tr("HOME LAYOUT")) {
                     val preset = dev.console.launcher.data.HomePreset.matching(layout)
                     Line(tr("PRESET"), preset?.let { tr(it.label) } ?: tr("CUSTOM"), ok = true, valueColorDim = true) {
-                        dev.console.launcher.data.HomePreset.entries.forEach { p ->
-                            BracketButton(tr(p.label), onClick = { vm.applyPreset(p) }, color = if (preset == p) Palette.Amber else Palette.Dim)
-                        }
+                        Segmented(
+                            dev.console.launcher.data.HomePreset.entries.map { it.key to tr(it.label) },
+                            preset?.key ?: "",
+                            { k -> dev.console.launcher.data.HomePreset.entries.firstOrNull { it.key == k }?.let(vm::applyPreset) },
+                        )
                     }
                     BasicText(
                         tr("MINIMAL: CLOCK, PRAYER, DOCK · CONSOLE: + TELEMETRY, WEATHER, SCRATCHPAD · POWER: + FREQUENT ROW. TABS, PINS AND NOTES ARE NEVER CHANGED."),
@@ -285,12 +288,17 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             }
 
             val inkLook = Look.of(layout.look).ink
-            Group(tr("LOOK"), if (inkLook) tr("LANGUAGE · LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION"), open = "look" in openGroups, onToggle = { openGroups = openGroups.toggle("look") }) {
+            val lookOpen = "look" in openGroups
+            // Closed, a group says how it is set: "TELEMETRY · AMBER · ×1.15".
+            val lookNow = listOfNotNull(
+                tr(mapOf("telemetry" to "TELEMETRY", "ink" to "INK", "paper" to "PAPER", "night" to "NIGHT")[layout.look] ?: "TELEMETRY"),
+                if (inkLook) null else tr(Accent.of(layout.accent).label),
+                "×" + "%.2f".format(java.util.Locale.US, layout.textScale),
+            ).joinToString(" · ")
+            Group(tr("LOOK"), if (lookOpen) (if (inkLook) tr("LANGUAGE · LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION")) else lookNow, open = lookOpen, onToggle = { openGroups = openGroups.toggle("look") }) {
                 Section(tr("LOOK")) {
                     Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true) {
-                        listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع").forEach { (k, l) ->
-                            BracketButton(l, onClick = { dev.console.launcher.i18n.I18n.set(ctx, k) }, color = if (dev.console.launcher.i18n.I18n.setting == k) Palette.Amber else Palette.Dim)
-                        }
+                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
                     }
                     // The prayer widget can be Arabic in an English launcher (or the other way round).
                     val pv = Script.setting(Script.Item.PRAYER)
@@ -303,14 +311,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         },
                         ok = true, valueColorDim = pv == "auto",
                     ) {
-                        listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع").forEach { (k, l) ->
-                            BracketButton(l, onClick = { Script.set(ctx, Script.Item.PRAYER, k) }, color = if (pv == k) Palette.Amber else Palette.Dim)
-                        }
+                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), pv, { Script.set(ctx, Script.Item.PRAYER, it) })
                     }
                     Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true) {
-                        listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")).forEach { (k, l) ->
-                            BracketButton(l, onClick = { vm.setLook(k) }, color = if (layout.look == k) Palette.Amber else Palette.Dim)
-                        }
+                        Segmented(listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")), layout.look, vm::setLook)
                     }
                     // The INK looks have no colour: no accent to pick, and their own icon choices.
                     if (!inkLook) {
@@ -335,25 +339,20 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             }
                         }
                         Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true) {
-                            listOf("mono" to tr("MONO"), "color" to tr("COLOUR"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
-                                BracketButton(l, onClick = { vm.setIconMode(k) }, color = if (layout.iconMode == k) Palette.Amber else Palette.Dim)
-                            }
+                            Segmented(listOf("mono" to tr("MONO"), "color" to tr("COLOUR"), "hidden" to tr("HIDDEN")), layout.iconMode, vm::setIconMode)
                         }
                     } else {
                         Line(tr("ICONS"), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true) {
-                            listOf("grey" to tr("GREY"), "mono" to tr("GLYPH"), "hidden" to tr("HIDDEN")).forEach { (k, l) ->
-                                BracketButton(l, onClick = { vm.setInkIconMode(k) }, color = if (layout.inkIconMode == k) Palette.Amber else Palette.Dim)
-                            }
+                            Segmented(listOf("grey" to tr("GREY"), "mono" to tr("GLYPH"), "hidden" to tr("HIDDEN")), layout.inkIconMode, vm::setInkIconMode)
                         }
                     }
                     Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
-                        BracketButton("12H", onClick = { vm.setClock24h(false) }, color = if (!layout.clock24h) Palette.Amber else Palette.Dim)
-                        BracketButton("24H", onClick = { vm.setClock24h(true) }, color = if (layout.clock24h) Palette.Amber else Palette.Dim)
+                        Segmented(listOf("12" to "12H", "24" to "24H"), if (layout.clock24h) "24" else "12", { vm.setClock24h(it == "24") })
                     }
                     Line(tr("HAPTICS"), if (layout.haptics) tr("ON · TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics) {
                         BracketButton(if (layout.haptics) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setHaptics(!layout.haptics) })
                     }
-                    Line(tr("TEXT SIZE"), "×" + "%.2f".format(Locale.US, layout.textScale), ok = true) {
+                    Line(tr("TEXT SIZE"), "×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true) {
                         BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
                         BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
                     }
@@ -363,7 +362,13 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
             }
 
-            Group(tr("PRAYER & ATHAN"), tr("TIMES · LOCATION · ALERTS · RECORDINGS"), open = "prayer" in openGroups, onToggle = { openGroups = openGroups.toggle("prayer") }) {
+            val prayerOpen = "prayer" in openGroups
+            Group(
+                tr("PRAYER & ATHAN"),
+                if (prayerOpen) tr("TIMES · LOCATION · ALERTS · RECORDINGS")
+                else if (!prayer.enabled) tr("OFF")
+                else (if (prayer.located) prayer.placeLabel + " · " else "") + tr(prayer.resolvedMethod.label),
+                open = prayerOpen, onToggle = { openGroups = openGroups.toggle("prayer") }) {
                 Section(tr("PRAYER")) {
                     Line(tr("SHOW IN HUD"), if (prayer.enabled) tr("ON") else tr("OFF"), ok = prayer.enabled) {
                         BracketButton(if (prayer.enabled) tr("TURN OFF") else tr("TURN ON"), onClick = { vm.setPrayerEnabled(!prayer.enabled) })
@@ -407,16 +412,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         BracketButton("›", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, +1)) } })
                     }
                     Line(tr("ASR"), if (prayer.asrFactor == 2) tr("HANAFI · LATER") else tr("STANDARD · SHAFI'I, MALIKI, HANBALI"), ok = true, valueColorDim = true) {
-                        BracketButton(tr("STD"), onClick = { vm.updatePrayer { it.copy(asrFactor = 1) } }, color = if (prayer.asrFactor == 1) Palette.Amber else Palette.Dim)
-                        BracketButton(tr("HANAFI"), onClick = { vm.updatePrayer { it.copy(asrFactor = 2) } }, color = if (prayer.asrFactor == 2) Palette.Amber else Palette.Dim)
+                        Segmented(listOf("1" to tr("STD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
                     }
                     val rules = HighLatRule.entries.map { it.key }
                     Line(tr("HIGH LATITUDE"), tr(HighLatRule.of(prayer.highLat).label) + tr(" · ONLY MATTERS FAR NORTH/SOUTH"), ok = true, valueColorDim = true) {
                         BracketButton("›", onClick = { vm.updatePrayer { it.copy(highLat = cycle(rules, it.highLat, +1)) } })
                     }
                     Line(tr("TIME FORMAT"), if (prayer.use24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
-                        BracketButton("12H", onClick = { vm.setPrayer24h(false) }, color = if (!prayer.use24h) Palette.Amber else Palette.Dim)
-                        BracketButton("24H", onClick = { vm.setPrayer24h(true) }, color = if (prayer.use24h) Palette.Amber else Palette.Dim)
+                        Segmented(listOf("12" to "12H", "24" to "24H"), if (prayer.use24h) "24" else "12", { vm.setPrayer24h(it == "24") })
                     }
                     var adjusting by remember { mutableStateOf(false) }
                     val adjusted = prayer.offsets.any { it != 0 }

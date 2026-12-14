@@ -265,6 +265,7 @@ fun TacticalDock(
                         slot = slot,
                         app = slots.getOrNull(slot),
                         label = slots.getOrNull(slot)?.let { labels[it.key] ?: it.label }.orEmpty(),
+                        tabEmpty = slots.all { it == null },
                         tab = tab,
                         aspect = aspect,
                         isMoveSource = moveFrom == slot,
@@ -284,6 +285,7 @@ private fun DockTile(
     slot: Int,
     app: AppEntry?,
     label: String,
+    tabEmpty: Boolean,
     tab: Tab,
     aspect: Float,
     isMoveSource: Boolean,
@@ -305,6 +307,9 @@ private fun DockTile(
         active || moveActive -> Palette.LineActive
         else -> Palette.Line
     }
+    // Empty slots are drawn dashed; while moving, every free slot is a lit, dashed target.
+    val free = app == null
+    val target = free && moveActive
 
     Box(
         modifier = modifier
@@ -315,8 +320,11 @@ private fun DockTile(
                 role = Role.Button
             }
             .onGloballyPositioned { bounds.value = it.boundsInRoot() }
-            .background(if (active) Palette.CardRaised else Palette.Card, Shapes.Tile)
-            .border(1.dp, borderColor, Shapes.Tile)
+            .background(if (active) Palette.CardRaised else if (free) Color.Transparent else Palette.Card, Shapes.Tile)
+            .then(
+                if (free) Modifier.dashedBorder(if (target) Palette.Amber else Palette.LineStrong)
+                else Modifier.border(1.dp, borderColor, Shapes.Tile),
+            )
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
@@ -351,7 +359,7 @@ private fun DockTile(
         val inner = if (slot % 4 < 2) Alignment.TopEnd else Alignment.TopStart
         if (aspect < 1.9f) BasicText(
             (slot + 1).toString().padStart(2, '0'),
-            style = type.slotIndex.copy(color = if (active) Palette.Amber else Palette.Faint),
+            style = type.slotIndex.copy(color = if (active || target) Palette.Amber else Palette.Faint),
             modifier = Modifier.align(inner).padding(horizontal = 5.dp, vertical = 4.dp),
         )
         if (app != null) {
@@ -390,10 +398,19 @@ private fun DockTile(
                 dockTab = tab,
                 dockSlot = slot,
             )
+        } else if (tabEmpty && slot == 0 && !moveActive) {
+            // A new or empty tab: one friendly line in the first slot instead of a grid of +.
+            BasicText(
+                tr("PIN AN APP"),
+                style = type.tileLabel.copy(color = Palette.Dim),
+                maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp),
+            )
         } else {
             BasicText(
                 "+",
-                style = type.mono.copy(color = if (moveActive) Palette.Dim else Palette.Faint),
+                style = type.mono.copy(color = if (target) Palette.Amber else Palette.Faint),
                 modifier = Modifier.align(Alignment.Center),
             )
         }

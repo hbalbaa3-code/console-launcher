@@ -1,5 +1,6 @@
 package dev.console.launcher.athan
 
+import androidx.compose.ui.graphics.toArgb
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -296,7 +297,17 @@ object Athan {
 
     fun title(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("{0} · {1}", dev.console.launcher.i18n.Script.prayer(p), LocalDateTime.now().format(HM))
 
-    fun body(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("TIME FOR {0}", dev.console.launcher.i18n.Script.prayer(p))
+    /** The title already names the prayer and its time, so the body doesn't repeat them. */
+    fun body(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("It's time to pray.")
+
+    /** While the athan plays. */
+    fun playingBody(): String = dev.console.launcher.i18n.Script.prayerPhrase("The athan is playing. Tap STOP to end it.")
+
+    /** The notification tint: the accent chosen in Console (amber when it can't be read yet). */
+    fun tint(ctx: Context): Int = runCatching {
+        val key = (ctx.applicationContext as dev.console.launcher.ConsoleApp).layout.state.value.accent
+        dev.console.launcher.ui.theme.Accent.of(key).color.toArgb()
+    }.getOrElse { dev.console.launcher.ui.theme.Accent.AMBER.color.toArgb() }
 
     private fun notice(ctx: Context, p: Prayer, withSound: Boolean) {
         ensureChannels(ctx)
@@ -306,6 +317,7 @@ object Athan {
             .setSmallIcon(R.drawable.ic_stat_prayer)
             .setContentTitle(title(p))
             .setContentText(body(p))
+            .setColor(tint(ctx))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
