@@ -427,7 +427,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         tr("MINUTE ADJUSTMENTS"),
                         if (adjusted) Prayer.entries.zip(prayer.offsets).filter { it.second != 0 }
                             .joinToString(" ") { Script.prayerShort(it.first) + (if (it.second > 0) "+" else "") + it.second }
-                        else tr("NONE · MATCH YOUR LOCAL MOSQUE"),
+                        else tr("NONE · MATCH YOUR LOCAL MASJID"),
                         ok = true, valueColorDim = !adjusted,
                     ) {
                         BracketButton(if (adjusting) tr("DONE") else tr("EDIT"), onClick = { adjusting = !adjusting })

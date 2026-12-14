@@ -324,7 +324,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
         }
         Spacer(Modifier.height(8.dp))
         BasicText(
-            tr("Fine-tune minutes to match your mosque, or change the method later in [SYS] → PRAYER."),
+            tr("Fine-tune minutes to match your masjid, or change the method later in [SYS] → PRAYER."),
             style = type.readoutLabel.copy(color = Palette.Faint),
         )
     }
