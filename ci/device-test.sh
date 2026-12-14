@@ -34,6 +34,13 @@ adb wait-for-device
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+# The emulator's own launcher sometimes stops answering while Console is home, and the system's
+# "isn't responding" box then covers the screen and blocks every tap. Hide those boxes (crashes
+# are still caught from logcat) and switch the stock launcher off, so only Console is home.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+  adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1 || true
+done
 adb shell wm size > "$OUT/screen.txt"; adb shell wm density >> "$OUT/screen.txt"
 adb logcat -c || true
 adb logcat -b crash -c || true
