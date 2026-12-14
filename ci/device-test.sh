@@ -88,12 +88,18 @@ prep
 adb logcat -c || true
 
 START_MS=()
+# Console is the home app, so after a force-stop Android starts it again by itself
+# and "am start -W" only brings that copy forward (it reported 0 ms). Read the
+# system's own "Displayed ... +NNNms" line for the restart instead.
 for i in 1 2 3 4 5; do
+  adb logcat -c || true
   adb shell am force-stop "$PKG"
-  sleep 1
-  t=$(adb shell am start -W -n "$PKG/.MainActivity" 2>/dev/null | tr -d '\r' | awk -F': ' '/TotalTime/{print $2}')
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1 || true
+  sleep 4
+  t=$(adb logcat -d -s ActivityTaskManager:I 2>/dev/null | tr -d '\r' \
+      | grep "Displayed $PKG" | tail -1 | grep -oE '\+[0-9s]+ms' \
+      | awk '{ v=$0; sub(/^\+/,"",v); sub(/ms$/,"",v); n=split(v,a,"s"); print (n==2 ? a[1]*1000+a[2] : a[1]) }')
   START_MS+=("${t:-?}")
-  sleep 2
 done
 adb exec-out screencap -p > "$OUT/shots/release-first-screen.png" || true
 
