@@ -59,6 +59,16 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
         note("  tap $text")
     }
 
+    /** Taps the node with this test tag (scrolled into view first). */
+    fun tapTag(tag: String) {
+        rule.waitUntil(8_000) { hasTag(tag) }
+        val nd = rule.onAllNodesWithTag(tag).onFirst()
+        runCatching { nd.performScrollTo() }
+        nd.performClick()
+        rule.waitForIdle()
+        note("  tap #$tag")
+    }
+
     /** Runs [block] on the main thread (view-model calls change Compose state). */
     fun ui(block: () -> Unit) {
         rule.runOnUiThread(block)

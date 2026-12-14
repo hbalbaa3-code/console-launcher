@@ -136,15 +136,12 @@ class JourneyTest {
         robot.tap("[SYS]")
         robot.waitFor("SYS / CONFIG")
         robot.shot("settings")
-        for (summary in listOf(
-            "DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET",
-            "LANGUAGE · LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION",
-            "TIMES · LOCATION · ALERTS · RECORDINGS",
-            "LAYOUT FILE · BACKUPS · ICONS · CONTROLS · DIAGNOSTICS",
-        )) {
-            robot.tap(summary)
+        // Each group toggled twice (open and closed, in whichever order it starts), by tag:
+        // a group's summary line changes when it opens.
+        for (group in listOf("HOME", "LOOK", "PRAYER & ATHAN", "SYSTEM")) {
+            robot.tapTag("group:$group")
             robot.shot("settings-group")
-            robot.tap(summary) // close again so the next one is near the top
+            robot.tapTag("group:$group")
         }
         // The report a person would send, built on a real device.
         var report = ""
@@ -253,6 +250,9 @@ class JourneyTest {
         assertTrue("weather follows again", vm.weatherPlace.value.auto)
         // Back on AUTO it checks the location ("CHECKING LOCATION…" on the command line); the
         // emulator has no fix, so every provider times out (~40 s) before the prompt returns.
+        // Settings covers home (and hides it from the screen reader, so the bar's tag too):
+        // close it first, then wait on the bar.
+        robot.ui { vm.closeSettings() }
         rule.waitUntil(70_000) { robot.hasTag("console-bar") && vm.flash == null }
         robot.shot("after-location-check")
         home()

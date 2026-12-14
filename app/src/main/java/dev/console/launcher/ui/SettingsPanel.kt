@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -708,6 +709,8 @@ private fun Group(title: String, summary: String, open: Boolean, onToggle: () ->
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                // The CI journeys open groups by this tag: the summary line changes when a group opens.
+                .testTag("group:$title")
                 .panel(border = if (open) Palette.Amber.copy(alpha = 0.45f) else Palette.Line)
                 .clickable(role = Role.Button, onClickLabel = if (open) tr("Collapse") else tr("Expand")) {
                     haptics.tap()
@@ -774,7 +777,7 @@ private fun Line(
                     )
                 }
             }
-            if (action != null) Box { action() }
+            if (action != null) Row(verticalAlignment = Alignment.CenterVertically) { action() }
         },
     ) { measurables, constraints ->
         // placeRelative mirrors for Arabic: label on the start side, control on the end side.
