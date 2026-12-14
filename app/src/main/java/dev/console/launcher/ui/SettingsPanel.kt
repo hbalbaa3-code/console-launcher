@@ -371,7 +371,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             Group(
                 tr("PRAYER & ATHAN"),
                 if (prayerOpen) tr("TIMES · LOCATION · ALERTS · RECORDINGS")
-                else if (!prayer.enabled) tr("OFF")
+                // The switch only hides the times; alerts still sound, so say so.
+                else if (!prayer.enabled) (if (prayer.alerts.any { it != "off" }) tr("HIDDEN · ATHAN ON") else tr("HIDDEN"))
                 else (if (prayer.located) prayer.placeLabel + " · " else "") + tr(prayer.resolvedMethod.label),
                 open = prayerOpen, onToggle = { openGroups = openGroups.toggle("prayer") }) {
                 Section(tr("PRAYER")) {
@@ -408,9 +409,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
                     Line(
                         tr("METHOD"),
-                        (if (prayer.method == "auto") tr("AUTO · ") else "") + tr(prayer.resolvedMethod.label) +
-                            tr(" · FAJR {0}° · ISHA ", prayer.resolvedMethod.fajr) +
-                            (if (prayer.resolvedMethod.ishaMinutes > 0) "+${prayer.resolvedMethod.ishaMinutes}m" else "${prayer.resolvedMethod.isha}°"),
+                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label) + " · " +
+                            tr("FAJR {0}° · ISHA {1}", prayer.resolvedMethod.fajr,
+                                if (prayer.resolvedMethod.ishaMinutes > 0) tr("{0} AFTER MAGHRIB", dev.console.launcher.i18n.Words.span(prayer.resolvedMethod.ishaMinutes))
+                                else "${prayer.resolvedMethod.isha}°"),
                         ok = true, valueColorDim = true,
                     ) {
                         BracketButton("‹", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, -1)) } })
@@ -615,7 +617,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 Section(tr("ICON CACHE")) {
                     Line(
                         tr("CACHE"),
-                        tr("{0} MB · {1} APPS", "%.1f".format(Locale.US, cacheBytes / 1_048_576f), index.apps.size),
+                        tr("{0} MB", "%.1f".format(Locale.US, cacheBytes / 1_048_576f)) + " · " + dev.console.launcher.i18n.Words.apps(index.apps.size),
                         ok = true,
                     ) {
                         BracketButton(tr("REBUILD"), onClick = {
@@ -646,8 +648,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(
                         tr("SEARCH TIME"),
                         if (st.count == 0) tr("NO SEARCHES YET")
-                        else tr("LAST {0} · AVG {1} · MAX {2} · {3} SEARCHES · {4} APPS",
-                            ms(st.lastMicros), ms(st.avgMicros), ms(st.maxMicros), st.count, st.appCount),
+                        else tr("LAST {0} · AVG {1} · MAX {2}", ms(st.lastMicros), ms(st.avgMicros), ms(st.maxMicros)) +
+                            " · " + dev.console.launcher.i18n.Words.searches(st.count) + " · " + dev.console.launcher.i18n.Words.apps(st.appCount),
                         ok = st.count == 0 || st.maxMicros < 16_000, valueColorDim = st.count == 0,
                     ) {
                         BracketButton(tr("RESET"), onClick = { dev.console.launcher.data.SearchStats.reset(); statsRev++ })

@@ -160,4 +160,20 @@ object Words {
     /** "212 APPS" / "٢١٢ تطبيقًا"-style counts of apps. */
     fun apps(n: Int, arabic: Boolean = I18n.isArabic): String =
         if (arabic) arabicCount(n, "تطبيق واحد", "تطبيقان", "تطبيقات", "تطبيقًا", "تطبيق") else if (n == 1) "1 APP" else "$n APPS"
+
+    /** "2 ROWS" / "صفّان". */
+    fun rows(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "صفّ واحد", "صفّان", "صفوف", "صفًّا", "صفّ") else if (n == 1) "1 ROW" else "$n ROWS"
+
+    /** "8 SLOTS" / "٨ خانات". */
+    fun slots(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "خانة واحدة", "خانتان", "خانات", "خانةً", "خانة") else if (n == 1) "1 SLOT" else "$n SLOTS"
+
+    /** "3 TABS" / "٣ تبويبات". */
+    fun tabs(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "تبويب واحد", "تبويبان", "تبويبات", "تبويبًا", "تبويب") else if (n == 1) "1 TAB" else "$n TABS"
+
+    /** "212 SEARCHES" / "٢١٢ عملية بحث". */
+    fun searches(n: Int, arabic: Boolean = I18n.isArabic): String =
+        if (arabic) arabicCount(n, "عملية بحث واحدة", "عمليتا بحث", "عمليات بحث", "عملية بحث", "عملية بحث") else if (n == 1) "1 SEARCH" else "$n SEARCHES"
 }

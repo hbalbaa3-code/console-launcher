@@ -48,7 +48,10 @@ class AtmosCoordinator(
     suspend fun loop() {
         while (true) {
             // Prayer times' place (when it follows the phone): a notable move gets a notice.
-            val moved = runCatching { prayer.autoLocate() }.getOrNull()
+            // Skipped when prayer times are hidden and no alert is on: nothing uses the place.
+            val pc = prayer.config.value
+            val prayerInUse = pc.enabled || pc.alerts.any { it != "off" }
+            val moved = if (prayerInUse) runCatching { prayer.autoLocate() }.getOrNull() else null
             if (moved != null) dev.console.launcher.Trail.log("prayer place moved %.0f km".format(java.util.Locale.US, moved.km.coerceAtMost(99_999.0)))
             if (moved?.notable == true) flash(tr("LOCATION · {0} · PRAYER TIMES UPDATED", moved.label), false, 5_000)
             // The weather's own place (a second check a moment later reuses the same fix).
@@ -59,7 +62,10 @@ class AtmosCoordinator(
                 weather.refresh(p.lat, p.lng)
             }
             val data = weather.state.value.data
-            val waitMin = if (data == null) 5L else (Weather.REFRESH_MINUTES - Weather.ageMinutes(data, System.currentTimeMillis())).coerceIn(1L, 30L)
+            // A reading that's already due means the last fetch failed (offline): try again in
+            // 5 minutes rather than every minute.
+            val age = data?.let { Weather.ageMinutes(it, System.currentTimeMillis()) }
+            val waitMin = if (age == null || age >= Weather.REFRESH_MINUTES) 5L else (Weather.REFRESH_MINUTES - age).coerceIn(1L, 30L)
             delay(waitMin * 60_000L)
         }
     }

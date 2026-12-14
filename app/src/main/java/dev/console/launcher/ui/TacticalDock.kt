@@ -82,7 +82,11 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                 .fillMaxHeight()
                 .then(if (fits) Modifier else Modifier.horizontalScroll(scroll)),
         ) {
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
             tabs.forEachIndexed { i, tab ->
+              // Keyed by tab: the open menu and the delete confirmation belong to this tab, so
+              // after MOVE they don't stay at the old position and act on the neighbour.
+              androidx.compose.runtime.key(tab.id) {
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.Line))
                 val isSelected = tab.id == activeId
                 var menu by remember { mutableStateOf(false) }
@@ -138,12 +142,13 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                         )
                     }
                     ConsoleMenu(expanded = menu, onDismiss = { menu = false }) {
-                        MenuHeader(tr("{0} · {1} ROW{2} · {3} SLOTS", tab.name, tab.rows, if (tab.rows > 1) "S" else "", tab.size))
+                        MenuHeader(tab.name + " · " + dev.console.launcher.i18n.Words.rows(tab.rows) + " · " + dev.console.launcher.i18n.Words.slots(tab.size))
                         MenuItem(tr("RENAME")) { menu = false; vm.beginRename(tab) }
                         if (tab.rows < ROWS_MAX) MenuItem(tr("ADD ROW (+4)")) { haptics.tap(); vm.setRows(tab, tab.rows + 1) }
                         if (tab.rows > ROWS_MIN) MenuItem(tr("REMOVE ROW (−4)"), Palette.Dim) { haptics.tap(); vm.setRows(tab, tab.rows - 1) }
-                        if (i > 0) MenuItem(tr("MOVE LEFT")) { haptics.tap(); vm.moveTab(tab, -1) }
-                        if (i < tabs.lastIndex) MenuItem(tr("MOVE RIGHT")) { haptics.tap(); vm.moveTab(tab, +1) }
+                        // Named by where the tab goes on screen: in Arabic the first tab is on the right.
+                        if (i > 0) MenuItem(tr(if (rtl) "MOVE RIGHT" else "MOVE LEFT")) { haptics.tap(); menu = false; vm.moveTab(tab, -1) }
+                        if (i < tabs.lastIndex) MenuItem(tr(if (rtl) "MOVE LEFT" else "MOVE RIGHT")) { haptics.tap(); menu = false; vm.moveTab(tab, +1) }
                         if (tabs.size > 1) {
                             if (!confirmDelete) {
                                 MenuItem(tr("DELETE TAB"), Palette.Alert) { haptics.reject(); confirmDelete = true }
@@ -157,6 +162,7 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                         }
                     }
                 }
+              }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Palette.Line))

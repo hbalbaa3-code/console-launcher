@@ -262,7 +262,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
                 Column(Modifier.weight(1f)) {
                     BasicText(tr("METHOD"), style = type.mono)
                     BasicText(
-                        (if (prayer.method == "auto") tr("AUTO · ") else "") + tr(prayer.resolvedMethod.label),
+                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label),
                         style = type.readoutLabel.copy(color = Palette.Dim),
                     )
                 }

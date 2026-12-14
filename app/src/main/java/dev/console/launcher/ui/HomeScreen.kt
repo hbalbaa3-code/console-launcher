@@ -281,7 +281,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val lines = listOf(
                     BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else (if (dev.console.launcher.i18n.I18n.isArabic) dev.console.launcher.i18n.Words.apps(index.apps.size) else tr("{0} FOUND", index.apps.size))),
                     BootLine(tr("ICONS"), when { icons < 0 -> "…"; icons == 0 -> tr("DRAWING"); else -> tr("{0} CACHED", icons) }),
-                    BootLine(tr("LAYOUT"), tr("{0} · {1} TABS", layout.active.name, layout.tabs.size)),
+                    BootLine(tr("LAYOUT"), layout.active.name + " · " + dev.console.launcher.i18n.Words.tabs(layout.tabs.size)),
                     BootLine(
                         tr("POWER"),
                         battery?.let { "${it.percent}%" + if (it.charging) " · " + tr("CHARGING") else "" } ?: "…",
