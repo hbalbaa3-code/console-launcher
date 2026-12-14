@@ -212,7 +212,7 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val low = b != null && b.percent <= 15 && !b.charging
     val down = n == null || n.kind == NetKind.NONE
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    StripRow {
         if ("power" in cells) StripCell(
             tr("PWR"),
             b?.let { "${(it.percent * countUp).toInt()}%" } ?: "--",
@@ -223,6 +223,9 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
                 b.full -> tr("FULL")
                 else -> tr("CHARGING")
             },
+            // When CHARGING doesn't fit (large text, a narrow phone) an arrow says it instead
+            // of a cut-off "CHAR…".
+            short = if (b?.charging == true && !b.full && !b.held) "↑" else null,
             label = tr("Open battery usage"),
         ) { SystemShortcuts.battery(ctx) }
         if ("storage" in cells) StripCell(
@@ -251,27 +254,81 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
     if (tags.isNotEmpty()) Spacer(Modifier.height(4.dp))
 }
 
+/**
+ * The three cells at their natural width, spread across the line with even gaps. When they
+ * don't fit (large text, a narrow phone), FREE and NET keep their width and PWR takes what is
+ * left, so a value is never cut and two cells never touch.
+ */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.StripCell(
+private fun StripRow(content: @Composable () -> Unit) {
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
+    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth()) { ms, c ->
+        val w = c.maxWidth
+        if (ms.isEmpty()) return@Layout layout(w, 0) {}
+        val natural = ms.map { it.maxIntrinsicWidth(c.maxHeight) }
+        val gaps = gap * (ms.size - 1)
+        val widths = if (natural.sum() + gaps <= w) natural else {
+            val rest = natural.drop(1).sum()
+            val first = (w - gaps - rest).coerceAtLeast(0)
+            if (first > 0) listOf(first) + natural.drop(1)
+            else { val each = ((w - gaps) / ms.size).coerceAtLeast(0); List(ms.size) { each } }
+        }
+        val ps = ms.mapIndexed { i, m -> m.measure(androidx.compose.ui.unit.Constraints(minWidth = 0, maxWidth = widths[i], minHeight = 0, maxHeight = c.maxHeight)) }
+        val h = ps.maxOf { it.height }
+        val spare = (w - ps.sumOf { it.width }).coerceAtLeast(0)
+        val step = if (ps.size > 1) spare / (ps.size - 1) else 0
+        layout(w, h) {
+            var x = 0
+            ps.forEach { p ->
+                p.placeRelative(x, (h - p.height) / 2)
+                x += p.width + step
+            }
+        }
+    }
+}
+
+@Composable
+private fun StripCell(
     name: String,
     value: String,
     color: Color,
     extra: String? = null,
+    /** Shown in place of [extra] when it doesn't fit; nothing when null. */
+    short: String? = null,
     label: String,
     onClick: () -> Unit,
 ) {
     val type = LocalType.current
     Row(
-        Modifier.weight(1f).heightIn(min = 48.dp).tapCell(bordered = false, label = label, onClick = onClick),
+        Modifier.heightIn(min = 48.dp).tapCell(bordered = false, label = label, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HudText(name, style = type.readoutLabel, maxLines = 1)
+        HudText(name, style = type.readoutLabel, maxLines = 1, softWrap = false)
         Spacer(Modifier.width(6.dp))
         HudText(value, style = type.readout.copy(color = color), maxLines = 1, softWrap = false)
         if (extra != null) {
             Spacer(Modifier.width(4.dp))
-            HudText(extra, style = type.micro.copy(color = Palette.Dim), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            FullOrShort(extra, short, type.micro.copy(color = Palette.Dim))
         }
+    }
+}
+
+/** [full] when it fits the room left, else [short], else nothing: never a word cut short. */
+@Composable
+private fun FullOrShort(full: String, short: String?, style: androidx.compose.ui.text.TextStyle) {
+    androidx.compose.ui.layout.Layout({
+        HudText(full, style = style, maxLines = 1, softWrap = false)
+        HudText(short ?: "", style = style, maxLines = 1, softWrap = false)
+    }) { ms, c ->
+        val loose = c.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity)
+        val f = ms[0].measure(loose)
+        val s = ms[1].measure(loose)
+        val pick = when {
+            f.width <= c.maxWidth -> f
+            short != null && s.width <= c.maxWidth -> s
+            else -> null
+        }
+        layout(pick?.width ?: 0, pick?.height ?: 0) { pick?.placeRelative(0, 0) }
     }
 }
 

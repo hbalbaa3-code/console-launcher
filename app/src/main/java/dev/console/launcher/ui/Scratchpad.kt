@@ -212,8 +212,12 @@ fun ScratchSheet(
                 math = math,
                 maxHeight = 420.dp,
                 autoFocus = true,
-                trailing = { BracketButton(tr("CLOSE"), onClick = onClose) },
                 modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            )
+            // Same close key as [SYS] and the weather sheet: bottom right, above the keyboard.
+            CloseKey(
+                onClick = onClose,
+                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomRight),
             )
         }
     }

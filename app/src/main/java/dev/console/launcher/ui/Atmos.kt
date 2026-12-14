@@ -68,6 +68,8 @@ import dev.console.launcher.i18n.tr
 import dev.console.launcher.ui.theme.LocalType
 import dev.console.launcher.ui.theme.Palette
 import dev.console.launcher.ui.theme.Shapes
+import dev.console.launcher.ui.theme.Space
+import androidx.compose.foundation.layout.absolutePadding
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -310,7 +312,6 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     HudText(tr("ATMOS"), style = type.header.copy(color = Palette.Amber))
                     Spacer(Modifier.width(8.dp))
                     HudText(place, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    BracketButton(tr("CLOSE"), onClick = onClose)
                 }
                 // Whether this place follows the phone, and when that was last checked.
                 HudText(placeStatus, style = type.readoutLabel.copy(color = Palette.Faint), maxLines = 2)
@@ -419,7 +420,15 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     )
                     BracketButton(if (state.loading) tr("UPDATING…") else tr("UPDATE"), onClick = onUpdate, color = Palette.Amber)
                 }
+                // Room so the close key never covers the last line.
+                Spacer(Modifier.height(56.dp))
             }
+            CloseKey(
+                onClick = onClose,
+                // Bottom right in both languages, as in [SYS]: placed for the right thumb.
+                modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomRight)
+                    .systemBarsPadding().absolutePadding(right = 12.dp + Space.l, bottom = Space.s),
+            )
         }
     }
 }
