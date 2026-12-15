@@ -69,6 +69,14 @@ android {
         }
     }
 
+    // Console picks its own language (and the prayer widget's) whatever the phone's is, so a
+    // Play install keeps both languages rather than only the phone's.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
