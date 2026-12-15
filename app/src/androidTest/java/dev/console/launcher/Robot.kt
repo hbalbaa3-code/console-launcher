@@ -86,7 +86,8 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
                 .forEach { n ->
                     val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(out)
+                    val key = androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+                    if (key in n.config) n.config[key].action?.invoke(out)
                     out.firstOrNull()?.let { r -> if (r.hasVisualOverflow) found += r.layoutInput.text.text }
                 }
         }

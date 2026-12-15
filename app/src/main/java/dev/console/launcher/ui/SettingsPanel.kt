@@ -544,7 +544,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     Line(
                         tr("FAJR RECORDING"),
-                        prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «\u2068الصلاة خير من النوم\u2069»"),
+                        prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «⁨الصلاة خير من النوم⁩»"),
                         ok = true, valueColorDim = prayer.fajrName == null,
                     ) {
                         BracketButton(if (previewTag == "fajr") "■" else "▶", onClick = {

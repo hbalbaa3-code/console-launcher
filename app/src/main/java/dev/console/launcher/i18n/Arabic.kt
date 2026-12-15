@@ -952,7 +952,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "TIMER · CLOCK APP · ENTER TO START" to "مؤقّت في تطبيق الساعة · زر الإدخال يبدؤه",
     "WEB SEARCH · ENTER TO OPEN" to "بحث على الويب · زر الإدخال يفتحه",
     "245*18 → = 4410 · rate = 450 · SUM / TOTAL" to "اكتب 245*18 فيظهر الناتج 4410 · السعر = 450 · المجموع",
-    "BUILT IN · FAJR ATHAN, WITH «\u2068الصلاة خير من النوم\u2069»" to "مدمج · أذان الفجر مع «الصلاة خير من النوم»",
+    "BUILT IN · FAJR ATHAN, WITH «⁨الصلاة خير من النوم⁩»" to "مدمج · أذان الفجر مع «الصلاة خير من النوم»",
     "RUNS THE MARKED ROW" to "يشغّل الصف المحدد",
     "Empty slot, pin an app" to "خانة فارغة، ثبّت فيها تطبيقًا",
     "Move, rename and app info" to "نقل التطبيق وإعادة تسميته ومعلوماته",
