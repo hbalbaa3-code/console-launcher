@@ -212,8 +212,12 @@ class JourneyTest {
         home()
         robot.ui { vm.expand("weather") }
         robot.shot("atmos-sheet")
-        // Tap readings for what they mean (only when the emulator got a reading).
+        // Tap readings for what they mean (only when the emulator got a reading). The sheet
+        // opens fresh for each: an open explanation pushes the next tile below the screen.
         for (g in listOf("HUMIDITY", "WIND", "UV")) {
+            home()
+            robot.ui { vm.expand("weather") }
+            rule.waitForIdle()
             if (!robot.exists(g)) break
             robot.tap(g)
             robot.waitFor("WHAT IT IS")
