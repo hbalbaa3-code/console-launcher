@@ -43,7 +43,7 @@ class ArabicCoverageTest {
 
     /** Every quoted text in the code (any string, not only tr()), unescaped. */
     private fun allLiterals(): String = sources.joinToString("\u0000") { f ->
-        Regex(""""((?:[^"\\]|\\.)*)"""").findAll(f.readText()).joinToString("\u0000") { unescape(it.groupValues[1]) }
+        Regex(""""([^"\\]*+(?:\\.[^"\\]*+)*+)"""").findAll(f.readText()).joinToString("\u0000") { unescape(it.groupValues[1]) }
     }
 
     /**
@@ -66,7 +66,7 @@ class ArabicCoverageTest {
     @Test
     fun noKeyTwice() {
         val file = arabicFile ?: return
-        val keys = Regex("""^\s*"((?:[^"\\]|\\.)*)" to """, RegexOption.MULTILINE).findAll(file.readText()).map { it.groupValues[1] }.toList()
+        val keys = Regex("""^\s*"([^"\\]*+(?:\\.[^"\\]*+)*+)" to """, RegexOption.MULTILINE).findAll(file.readText()).map { it.groupValues[1] }.toList()
         val twice = keys.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         assertTrue("Arabic keys written twice:\n" + twice.joinToString("\n"), twice.isEmpty())
     }

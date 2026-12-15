@@ -67,10 +67,13 @@ tested on a phone:** revoke each permission while Console runs. See the release 
 - `android:allowBackup="false"` stops Google cloud backup.
 - **Finding:** on Android 12+ that alone does *not* stop device-to-device transfer. Lint flagged
   this as `DataExtractionRules`.
-- **Fixed:** `res/xml/data_extraction_rules.xml` excludes everything from both cloud backup and
-  device transfer, including the device-protected copies the athan reads before the first
-  unlock (`device_*` domains, since the second audit).
-- Moving to a new phone means exporting a layout file in `[SYS]`.
+- **Fixed:** `res/xml/data_extraction_rules.xml` excludes everything from cloud backup,
+  including the device-protected copies the athan reads before the first unlock.
+- **Changed (buyer's review, Dec 2026):** a phone-to-phone transfer, which the owner starts with
+  a cable or the maker's transfer app, now carries the layout, prayer and weather settings and
+  the athan recordings, so a new phone starts where the old one left off. It leaves out the
+  widget binding, the weather cache, the diagnostic trail, the crash note and the athan log.
+  Nothing goes to a cloud.
 - No analytics, tracking or crash upload.
 - Logcat lines (11 `Log.*` calls) contain counts and exception types. They contain no locations,
   labels or text the user typed.

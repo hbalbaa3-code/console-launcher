@@ -20,13 +20,13 @@ class ScriptTest {
     @Test fun `arabic-indic digits`() {
         assertEquals("١٤:٤٤", Script.digits("14:44", true))
         assertEquals("14:44", Script.digits("14:44", false))
-        assertEquals("الظهر بعد ٠٤:٤٨", Script.digits(trAs(true, "{0} −{1}", trAs(true, "DHUHR"), "04:48"), true))
+        assertEquals("الظهر بعد ٠٤:٤٨", Script.digits(trAs(true, "{0} IN {1}", trAs(true, "DHUHR"), "04:48"), true))
     }
 
     @Test fun `phrases in the item's language, whatever the interface`() {
         assertEquals("الفجر", trAs(true, "FAJR"))
         assertEquals("FAJR", trAs(false, "FAJR"))
-        assertEquals("DHUHR −04:48", trAs(false, "{0} −{1}", "DHUHR", "04:48"))
+        assertEquals("DHUHR IN 04:48", trAs(false, "{0} IN {1}", "DHUHR", "04:48"))
     }
 
     @Test fun `hijri date in arabic with arabic-indic digits, or english`() {

@@ -5,116 +5,8 @@ the Samsung Galaxy A56 (One UI, Android 15+). The look is an "Industrial Telemet
 OLED black, 1dp hairline panels, an amber accent, phosphor-green readouts, monochrome app
 glyphs and JetBrains Mono / Space Grotesk type. No feed, no ads, no account.
 
-Current build: **0.1.51**
-
-- **Reliability round** (after three independent audits; see `docs/PROGRESS.md`):
-  - `[SYS] → ATHAN`: a BATTERY check (Optimized can delay the athan; `[FIX]` opens the page to set
-    Unrestricted) and an ATHAN LOG of what actually happened: armed (exact or not), arrived (and how
-    late), played, skipped and why, or failed.
-  - Weather always belongs to the place in the header: a reading for another place is refetched,
-    and changing the location (moving, typing coordinates, [LOCATE]) checks at once.
-  - Location never takes a days-old or vague fix as where you are now.
-
-**0.1.50**
-
-- **Home reflows to fit**, like icons in a resized window. Add a dock row (or a widget, or a
-  bigger text size) and panels step down in order instead of getting cut off: the HUD drops its
-  status line and small bars, then goes compact (smaller clock, no prayer gauge), then the dock
-  tiles get slimmer, and last the weather panel goes to two lines, then one. Remove the row and
-  everything steps back up.
-- The weather panel has FULL, COMPACT and one-line layouts.
-
-**0.1.48**
-
-- **INK turns over at night.** `[SYS] → LOOK → [INK]`: the PAPER page by day and the NIGHT
-  page from Maghrib (sunset at your location) until sunrise, switching on its own. `[PAPER]`
-  and `[NIGHT]` stay as fixed choices. A saved PAPER choice moves to INK once.
-
-**0.1.45**
-
-- **PRAYER WIDGET language.** `[SYS] → LOOK → PRAYER WIDGET`: `[AUTO]` / `[EN]` / `[ع]`,
-  independent of the launcher's language. In Arabic the prayer bar has Arabic names, phrases
-  (`الظهر بعد ٠٤:٤٨`, "min ago", the athan notification) and Arabic-Indic digits, and runs
-  right to left (الفجر on the right). The Hijri date and weekday follow the launcher language.
-- The prayer bar marks sound alerts with a small speaker, not a music note.
-
-**0.1.44**
-
-- **LOOK: Telemetry or E-Ink.** `[SYS] → LOOK → LOOK`: `[TELEMETRY]` is the console you know;
-  `[PAPER]` and `[NIGHT]` turn the whole launcher into a clean E-Ink page (warm off-white with
-  black ink, or black with light ink). On an INK look there is no colour anywhere: greys,
-  pencil-rule hairlines, no glow, and alerts read by wording instead of red.
-  - The ACCENT picker disappears on an INK look (there is nothing to pick) and comes back,
-    with your accent remembered, when you return to TELEMETRY.
-  - ICONS has its own choices per look: `MONO / COLOR / HIDDEN` on TELEMETRY,
-    `GREY / GLYPH / HIDDEN` on INK (GREY is each app's own artwork in crisp greyscale). Each
-    look remembers its own choice.
-  - The widget is drawn in greyscale, the status-bar icons flip to dark on PAPER, and the
-    light sweep is skipped (a page has no backlight). The first-run setup offers the look too.
-
-**0.1.39**
-
-- **Location follows you (AUTO).** While home is on screen, Console checks the phone's network
-  location (no GPS) at most every 5 minutes.
-  - **Prayer times and the weather each have their own location** (since 0.1.63): one never
-    moves the other. Keep prayer times on home and let the weather follow you to work, or the
-    reverse. `[SYS] → PRAYER & ATHAN → LOCATION` for prayer times and the athan,
-    `[SYS] → HOME → WEATHER → LOCATION` for the weather (AUTO by default).
-  - AUTO: move 3 km or more and that place switches to where you are
-    (`LOCATION · ALEXANDRIA · PRAYER TIMES UPDATED`). `[KEEP THIS PLACE]` stops following
-    (it says so: `WEATHER STAYS ON … · [AUTO] TO FOLLOW YOU AGAIN`), `[AUTO]` follows again,
-    typed coordinates (`[ENTER]`) switch to FIXED.
-  - `[UPDATE]` on the weather checks where you are first (a fresh fix; any move over ~1 km
-    counts), for the weather only: `WEATHER LOCATION · <place>`, `UPDATED · <place>`,
-    `NO LOCATION FIX · WEATHER FOR <place>`, or, on a fixed place, `WEATHER FOR <place> ·
-    FIXED PLACE`. The full weather view says under its header whether it follows you and when
-    that was last checked (`FOLLOWS YOU · CHECKED 12 MIN AGO`).
-  - A wrong phone clock can't freeze a place (a fix "from the future" is ignored).
-
-**0.1.38**
-
-- **ATMOS weather.** A weather instrument in the launcher's own style:
-  - temperature, sky (CLEAR, HAZE, DUST, RAIN…), high/low, humidity and wind with a direction arrow;
-  - a 12-hour temperature trace with rain chance under it;
-  - **a heads-up of what's coming**, in plain words, with what to do about it. Before 17:00 it
-    covers the rest of today, and from 17:00 tonight and tomorrow (mornings show three lines).
-    It reads the hours ahead, not just now: `RAIN 14:00–16:00 · 70% · UMBRELLA`,
-    `RAIN NOW · CLEARS BY 13:00`, `DUST 12:00–14:00 · MASK, SHUT WINDOWS`,
-    `AIR POOR 18:00–21:00 · GO EASY OUTDOORS`, `WINDY FROM 17:00 · GUSTS 40 KM/H`,
-    `FOG 05:00–08:00 · DRIVE CAREFULLY`, `UV 4 AT 12 PM · SHADE AT MIDDAY`.
-    **What to wear is there every day** (`FEELS 18–22° · LONG SLEEVES OR A LIGHT LAYER`, plus
-    `DOWN TO 15° BY 19:00 · A LAYER FOR LATER` on a day that swings), by feels-like over the
-    hours you're awake. Since 0.1.63 the heads-up and the panels' "what to do" use the same
-    rules over the same hours, so they never disagree (a test checks 300 random days).
-    Storms and severe heat, wind, dust or air are red; the rest amber or green;
-  - tap it for the full readout: 24 hours, the week, sunrise and sunset, dust and PM10.
-  - **In the full readout, tap any reading** (FEELS, HUMIDITY, WIND, UV, DUST, PM10) for what it
-    means: where it sits on its scale (e.g. LIGHT on CALM…GALE), what the number is, why it is
-    what it is right now (wind chill, dew point and the overnight humidity rise, wind off the
-    Mediterranean or across the desert, low sun filtering UV, local pollution vs desert dust),
-    the next hours (peaks and times, a wind turning, fog likely) and what to do. In Arabic too.
-  - It updates every 30 minutes while home is on screen, or when you tap `[UPD]`. See *Privacy*.
-- **Scratchpad** folds to one line showing your last line (and its result). Tap it and it opens
-  over home with the keyboard up; Back or a tap outside folds it again.
-- **Icons:** apps without a themed icon now show their logo as a glyph too, so the dock and
-  drawer no longer mix bare glyphs with grey squares.
-- **Athan** fades in over 4 seconds instead of starting at full volume.
-- **Search:** the scratchpad and the search box share the same maths rules (`2500 + 14%`,
-  `5x5`…). Enter follows one rule, and the `↵` cap always marks what it will run. An empty box
-  runs nothing.
-- Smaller things: drawer rows 48 dp, [SYS] remembers which groups you left open, VPN shows as a
-  tag beside WIFI, no "MIN AGO" while an athan is playing, setup no longer jumps back to step 1.
-
-**0.1.33**
-
-- **Lock layer removed.** Samsung's own lock screen stays; two permissions fewer.
-- **Search:** big calculator answer, `x`/VAT/percent, a typed number shows whose it is, grouped
-  results with one `↵` key cap.
-- **HUD:** `FREE SPACE` replaces `MEM FREE`; the prayer bar counts down and says `MIN AGO`.
-- Console-styled menus, IBM Plex Sans Arabic, one motion spec, dock follows your finger,
-  [SYS] in four groups, auto-fitting dock labels, lifted mono icons.
-
----
+This file is the manual for the current build. What changed in each build is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -133,10 +25,11 @@ From top to bottom:
 | Zone | What it shows | Tap / gesture |
 |---|---|---|
 | **HUD** | Clock with seconds, date, Hijri date | Tap the clock → your alarms |
-| | `PWR` battery % + 12-tick gauge (red below 15%) | Tap → battery usage |
-| | `FREE SPACE` free internal storage + used-space gauge (red under 10% or 2 GB) | Tap → storage settings |
-| | `NET` Wi-Fi / cellular / no link | Tap → internet panel |
-| | Prayer bar: five times, next one in amber, `ASR −00:42` countdown and gauge, `IMMINENT` under 15 min, `ASR · 07 MIN AGO` for 20 min after a prayer, a small speaker mark on prayers with a sound alert (two waves: athan, one: beep) | Tap → sunrise, start of the last third of the night, location and method; `[STOP]` while an athan plays |
+| | Next alarm, when one is set | |
+| | `PWR` battery % + 12-tick gauge, shown when it needs you (15% or less and not charging) | Tap → battery usage |
+| | `FREE SPACE` free internal storage + used-space gauge, shown when space runs low (under 10% or 2 GB) | Tap → storage settings |
+| | `NET`, shown when there is no connection or no internet | Tap → internet panel |
+| | Prayer bar: five times, next one in amber, `ASR −00:42` countdown and gauge, `IMMINENT` under 15 min, `ASR · 07 MIN AGO` for 20 min after a prayer, a small speaker mark on prayers with a sound alert (two waves: athan, one: beep) | Tap → sunrise, start of the last third of the night, qibla direction and distance, location and method; `[STOP]` while an athan plays |
 | **Widget** (optional) | Any Android widget you add | `[ADJ]` resizes / replaces |
 | **ATMOS** (optional) | Temperature, sky, high/low, humidity, wind, 12-hour trace, warnings | Tap → full weather; `[UPD]` → update now |
 | **Scratchpad** | One line: your last note (and its result). Notes do maths as you type (below) | Tap → opens over home; `CLR`, `UNDO` |
@@ -144,6 +37,9 @@ From top to bottom:
 | **Tabs** | Your dock tabs (HOME, WORK…) | Tap, or drag the dock sideways (it follows your finger); long-press to edit |
 | **Dock** | 4 slots per row, 1–5 rows per tab | Tap launches; empty slot → pick an app |
 | **Prompt** | `> ` command line | Tap → app drawer; `[SYS]` → settings |
+
+To keep battery, space and the network on home all the time: `[SYS] → HOME → BATTERY, SPACE,
+NETWORK → [ALWAYS]`. The phone's status bar shows them anyway.
 
 Home-screen gestures: swipe **up** for the app drawer, swipe **down** for the notification
 shade. Home always returns to the dock; Back only closes overlays.
@@ -162,7 +58,14 @@ the amber `↵` key cap: that's what **Enter** runs.
 - **A number** (`0100 123`, 3+ digits): contacts whose number contains it, however either is
   written (`+20 100…`, `0020 100…`, `0100…`). Tap one to call; the `DIAL` row (Enter) opens the
   dialer with the number filled in.
-- **A–Z rail** on the right scrubs the list (light tick per letter).
+- **A–Z rail** scrubs the list (light tick per letter). It sits on the side of the hand you
+  set in `[SYS] → GENERAL → HAND`, and app names sit next to your thumb (`APP LIST: [THUMB]`)
+  or start where the language reads from (`[READING]`).
+- **Hidden apps** stay out of the list, the recents and the frequent row. Type an app's full
+  name and it still shows. Hide or show one from its long-press menu, or bring it back in
+  `[SYS] → HOME → HIDDEN APPS`.
+- **Settings by name**: `wifi`, `bluetooth`, `text size`, `hand`, `hidden apps`… open that
+  setting, Android's or Console's own. `qibla` or `قبلة` opens the qibla compass.
 - **Auto-launch** (`[SYS] → HOME`, off by default): once you've typed 2+ letters and exactly one
   app matches *by name, word or initials*, it opens by itself, at most once per drawer opening.
   A substring- or fuzzy-only match never auto-launches; keep typing within 0.18 s to cancel.
@@ -213,6 +116,7 @@ From the dock, the drawer or the Frequent row:
   green `> …` rows at the top. Android only shows these to the default home app.
 - **Pin → tab / Unpin**, or **Move** / **Unpin** on a dock tile (Move arms the slot with a firm
   buzz; tap the destination).
+- **Hide from list / Show in list** (drawer and frequent row).
 - **App info**, **Uninstall**.
 
 ## Tabs and dock
@@ -223,13 +127,15 @@ safety*), so a deleted tab can be restored.
 
 ## Settings — `[SYS]`
 
-Four groups, each opened or closed with one tap (Home starts open; Prayer too until a location
-is set):
+Six groups, each opened or closed with one tap (Home starts open; Prayer instead until a
+location is set):
 
 | Group | Sections and options |
 |---|---|
-| **HOME** | Default launcher / `[SET]` · Auto-launch · Frequent row · scratchpad maths · home layout presets and sections · widget |
-| **LOOK** | Language (Auto / English / العربية) · accent (6 colours) · **Icons: MONO / COLOR / HIDDEN** · clock · haptics · text size · motion |
+| **GENERAL** | Language (Auto / English / العربية) · haptics · hand (left or right; app list on the thumb's side or the reading side) · gestures |
+| **HOME** | Default launcher / `[SET]` · Auto-launch · Frequent row · scratchpad maths · battery, space and network (when needed or always) · home layout presets and sections · hidden apps · widget |
+| **LOOK** | Look (Telemetry, Paper, Night, Ink) · accent (6 colours) · **Icons: MONO / COLOR / HIDDEN** · clock · text size · motion |
+| **WEATHER** | Updates · place (follows you, or fixed) · privacy |
 | **PRAYER & ATHAN** | Show in HUD · location (`[LOCATE]` one city-level fix, or enter coordinates) · method (Auto by time zone, Egyptian, Umm al-Qura, MWL, ISNA, Karachi, Dubai, Kuwait, Qatar, Singapore, Turkey, Algeria, Morocco, Jordan) · Asr · high-latitude rule · 12h/24h · ± minutes per prayer · Hijri ±2 days · per-prayer alert · recordings · silent-mode rule · exact timing · notifications · next alert |
 | **SYSTEM** | Export / import JSON · restore one of the last 10 backups · icon cache `[REBUILD]` · controls · diagnostics (search time, last crash) |
 
@@ -266,6 +172,18 @@ it several minutes late) and on **Notifications** (otherwise no STOP button or N
 *Next alert* shows what's armed. It re-arms itself after each prayer, after a reboot or app
 update, and when the clock or time zone changes.
 
+## Qibla
+
+Tap the prayer bar: the details show the qibla's direction (degrees from north) and distance
+to Makkah, worked out on the phone from the prayer location.
+
+Search `qibla`, `قبلة` or `اتجاه القبلة` for the compass screen. Hold the phone flat: an arrow
+points to the qibla, the line under it says how far to turn left or right, and the phone gives
+one short buzz when you face it (within 5°). The compass sensor runs only while this screen is
+open, and no permission is needed. If the compass is unsure, the screen asks you to move the
+phone in a figure of eight, away from metal and magnets. Without a location set, the direction
+is worked out for Cairo and the screen says so.
+
 ## Lock screen
 
 Console uses Samsung's own lock screen. The separate lock layer of earlier builds was removed
@@ -298,6 +216,11 @@ The layout is saved immediately on every change. Backups are timestamped files, 
 a burst of edits within 5 seconds becomes one backup. Export/import the whole layout as JSON.
 Pins match by app component, so an exported layout works after a reset or on another phone.
 
+**Moving to a new phone.** A phone-to-phone transfer (a cable, or the maker's transfer app such
+as Smart Switch) brings Console's layout, hidden apps, scratchpad, prayer and weather settings
+and athan recordings. It leaves the home widget behind (add it again), and permissions and the
+default home app are asked for again on the new phone. Cloud backup takes nothing of Console's.
+
 ## Privacy and permissions
 
 No analytics, no accounts. The only network use is the weather: every 30 minutes while home is
@@ -308,6 +231,7 @@ Permissions and why:
 
 | Permission | Why |
 |---|---|
+| Compass sensor (no permission) | The qibla screen, only while it is open |
 | Location (approximate, optional) | AUTO: checked while home is on screen, for prayer times and the weather (each has its own place); Cairo is used without it |
 | Internet | The weather only (Open-Meteo) |
 | Foreground service, boot | Play the athan, re-arm it after a reboot |
@@ -323,43 +247,6 @@ only when you tap it. No typed text, contacts, app names or exact location in it
 Deliberately **not** used: notification access, accessibility service, SMS. Play Protect blocks
 apps installed from the phone that declare those.
 
-## What changed recently
-
-**0.1.33** and **0.1.36**: see the top of this file.
-
-**0.1.22**
-
-- `[=] [:w] [:t]` command pills
-- Eastern Arabic digits and all alef forms in search
-- Auto-launch on a single match
-- Tappable PWR / NET / clock
-- App shortcuts in the long-press menu
-- Backups coalesced over 5 s
-- Icon drawing moved off the file-I/O threads
-
-**0.1.21**
-
-- Athan: per-prayer OFF / NOTIFY / BEEP / ATHAN
-- Separate Fajr recording
-- Exact alarms
-- STOP on the notification and the prayer bar
-
-**0.1.20**
-
-- Hairline instrument cells and segmented tick gauges
-- IMMINENT prayer state
-- Selective glow
-- Icon modes
-- Calculator / web / note commands
-- Haptic hierarchy
-- Frequent row
-- Bundled fonts
-- Event-driven telemetry (memory every 30 s only while visible)
-- Per-app list updates
-- Sturdier lock service
-
----
-
 ## For developers
 
 ### Build
@@ -369,9 +256,10 @@ GitHub Actions:
 
 1. Fetches JetBrains Mono, Space Grotesk and IBM Plex Sans Arabic (all SIL OFL) from a pinned
    google/fonts commit into `app/src/main/res/font/`, cutting static weights from the variable fonts.
-2. Runs unit tests and lint, then builds `assemblePersonalRelease bundlePlayRelease` with
-   `versionCode` = run number + 100.
-3. Publishes Release `build-N` with `console.apk` and `console-play.aab`.
+2. Runs unit tests and lint, then builds `assemblePersonalRelease` with `versionCode` = run
+   number + 100. Run the workflow by hand with **play** ticked to build the Play bundle too.
+3. Publishes Release `build-N` with `console.apk` and the R8 mapping (and `console-play.aab`
+   when it was built). Pushes to `fix/**` branches build and test without publishing.
 
 Build errors are copied into a check-run annotation, so they're readable via the API.
 
@@ -389,8 +277,9 @@ Flavors:
 - `play`: placeholder package `com.consolelauncher.app`, upload key, AAB. The studio name is
   still to be decided.
 
-Stack: Kotlin 2.1, Compose BOM 2025.06, AGP 8.11, Gradle 8.13, compileSdk/targetSdk 36,
-minSdk 29. No third-party runtime libraries beyond AndroidX/Compose.
+Stack: Kotlin 2.5, Compose BOM 2026.12, AGP 9.5 (built-in Kotlin), Gradle 9.9.4 with a checked
+download, compileSdk 37.1, targetSdk 36, minSdk 29. No third-party runtime libraries beyond
+AndroidX/Compose (profileinstaller writes the startup profile in `src/main/baseline-prof.txt`).
 
 Never change the signing key, its passwords or `applicationId`. Updates would stop installing
 over the old app and the layout would be lost.
@@ -411,6 +300,7 @@ app/src/main/java/dev/console/launcher/
   data/LayoutStore.kt      Tabs, pins, scratchpad, settings, time-decayed launch scores, backups, JSON
   data/Search.kt           Normaliser (Arabic-aware) and ranking
   data/Commands.kt         = / :c calculator, implicit maths, % / VAT, :w, :t, call parsing
+  data/Qibla.kt            Qibla bearing and distance, turn and facing
   data/Prayer.kt           Prayer maths (praytimes.org method), methods, Hijri, prayer + alert settings
   data/Telemetry.kt        Battery / network callbacks, free-space reads while visible
   data/Weather.kt          ATMOS: Open-Meteo request, parsing, sky words, warnings, cache
@@ -428,6 +318,7 @@ app/src/main/java/dev/console/launcher/
   ui/FrequentRow.kt        Time-decayed 4-slot row
   ui/AppMenu.kt            Long-press menu with app shortcuts; ConsoleMenu panel for every menu
   ui/SettingsPanel.kt      [SYS]
+  ui/QiblaPanel.kt         Qibla compass screen (rotation sensor while open)
   ui/Components.kt         AppIcon + icon modes, bracket buttons, panels, launch animation helpers
   ui/Haptics.kt            Haptic vocabulary
   ui/Motion.kt             MotionSpec, entrance, light sweep, boot readout

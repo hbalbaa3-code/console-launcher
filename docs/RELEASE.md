@@ -35,7 +35,7 @@ Before calling a build good for daily use:
 
 ## Phone checks (manual, A56 / One UI)
 
-Record each result in `docs/PROGRESS.md` with the build number.
+Record each result in `CHANGELOG.md` under the build it went into.
 
 **Home and search**
 1. Press Home from the drawer, from settings and from an open app: it always lands on the dock.
