@@ -52,6 +52,7 @@ object SystemActions {
         SysAction("console:prayer:hijri", "CONSOLE · HIJRI DATE", listOf("hijri", "هجري", "الهجري")),
         SysAction("console:weather:weatherplace", "CONSOLE · WEATHER", listOf("weather", "atmos", "الطقس", "طقس")),
         SysAction("console:home:autolaunch", "CONSOLE · AUTO-LAUNCH", listOf("auto launch", "autolaunch", "الفتح التلقائي")),
+        SysAction("console:home:quiet", "CONSOLE · BATTERY, SPACE, NETWORK", listOf("status line", "battery on home", "quiet", "سطر الحالة", "البطارية في الرئيسية")),
         SysAction("console:home:layout", "CONSOLE · HOME LAYOUT", listOf("layout", "preset", "sections", "الترتيب", "الاقسام")),
         SysAction("console:home:widget", "CONSOLE · WIDGET", listOf("widget", "الاداة")),
         SysAction("console:system:backup", "CONSOLE · BACKUP & EXPORT", listOf("backup", "export", "import", "restore", "نسخ احتياطي", "تصدير")),
