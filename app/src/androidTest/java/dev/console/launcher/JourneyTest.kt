@@ -6,6 +6,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -280,5 +284,147 @@ class JourneyTest {
         device.pressHome()
         robot.waitForBar()
         robot.shot("after-churn")
+    }
+
+    /**
+     * Review walk (screenshots only, nothing asserted): the screens the other journeys don't
+     * reach, for the design review. Every stop is independent; a failed stop is noted and the
+     * walk goes on.
+     */
+    @Test fun j20_review() {
+        home()
+        fun step(name: String, block: () -> Unit) {
+            runCatching(block).onFailure { robot.note("  step $name failed: ${it.toString().take(200)}") }
+            runCatching { device.pressBack(); device.pressBack() }
+            runCatching { home() }
+        }
+        fun longPress(text: String) {
+            robot.waitFor(text)
+            rule.onAllNodesWithText(text).onFirst().performTouchInput { longClick() }
+            rule.waitForIdle()
+        }
+        fun typeInDrawer(q: String) {
+            rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            val f = rule.onNode(hasSetTextAction())
+            f.performTextClearance()
+            f.performTextInput(q)
+            rule.waitForIdle()
+        }
+        fun swipeSettings(times: Int) = repeat(times) { device.swipe(540, 1900, 540, 700, 20); rule.waitForIdle() }
+        val sh = { c: String -> runCatching { device.executeShellCommand(c) } }
+        val origPrayer = vm.prayer.value
+        try {
+            step("app-menu") { longPress("PHONE"); robot.shot("r-app-menu") }
+            step("tab-menu") { longPress("WORK"); robot.shot("r-tab-menu") }
+            step("new-tab") { robot.ui { vm.beginNewTab() }; robot.shot("r-new-tab"); robot.ui { vm.cancelTabEdit() } }
+            step("move") { robot.ui { vm.startMove(0) }; robot.shot("r-move-mode"); robot.ui { vm.cancelMove() } }
+            step("pick") {
+                val tab = vm.layout.value.activeId
+                robot.ui { vm.openDrawer(dev.console.launcher.ui.PickTarget(tab, 6)) }
+                robot.shot("r-pick-slot")
+            }
+            step("timer") { robot.ui { vm.openDrawer() }; typeInDrawer("timer 10"); robot.shot("r-cmd-timer") }
+            step("alarm") { robot.ui { vm.openDrawer() }; typeInDrawer("alarm 7:30 am"); robot.shot("r-cmd-alarm") }
+            step("partial") { robot.ui { vm.openDrawer() }; typeInDrawer("m"); robot.shot("r-search-m") }
+            step("help") { robot.ui { vm.openDrawer() }; typeInDrawer("help"); robot.shot("r-search-help") }
+            step("undo") {
+                robot.ui { vm.beginNewTab(); vm.commitTabEdit("TEST") }
+                val t = vm.layout.value.tabs.last()
+                robot.ui { vm.deleteTab(t) }
+                robot.shot("r-flash-undo")
+            }
+            step("coord") { robot.ui { vm.openCoordPrompt() }; robot.shot("r-coord-prompt"); robot.ui { vm.closeCoordPrompt() } }
+            step("widget-picker") { robot.ui { vm.openWidgetPicker() }; robot.shot("r-widget-picker"); robot.ui { vm.closeWidgetPicker() } }
+            step("power") {
+                robot.ui { vm.applyPreset(dev.console.launcher.data.HomePreset.POWER) }
+                robot.shot("r-power-home")
+                robot.ui { vm.applyPreset(dev.console.launcher.data.HomePreset.MINIMAL) }
+                robot.shot("r-minimal-home")
+                robot.ui { vm.applyPreset(dev.console.launcher.data.HomePreset.CONSOLE) }
+            }
+            step("located-alerts") {
+                robot.ui { vm.updatePrayer { it.copy(located = true, alerts = listOf("athan", "notify", "beep", "athan", "off")) } }
+                robot.shot("r-home-located-alerts")
+            }
+            step("settings-all") {
+                robot.ui { vm.sysGroups = setOf("general", "home", "look", "weather", "prayer", "system"); vm.openSettings() }
+                robot.waitFor("SYS / CONFIG")
+                robot.shot("r-settings-all-0")
+                for (i in 1..9) { swipeSettings(1); robot.shot("r-settings-all-$i") }
+            }
+            step("night") {
+                robot.ui { vm.updatePrayer { it.copy(lat = 35.68, lng = 139.69, located = true) } }
+                Thread.sleep(1500)
+                robot.ui { vm.onBack() }
+                robot.shot("r-night-home")
+                robot.ui { vm.expand("weather") }
+                robot.shot("r-night-atmos")
+                robot.ui { vm.expand(null); vm.openDrawer() }
+                robot.shot("r-night-drawer")
+            }
+            robot.ui { vm.updatePrayer { origPrayer.copy(located = true, alerts = listOf("athan", "notify", "beep", "athan", "off")) } }
+            step("font-1.3") {
+                sh("settings put system font_scale 1.3"); Thread.sleep(2500)
+                robot.shot("r-sysfont13-home")
+                robot.ui { vm.openSettings() }
+                robot.shot("r-sysfont13-settings")
+                robot.ui { vm.onBack(); vm.openDrawer() }
+                robot.shot("r-sysfont13-drawer")
+            }
+            sh("settings put system font_scale 1.0"); Thread.sleep(1500)
+            step("paper") {
+                robot.ui { vm.setLook("paper") }
+                longPress("PHONE"); robot.shot("r-paper-app-menu")
+                device.pressBack()
+                robot.ui { vm.openDrawer() }
+                robot.shot("r-paper-drawer")
+                robot.ui { vm.closeDrawer(); vm.expand("weather") }
+                robot.shot("r-paper-atmos")
+            }
+            robot.ui { vm.setLook("telemetry") }
+            // Arabic everywhere.
+            robot.ui { I18n.set(ctx, "ar") }
+            step("ar-home") { robot.shot("r-ar-home-located") }
+            step("ar-app-menu") { longPress("PHONE"); robot.shot("r-ar-app-menu") }
+            step("ar-tab") { robot.ui { vm.beginNewTab() }; robot.shot("r-ar-new-tab"); robot.ui { vm.cancelTabEdit() } }
+            step("ar-cmd") { robot.ui { vm.openDrawer() }; typeInDrawer("مؤقت 10"); robot.shot("r-ar-cmd-timer") }
+            step("ar-calc") { robot.ui { vm.openDrawer() }; typeInDrawer("5x5"); robot.shot("r-ar-calc") }
+            step("ar-nothing") { robot.ui { vm.openDrawer() }; typeInDrawer("zzqxv"); robot.shot("r-ar-nothing") }
+            step("ar-atmos") { robot.ui { vm.expand("weather") }; robot.shot("r-ar-atmos") }
+            step("ar-scratch") { robot.ui { vm.expand("scratch") }; robot.shot("r-ar-scratch") }
+            step("ar-settings") {
+                robot.ui { vm.sysGroups = setOf("general", "home", "look", "weather", "prayer", "system"); vm.openSettings() }
+                robot.shot("r-ar-settings-0")
+                for (i in 1..9) { swipeSettings(1); robot.shot("r-ar-settings-$i") }
+            }
+            step("ar-setup") {
+                for (s in 0..4) { robot.ui { vm.onboarding = true; vm.updateOnboardingStep(s) }; robot.shot("r-ar-setup-$s") }
+                robot.ui { vm.onboarding = false }
+            }
+            step("ar-text13") { robot.ui { vm.setTextScale(1.3f) }; robot.shot("r-ar-text13-home"); robot.ui { vm.setTextScale(1f) } }
+            step("ar-font13") {
+                sh("settings put system font_scale 1.3"); Thread.sleep(2500)
+                robot.shot("r-ar-sysfont13-home")
+                robot.ui { vm.openSettings() }
+                robot.shot("r-ar-sysfont13-settings")
+            }
+            sh("settings put system font_scale 1.0")
+            step("ar-night") {
+                robot.ui { vm.updatePrayer { it.copy(lat = 35.68, lng = 139.69, located = true) } }
+                Thread.sleep(1500)
+                robot.ui { vm.onBack() }
+                robot.shot("r-ar-night-home")
+            }
+            robot.ui { I18n.set(ctx, "en") }
+            step("en-setup") {
+                for (s in 0..4) { robot.ui { vm.onboarding = true; vm.updateOnboardingStep(s) }; robot.shot("r-en-setup-$s") }
+                robot.ui { vm.onboarding = false }
+            }
+        } finally {
+            sh("settings put system font_scale 1.0")
+            robot.ui { I18n.set(ctx, "en"); vm.setTextScale(1f); vm.setLook("telemetry"); vm.onboarding = false }
+            robot.ui { vm.updatePrayer { origPrayer } }
+            runCatching { home() }
+        }
     }
 }
