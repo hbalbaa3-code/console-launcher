@@ -110,7 +110,10 @@ fun SearchDrawer(vm: LauncherViewModel, index: AppIndex, layout: LayoutState) {
         enter = fadeIn(MotionSpec.fast()) + slideInVertically(MotionSpec.enter()) { it / 12 },
         exit = fadeOut(MotionSpec.exit()) + slideOutVertically(MotionSpec.exit()) { it / 16 },
     ) {
-        DrawerContent(vm, index, layout)
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        androidx.compose.runtime.CompositionLocalProvider(LocalThumbFlip provides thumbFlip(layout.hand != "left", rtl, layout.thumbList)) {
+            DrawerContent(vm, index, layout)
+        }
     }
 }
 
@@ -128,8 +131,9 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     val pick = vm.pickTarget
     val command = remember(query) { Commands.parse(query) ?: Commands.implicit(query) }
     // "call …" still lists apps below the contacts, so an app named "Call Recorder" stays reachable.
-    val ranked = remember(query, index, layout.launchCounts, command) {
-        if (command != null && command !is Command.Call) emptyList() else Search.filterScored(index.apps, query, layout.launchCounts)
+    val ranked = remember(query, index, layout.launchCounts, layout.hiddenApps, command) {
+        if (command != null && command !is Command.Call) emptyList()
+        else Search.filterScored(Search.visible(index.apps, layout.hiddenApps, query), query, layout.launchCounts)
     }
     val results = remember(ranked) { ranked.map { it.second } }
     // Settings shortcuts and the web fallback: actions, listed after the apps.
@@ -140,9 +144,9 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     val numberQuery = query.trim().takeIf { command == null && pick == null && Calls.isNumberQuery(it) }
     val webQuery = query.trim().takeIf { command == null && pick == null && numberQuery == null && it.length >= 2 }
     // Empty prompt: the apps used most lately, above the full list.
-    val recents = remember(query, layout.frecency, index) {
+    val recents = remember(query, layout.frecency, layout.hiddenApps, index) {
         if (query.isNotEmpty()) emptyList()
-        else layout.frequentKeys().asSequence().mapNotNull { index.resolve(it) }.distinctBy { it.key }.take(4).toList()
+        else layout.frequentKeys().asSequence().mapNotNull { index.resolve(it) }.filter { it.key !in layout.hiddenApps }.distinctBy { it.key }.take(4).toList()
     }
     val ctx = androidx.compose.ui.platform.LocalContext.current
 
@@ -297,6 +301,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     ) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val showRail = query.isEmpty() && results.size > 20
+            val railLeft = layout.hand == "left"
             // The list grows up from the prompt (reverseLayout): what you reach for first
             // (the command, the best match, RECENT) sits right above the thumb. Items are
             // emitted nearest-first, so each header comes after the rows it heads.
@@ -305,7 +310,11 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().nestedScroll(hideOnDrag),
-                contentPadding = PaddingValues.Absolute(top = 12.dp, right = if (showRail) 38.dp else 0.dp),
+                contentPadding = PaddingValues.Absolute(
+                    top = 12.dp,
+                    right = if (showRail && !railLeft) 38.dp else 0.dp,
+                    left = if (showRail && railLeft) 38.dp else 0.dp,
+                ),
                 reverseLayout = true,
                 verticalArrangement = Arrangement.Bottom,
             ) {
@@ -425,15 +434,15 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         if (last >= 0) scope.launch { listState.scrollToItem(below + results.size - 1 - last) }
                     },
                     onActive = { bubble = it },
-                    // Right edge in both languages: it's placed for the right thumb.
-                    modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight),
+                    // The thumb's edge in both languages (SETTINGS → HAND), not the reading side.
+                    modifier = Modifier.align(if (railLeft) androidx.compose.ui.AbsoluteAlignment.CenterLeft else androidx.compose.ui.AbsoluteAlignment.CenterRight),
                 )
                 // The letter under the thumb, big enough to read past the thumb.
                 bubble?.let { c ->
                     Box(
                         Modifier
-                            .align(androidx.compose.ui.AbsoluteAlignment.CenterRight)
-                            .absolutePadding(right = 60.dp)
+                            .align(if (railLeft) androidx.compose.ui.AbsoluteAlignment.CenterLeft else androidx.compose.ui.AbsoluteAlignment.CenterRight)
+                            .absolutePadding(right = if (railLeft) 0.dp else 60.dp, left = if (railLeft) 60.dp else 0.dp)
                             .size(72.dp)
                             .background(Palette.CardRaised, Shapes.Tile)
                             .border(1.dp, Palette.Amber, Shapes.Tile),
@@ -530,6 +539,16 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     }
 }
 
+/** True when the drawer's app rows are laid out from the side opposite the reading start. */
+internal val LocalThumbFlip = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * Whether app rows flip to sit under the thumb: only when [thumbList] is on and the hand's side
+ * isn't already where reading starts (English with the right hand flips; Arabic doesn't).
+ */
+internal fun thumbFlip(handRight: Boolean, readingRtl: Boolean, thumbList: Boolean): Boolean =
+    thumbList && handRight != readingRtl
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DrawerRow(
@@ -546,7 +565,13 @@ private fun DrawerRow(
     var menu by remember { mutableStateOf(false) }
     val active = pressed || enterTarget || menu
 
+    // App names under the thumb (SETTINGS → HAND): the row is laid out from the thumb's side.
+    val reading = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val rowDirection = if (LocalThumbFlip.current) {
+        if (reading == androidx.compose.ui.unit.LayoutDirection.Rtl) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.unit.LayoutDirection.Rtl
+    } else reading
     Box {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides rowDirection) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -584,6 +609,7 @@ private fun DrawerRow(
                 Spacer(Modifier.width(6.dp))
             }
             if (enterTarget) EnterKey(inverse = Palette.ink)
+        }
         }
         AppMenu(expanded = menu, onDismiss = { menu = false }, app = app, vm = vm, bounds = bounds)
     }

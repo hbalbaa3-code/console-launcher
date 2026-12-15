@@ -167,4 +167,26 @@ class SearchTest {
         assertNull("no match", target("zzzz"))
         assertEquals("Reel & Sheet", target("reel"))
     }
+
+    // ---- Hidden apps ------------------------------------------------------------------
+
+    private fun visible(hidden: Set<String>, q: String) =
+        Search.visible(apps, hidden, q, { it.label }, { it.key }).map { it.label }
+
+    @Test fun `a hidden app is out of the list and of partial matches`() {
+        val hidden = setOf("Spotify")
+        assertTrue("Spotify" !in visible(hidden, ""))
+        assertTrue("Spotify" !in visible(hidden, "spot"))
+        assertEquals(apps.size - 1, visible(hidden, "").size)
+    }
+
+    @Test fun `typing a hidden app's whole name still finds it`() {
+        assertTrue("Spotify" in visible(setOf("Spotify"), "spotify"))
+        assertTrue("Spotify" in visible(setOf("Spotify"), "  SPOTIFY "))
+        assertTrue("القرآن الكريم" in visible(setOf("القرآن الكريم"), "القران الكريم"))
+    }
+
+    @Test fun `nothing hidden leaves the list as it is`() {
+        assertEquals(apps.map { it.label }, visible(emptySet(), "x"))
+    }
 }

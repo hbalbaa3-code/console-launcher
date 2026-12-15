@@ -96,6 +96,12 @@ fun AppMenu(
                 }
             }
         }
+        if (dockTab == null) {
+            val hidden = remember(app.key, expanded, layout) { vm.isHidden(app) }
+            MenuItem(if (hidden) tr("SHOW IN LIST") else tr("HIDE FROM LIST"), if (hidden) Palette.Text else Palette.Dim) {
+                act { vm.setAppHidden(app, !hidden) }
+            }
+        }
         MenuItem(tr("APP INFO")) {
             act {
                 val (rect, _) = launchArgs(view, bounds.value)

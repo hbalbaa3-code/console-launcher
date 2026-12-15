@@ -31,6 +31,11 @@ class LayoutCodecTest {
             haptics = false,
             scratchMath = false,
             hidden = setOf("storage", "scratchpad"),
+            labels = mapOf("a/b#0" to "BANK"),
+            quietStatus = false,
+            hiddenApps = setOf("e/f#10", "g/h#0"),
+            hand = "left",
+            thumbList = false,
         )
         val back = LayoutCodec.decode(JSONObject(LayoutCodec.encode(s).toString()))
         assertEquals(s.copy(scratchRevision = back.scratchRevision), back)
@@ -146,5 +151,13 @@ class LayoutCodecTest {
     @Test fun `small usage is left alone`() {
         val s = LayoutState(launchCounts = mapOf("a/B" to 2), frecency = mapOf("a/B" to (1.0 to 0L)))
         assertEquals(s, s.trimUsage(now = 0L))
+    }
+
+    @Test fun `a file from before hidden apps and the quiet status line loads with their defaults`() {
+        val old = JSONObject().put("format", "console-layout").put("version", 2)
+        val s = LayoutCodec.decode(old)
+        assertTrue(s.quietStatus)
+        assertTrue(s.hiddenApps.isEmpty())
+        assertEquals("right", s.hand)
     }
 }

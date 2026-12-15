@@ -47,12 +47,12 @@ private const val FREQUENT_SLOTS = 4
 fun FrequentRow(vm: LauncherViewModel, layout: LayoutState, index: AppIndex, modifier: Modifier = Modifier) {
     val type = LocalType.current
     val pinned = layout.active.slots
-    val apps = remember(layout.frecency, pinned, index) {
+    val apps = remember(layout.frecency, layout.hiddenApps, pinned, index) {
         val skip = pinned.mapNotNull { index.resolve(it)?.key }.toSet()
         layout.frequentKeys()
             .asSequence()
             .mapNotNull { index.resolve(it) }
-            .filter { it.key !in skip }
+            .filter { it.key !in skip && it.key !in layout.hiddenApps }
             .distinctBy { it.key }
             .take(FREQUENT_SLOTS)
             .toList()

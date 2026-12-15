@@ -416,6 +416,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** The label the dock shows for [app]: the one the user set, or the app's own name. */
     fun labelFor(app: AppEntry): String = layout.value.labels[app.key] ?: app.label
 
+    fun isHidden(app: AppEntry): Boolean = app.key in layout.value.hiddenApps
+
+    /** Keeps [app] out of the list (or brings it back); hiding can be undone from the flash. */
+    fun setAppHidden(app: AppEntry, hide: Boolean) {
+        store.setAppHidden(app.key, hide)
+        val name = labelFor(app).uppercase()
+        if (hide) showFlash(tr("{0} HIDDEN · TYPE ITS FULL NAME TO OPEN IT", name), undo = {
+            store.setAppHidden(app.key, false)
+            showFlash(tr("{0} BACK IN THE LIST", name))
+        })
+        else showFlash(tr("{0} BACK IN THE LIST", name))
+    }
+
+    /** Brings back a hidden app by its saved key (SETTINGS → HIDDEN APPS), even if it is gone. */
+    fun unhideKey(key: String) = store.setAppHidden(key, false)
+
     fun pinnedTabIds(app: AppEntry): Set<String> =
         layout.value.tabs.filter { app.key in it.slots }.map { it.id }.toSet()
 
@@ -470,6 +486,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setScratchMath(on: Boolean) = store.setScratchMath(on)
 
     fun setQuietStatus(on: Boolean) = store.setQuietStatus(on)
+
+    fun setHand(hand: String) = store.setHand(hand)
+
+    fun setThumbList(on: Boolean) = store.setThumbList(on)
 
     fun setSectionHidden(section: dev.console.launcher.data.HomeSection, hide: Boolean) = store.setSectionHidden(section.key, hide)
 

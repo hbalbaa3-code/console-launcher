@@ -136,6 +136,19 @@ object Search {
         return scored
     }
 
+    /**
+     * [apps] without the ones in [hidden], except an app whose whole name is typed ("bank app"
+     * finds a hidden Bank App; "bank" doesn't), so a hidden app is out of sight but still opens.
+     */
+    fun visible(apps: List<AppEntry>, hidden: Set<String>, rawQuery: String): List<AppEntry> =
+        visible(apps, hidden, rawQuery, { it.key }, { it.searchKey })
+
+    fun <T> visible(items: List<T>, hidden: Set<String>, rawQuery: String, key: (T) -> String, searchKey: (T) -> String): List<T> {
+        if (hidden.isEmpty()) return items
+        val q = normalize(rawQuery)
+        return items.filter { key(it) !in hidden || (q.isNotEmpty() && searchKey(it) == q) }
+    }
+
     /** Apps ranked with their tier; timed into [SearchStats]. */
     fun filterScored(apps: List<AppEntry>, rawQuery: String, launchCounts: Map<String, Int>): List<Pair<Int, AppEntry>> {
         val t0 = System.nanoTime()

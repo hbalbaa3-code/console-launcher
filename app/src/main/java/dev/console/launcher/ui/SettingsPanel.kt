@@ -197,7 +197,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             val generalOpen = "general" in openGroups
             Group(
                 tr("GENERAL"),
-                if (generalOpen) tr("LANGUAGE · HAPTICS · GESTURES")
+                if (generalOpen) tr("LANGUAGE · HAPTICS · HAND · GESTURES")
                 else listOf(
                     when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO") },
                     tr("HAPTICS") + " " + (if (layout.haptics) tr("ON") else tr("OFF")),
@@ -211,6 +211,23 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = true, jump = "haptics") {
                         OnOff(layout.haptics) { vm.setHaptics(it) }
                     }
+                }
+                Section(tr("HAND"), jump = "hand") {
+                    Line(tr("USED WITH"), if (layout.hand == "left") tr("LEFT HAND") else tr("RIGHT HAND"), ok = true, valueColorDim = true) {
+                        Segmented(listOf("left" to tr("LEFT"), "right" to tr("RIGHT")), layout.hand, { vm.setHand(it) })
+                    }
+                    Line(
+                        tr("APP LIST"),
+                        if (layout.thumbList) tr("NAMES ON THE THUMB'S SIDE") else tr("NAMES WHERE READING STARTS"),
+                        ok = true, valueColorDim = true,
+                    ) {
+                        Segmented(listOf("thumb" to tr("THUMB"), "reading" to tr("READING")), if (layout.thumbList) "thumb" else "reading", { vm.setThumbList(it == "thumb") })
+                    }
+                    BasicText(
+                        tr("The letter strip in the app list sits on this hand's side, and app names can lean towards the thumb."),
+                        style = type.body.copy(color = Palette.Dim),
+                        modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                    )
                 }
                 Section(tr("GESTURES"), jump = "gestures") {
                     listOf(
@@ -229,7 +246,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             }
 
             val homeOpen = "home" in openGroups
-            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + (dev.console.launcher.data.HomePreset.matching(layout)?.let { presetName(it) } ?: tr("CUSTOM")), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
+            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · SECTIONS · HIDDEN APPS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + (dev.console.launcher.data.HomePreset.matching(layout)?.let { presetName(it) } ?: tr("CUSTOM")), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
                 Section(tr("HOME")) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
@@ -280,6 +297,26 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             BracketButton(if (shown) tr("HIDE") else tr("SHOW"), onClick = { vm.setSectionHidden(sec, shown) })
                         }
                     }
+                }
+
+                Section(tr("HIDDEN APPS"), jump = "hiddenapps") {
+                    if (layout.hiddenApps.isEmpty()) {
+                        Line(tr("HIDDEN APPS"), tr("NONE · LONG-PRESS AN APP → HIDE FROM LIST"), ok = true, valueColorDim = true)
+                    } else {
+                        // Hidden apps by name; one since uninstalled shows its package, still undoable.
+                        layout.hiddenApps.map { k -> k to (index.resolve(k)?.let { vm.labelFor(it).uppercase() } ?: k.substringBefore('/')) }
+                            .sortedBy { it.second }
+                            .forEach { (k, name) ->
+                                Line(name, "", ok = true) {
+                                    BracketButton(tr("SHOW"), onClick = { vm.unhideKey(k) })
+                                }
+                            }
+                    }
+                    BasicText(
+                        tr("Hidden apps stay out of the list and the frequent row. Type an app's full name to open it."),
+                        style = type.body.copy(color = Palette.Dim),
+                        modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
+                    )
                 }
 
                 Section(tr("WIDGET")) {
