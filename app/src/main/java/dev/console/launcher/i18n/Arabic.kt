@@ -964,6 +964,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "Next" to "التالي",
     "Play" to "تشغيل",
     "Stop" to "إيقاف",
+    "{0} µg/m³" to "{0} ميكروغرام/م³",
     "{0} GB" to "{0} جيجا",
     "PRESET_MINIMAL" to "خفيف",
     "PRESET_CONSOLE" to "قياسي",
