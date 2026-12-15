@@ -229,7 +229,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             }
 
             val homeOpen = "home" in openGroups
-            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + tr(dev.console.launcher.data.HomePreset.matching(layout)?.label ?: "CUSTOM"), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
+            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · AUTO-LAUNCH · SECTIONS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + (dev.console.launcher.data.HomePreset.matching(layout)?.let { presetName(it) } ?: tr("CUSTOM")), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
                 Section(tr("HOME")) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
@@ -424,11 +424,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         when {
                             !prayer.located && !prayer.autoLocate -> tr("NOT SET · USING CAIRO")
                             prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+                            prayer.autoLocate && !prayer.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
                             prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
                             else -> tr("FIXED · {0}", prayer.placeLabel)
                         },
                         ok = prayer.located && (!prayer.autoLocate || canLocate),
-                        needsYou = !prayer.located || (prayer.autoLocate && !canLocate),
+                        needsYou = (!prayer.located && !prayer.autoLocate) || (prayer.autoLocate && !canLocate),
                         jump = "location",
                     ) {
                         if (prayer.autoLocate && !canLocate) {
