@@ -50,7 +50,7 @@ fun TabNameDialog(edit: TabEdit, onDone: (String) -> Unit, onCancel: () -> Unit)
         key = edit,
         title = if (edit.tabId == null) tr("NEW TAB") else tr("RENAME TAB"),
         initial = edit.initial,
-        placeholder = tr("e.g. EXTRUSION"),
+        placeholder = tr("e.g. WORK"),
         maxLength = TAB_NAME_MAX,
         uppercase = true,
         confirm = if (edit.tabId == null) tr("ADD") else tr("SAVE"),

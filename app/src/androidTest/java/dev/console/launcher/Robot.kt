@@ -75,6 +75,24 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
         rule.waitForIdle()
     }
 
+    /**
+     * Every text on screen whose words don't fit where they are drawn (cut at the edge, or
+     * stopped by a line limit), as "text" strings. Empty means nothing is cut.
+     */
+    fun cutTexts(): List<String> {
+        val found = mutableListOf<String>()
+        rule.runOnUiThread {
+            rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .forEach { n ->
+                    val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(out)
+                    out.firstOrNull()?.let { r -> if (r.hasVisualOverflow) found += r.layoutInput.text.text }
+                }
+        }
+        return found.distinct()
+    }
+
     fun shot(name: String) {
         rule.waitForIdle()
         Thread.sleep(350) // let animations settle so the picture is what a person would see

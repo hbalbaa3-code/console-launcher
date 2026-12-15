@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absolutePadding
+import dev.console.launcher.ui.theme.Space
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -193,16 +195,16 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
         all.orEmpty().filter { q.isEmpty() || it.searchKey.contains(q) }
     }
 
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
             .pane(tr("Add a widget"))
             .background(Palette.Canvas)
             .systemBarsPadding()
-            .imePadding()
-            .padding(16.dp),
+            .imePadding(),
     ) {
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp + Space.s * 2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(tr("SYS / WIDGET"), style = type.header.copy(color = Palette.Amber))
             Spacer(Modifier.weight(1f))
@@ -256,15 +258,20 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
                         .background(Palette.Card, Shapes.Tile)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    BasicText(choice.appLabel, style = type.listLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(choice.appLabel, style = type.listLabel)
                     BasicText(
-                        tr("{0} · {1}×{2}DP", choice.widgetLabel.ifEmpty { "WIDGET" }.uppercase(), choice.minWidthDp, choice.minHeightDp),
+                        tr("{0} · {1}×{2}DP", choice.widgetLabel.ifEmpty { tr("WIDGET") }.uppercase(), choice.minWidthDp, choice.minHeightDp),
                         style = type.readoutLabel.copy(color = Palette.Dim),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
+    }
+    // The same close key as the other sheets, bottom right for the right thumb, in a band of
+    // its own under the list.
+    CloseKey(
+        onClick = vm::closeWidgetPicker,
+        modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomRight).absolutePadding(right = Space.l, bottom = Space.s),
+    )
     }
 }

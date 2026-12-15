@@ -98,6 +98,8 @@ object Palette {
      * darker, no glow. The INK looks have their own night page.
      */
     var nightDim by mutableStateOf(false)
+    /** The robot's switch for the night look (null: go by Isha and Fajr). Never set by the app. */
+    var forceNight by mutableStateOf<Boolean?>(null)
     val dimmed: Boolean get() = nightDim && look == Look.TELEMETRY
     private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, nightStep(c)) else c
 

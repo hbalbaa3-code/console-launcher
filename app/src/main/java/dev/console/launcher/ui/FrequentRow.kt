@@ -116,11 +116,12 @@ private fun FrequentTile(app: AppEntry?, vm: LauncherViewModel, modifier: Modifi
                     AppIcon(app, size = 18.dp, active = active)
                     Spacer(Modifier.width(5.dp))
                 }
-                BasicText(
-                    app.label.uppercase(),
-                    style = type.tileLabel.copy(color = if (active) Palette.Amber else Palette.Text),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                FitText(
+                    listOf(app.label.uppercase()),
+                    type.tileLabel.copy(color = if (active) Palette.Amber else Palette.Text),
+                    maxLines = 2,
+                    minScale = 0.8f,
+                    digits = false,
                 )
             }
             AppMenu(expanded = menu, onDismiss = { menu = false }, app = app, vm = vm, bounds = bounds)

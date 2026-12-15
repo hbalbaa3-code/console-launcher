@@ -266,6 +266,73 @@ class JourneyTest {
         home()
     }
 
+    /**
+     * Nothing cut, anywhere a person looks first: home, ATMOS, settings and search, in English
+     * and Arabic, at normal, LARGE and the largest text. Every cut text is written to the log
+     * with where it was, and the journey fails if there is any.
+     */
+    @Test fun j11_no_cut_text() {
+        home()
+        val cut = mutableListOf<String>()
+        fun check(where: String) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+            robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
+        }
+        try {
+            for (lang in listOf("en", "ar")) {
+                robot.ui { I18n.set(ctx, lang) }
+                for (s in listOf(1f, 1.15f, 1.3f)) {
+                    val at = "$lang-$s"
+                    robot.ui { vm.setTextScale(s) }
+                    home()
+                    robot.shot("fit-$at-home")
+                    check("$at home")
+                    if (vm.weather.value.data != null) {
+                        robot.ui { vm.expand("weather") }
+                        robot.shot("fit-$at-atmos")
+                        check("$at atmos")
+                        robot.ui { vm.expand(null) }
+                    }
+                    robot.ui { vm.openSettings() }
+                    robot.shot("fit-$at-settings")
+                    check("$at settings")
+                    robot.ui { vm.closeSettings(); vm.openDrawer() }
+                    robot.shot("fit-$at-search")
+                    check("$at search")
+                    robot.ui { vm.closeDrawer() }
+                }
+            }
+        } finally {
+            robot.ui { vm.setTextScale(1f); I18n.set(ctx, "en") }
+            home()
+        }
+        assertTrue("cut text:\n" + cut.joinToString("\n"), cut.isEmpty())
+    }
+
+    /** The night look (Isha to Fajr): home, settings and search dimmed, then back to day. */
+    @Test fun j12_night_dim() {
+        home()
+        try {
+            robot.ui { dev.console.launcher.ui.theme.Palette.forceNight = true }
+            rule.waitForIdle()
+            assertTrue("night look on", dev.console.launcher.ui.theme.Palette.nightDim)
+            robot.shot("night-home")
+            robot.ui { vm.openSettings() }
+            robot.shot("night-settings")
+            robot.ui { vm.closeSettings(); vm.openDrawer() }
+            robot.shot("night-search")
+            robot.ui { vm.closeDrawer() }
+            robot.ui { dev.console.launcher.ui.theme.Palette.forceNight = false }
+            rule.waitForIdle()
+            assertFalse("day look back", dev.console.launcher.ui.theme.Palette.nightDim)
+            robot.shot("day-home")
+        } finally {
+            robot.ui { dev.console.launcher.ui.theme.Palette.forceNight = null }
+            home()
+        }
+    }
+
     /** Quick open/close churn: the kind of thing that finds state left half-set. */
     @Test fun j10_churn() {
         home()

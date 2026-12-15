@@ -464,8 +464,8 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
                 BasicText(
                     when {
-                        numberQuery != null && results.isEmpty() -> tr("NUMBER · ↵ OPENS THE DIALER")
-                        none -> tr("NO APP · ↵ SEARCHES THE WEB")
+                        numberQuery != null && results.isEmpty() -> tr("NUMBER · ENTER OPENS THE DIALER")
+                        none -> tr("NO APP · ENTER SEARCHES THE WEB")
                         results.isEmpty() && query.isNotEmpty() -> tr("NO APP")
                         else -> uiDigits("${results.size}/${index.apps.size}")
                     },
@@ -505,7 +505,8 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 decorationBox = { inner ->
                     Box {
                         if (query.isEmpty()) {
-                            BasicText(tr("Search…"), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
+                            // The same words as the bar on home.
+                            FitText(listOf(tr("Search apps or commands"), tr("Search")), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
                         }
                         inner()
                     }
@@ -573,8 +574,8 @@ private fun DrawerRow(
             }
             BasicText(
                 app.label,
-                style = type.listLabel.copy(color = if (enterTarget && Palette.ink) Palette.OnTag else if (active) Palette.Amber else Palette.Text),
-                maxLines = 1,
+                style = type.mono.copy(fontSize = type.listLabel.fontSize * 0.94f, color = if (enterTarget && Palette.ink) Palette.OnTag else if (active) Palette.Amber else Palette.Text),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -635,23 +636,15 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(tr("CALC"), style = type.readoutLabel)
                     Spacer(Modifier.weight(1f))
-                    if (ready) BasicText(
-                        // The ↵ key drawn a size up, so it reads as the key and not a speck.
-                        androidx.compose.ui.text.buildAnnotatedString {
-                            tr("TAP OR ↵ TO COPY").split("↵").forEachIndexed { i, part ->
-                                if (i > 0) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = type.readoutLabel.fontSize * 1.5f, color = Palette.Text)) { append("↵") }
-                                append(part)
-                            }
-                        },
-                        style = type.readoutLabel,
-                    )
+                    // The key named in words: a drawn ↵ read as a speck.
+                    if (ready) BasicText(tr("TAP OR ENTER TO COPY"), style = type.readoutLabel)
                 }
                 Spacer(Modifier.height(2.dp))
-                BasicText(cmd.expr.ifEmpty { "…" }, style = type.monoSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(uiDigits(cmd.expr.ifEmpty { "…" }), style = type.monoSmall)
                 // The answer is the point: big, phosphor, shrinking to fit a long number.
                 val big = type.display.fontSize * 0.86f
                 BasicText(
-                    "= " + (cmd.shown ?: "…"),
+                    uiDigits("= " + (cmd.shown ?: "…")),
                     style = type.readout.copy(color = if (ready) Palette.Phosphor else Palette.Faint, textAlign = TextAlign.End),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = type.readout.fontSize, maxFontSize = big, stepSize = 1.sp),
@@ -659,13 +652,13 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 )
             }
             is Command.Web -> {
-                BasicText(tr("WEB SEARCH · ↵ TO OPEN"), style = type.readoutLabel)
+                BasicText(tr("WEB SEARCH · ENTER TO OPEN"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 BasicText(cmd.query.ifEmpty { tr("type a query…") }, style = type.mono.copy(color = if (ready) Palette.Text else Palette.Faint), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             is Command.Call -> {}
             is Command.Note -> {
-                BasicText(tr("NOTE TO SCRATCHPAD · ↵ TO LOG"), style = type.readoutLabel)
+                BasicText(tr("NOTE TO SCRATCHPAD · ENTER TO LOG"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 BasicText(
                     if (ready) "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.US)) + "] " + cmd.text else tr("type a thought…"),
@@ -675,7 +668,7 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 )
             }
             is Command.Timer -> {
-                BasicText(tr("TIMER · CLOCK APP · ↵ TO START"), style = type.readoutLabel)
+                BasicText(tr("TIMER · CLOCK APP · ENTER TO START"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 when {
                     // Read at a glance, at the size of a calculator answer: "10 MIN · ENDS 18:15".
@@ -697,7 +690,7 @@ private fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 }
             }
             is Command.Alarm -> {
-                BasicText(tr("ALARM · CLOCK APP · ↵ TO SET"), style = type.readoutLabel)
+                BasicText(tr("ALARM · CLOCK APP · ENTER TO SET"), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 val at = cmd.time
                 when {
@@ -795,8 +788,8 @@ private fun ActionRow(glyph: String, label: String, tag: String, enterTarget: Bo
         Spacer(Modifier.width(14.dp))
         BasicText(
             label,
-            style = type.listLabel.copy(color = if (active) Palette.Amber else Palette.Text),
-            maxLines = 1,
+            style = type.mono.copy(fontSize = type.listLabel.fontSize * 0.94f, color = if (active) Palette.Amber else Palette.Text),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -814,7 +807,7 @@ private fun ActionRow(glyph: String, label: String, tag: String, enterTarget: Bo
 private fun BigPreview(text: String) {
     val type = LocalType.current
     BasicText(
-        text,
+        uiDigits(text),
         style = type.title.copy(color = Palette.Phosphor),
         maxLines = 1,
         softWrap = false,

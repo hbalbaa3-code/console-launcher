@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
             androidx.compose.runtime.LaunchedEffect(layout.clock24h, layout.haptics) {
                 dev.console.launcher.ui.UiPrefs.apply(layout)
             }
-            ConsoleTheme(textScale = layout.textScale, accent = layout.accent, look = look, nightDim = nightDim) {
+            ConsoleTheme(textScale = layout.textScale, accent = layout.accent, look = look, nightDim = dev.console.launcher.ui.theme.Palette.forceNight ?: nightDim) {
                 CompositionLocalProvider(LocalActions provides this) {
                     HomeScreen(vm)
                 }

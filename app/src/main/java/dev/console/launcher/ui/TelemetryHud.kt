@@ -118,7 +118,9 @@ fun TelemetryHud(
     /** Asks for the phone's location in place (the not-located banner's [SET]). */
     onSetLocation: (() -> Unit)? = null,
 ) {
-    val full = size == HomeFit.Hud.FULL
+    // BIG is FULL a size up: home had room to spare after the weather.
+    val big = size == HomeFit.Hud.BIG
+    val full = size == HomeFit.Hud.FULL || big
     val mini = size == HomeFit.Hud.MINI
     val gap = if (full) 12.dp else if (mini) 4.dp else 8.dp
     val type = LocalType.current
@@ -148,7 +150,7 @@ fun TelemetryHud(
             Clock(
                 hijri = if (prayer.showHijri) prayer.hijriAdjust else null,
                 showCalendar = "calendar" !in hidden,
-                scale = if (full) 1f else if (mini) 0.62f else 0.82f,
+                scale = if (big) 1.2f else if (full) 1f else if (mini) 0.62f else 0.82f,
             )
         }
         if (prayer.enabled) {
@@ -157,7 +159,7 @@ fun TelemetryHud(
             Spacer(Modifier.height(gap))
             Column(
                 Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr("Hide sunrise and night details") else tr("Show sunrise and night details")) { peek = !peek },
-            ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, onSetLocation = onSetLocation) }
+            ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, big = big, onSetLocation = onSetLocation) }
         }
         val cells = listOf("power", "storage", "network").filter { it !in hidden }
         if (cells.isNotEmpty()) {
@@ -349,6 +351,8 @@ internal fun PrayerStrip(
     peek: Boolean = false,
     gauge: Boolean = true,
     hero: Boolean = true,
+    /** Home has room to spare: the countdown a size up. */
+    big: Boolean = false,
     /** Null (setup, which has its own USE MINE right above) hides the not-located line. */
     onSetLocation: (() -> Unit)? = null,
 ) {
@@ -391,18 +395,18 @@ internal fun PrayerStrip(
         ) {
             SoundMark(waves = 2, color = Palette.Amber, size = 12.dp)
             Spacer(Modifier.width(8.dp))
-            BasicText(
-                Script.prayerPhrase("{0} · ATHAN PLAYING", Script.prayer(p)),
-                style = type.readout.copy(color = Palette.Amber, fontWeight = FontWeight.Bold),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            FitText(
+                listOf(Script.prayerPhrase("{0} · ATHAN PLAYING", Script.prayer(p))),
+                type.readout.copy(color = Palette.Amber, fontWeight = FontWeight.Bold),
+                Modifier.weight(1f),
+                maxLines = 2,
+                digits = false,
             )
             BracketButton(tr("STOP"), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
         } }
         Spacer(Modifier.height(8.dp))
     } else if (hero) {
-        val (caption, big, at) = when {
+        val (caption, bigText, at) = when {
             recent != null -> Triple(
                 Script.prayerPhrase("{0} BEGAN", Script.prayer(recent.first)),
                 // Under a minute: "NOW", not "0 MIN AGO".
@@ -429,13 +433,22 @@ internal fun PrayerStrip(
                 if (soon && recent == null) {
                     // The last minutes: a filled ▲ tag, so it reads as "now" at a glance.
                     BasicText(
-                        "▲ $big",
-                        style = type.title.copy(color = Palette.OnTag, fontWeight = FontWeight.Bold),
+                        "▲ $bigText",
+                        style = type.title.copy(color = Palette.OnTag, fontWeight = FontWeight.Bold, fontSize = type.title.fontSize * (if (big) 1.15f else 1f)),
                         maxLines = 1,
                         modifier = Modifier.background(Palette.Caution, Shapes.Tile).padding(horizontal = 6.dp),
                     )
                 } else {
-                    BasicText(big, style = type.title.copy(color = Palette.Phosphor), maxLines = 1, softWrap = false)
+                    // Never cut (in Arabic at large text it used to lose its first word): it
+                    // steps down a size before it would run out of room.
+                    BasicText(
+                        bigText, style = type.title.copy(color = Palette.Phosphor, fontSize = type.title.fontSize * (if (big) 1.15f else 1f)), maxLines = 1, softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                            minFontSize = type.readout.fontSize,
+                            maxFontSize = type.title.fontSize * (if (big) 1.15f else 1f),
+                            stepSize = 1.sp,
+                        ),
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -473,6 +486,22 @@ internal fun PrayerStrip(
         SegmentBar(fraction = elapsed, color = if (soon) Palette.Caution else Palette.Phosphor, segments = 24)
         Spacer(Modifier.height(6.dp))
     }
+    // Full names always (MAGHRIB, never MGR): when a column is tight, all five step down a
+    // size together, so the row still reads as one row.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val nameStyle = type.readoutLabel.copy(fontWeight = FontWeight.Bold)
+    val colPx = constraints.maxWidth / 5f - with(density) { 6.dp.toPx() }
+    val markPx = with(density) { (8.dp * 1.4f + 3.dp).toPx() }
+    val nameScale = remember(colPx, nameStyle, ar, cfg.alerts) {
+        listOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f).firstOrNull { k ->
+            Prayer.entries.all { pr ->
+                val w = measurer.measure(Script.prayer(pr), nameStyle.copy(fontSize = nameStyle.fontSize * k), maxLines = 1, softWrap = false).size.width
+                w + (if (cfg.alertFor(pr) == "athan" || cfg.alertFor(pr) == "beep") markPx else 0f) <= colPx
+            }
+        } ?: 0.66f
+    }
     Row {
         Prayer.entries.forEach { pr ->
             val isNext = next.prayer == pr
@@ -481,12 +510,16 @@ internal fun PrayerStrip(
             Column(Modifier.weight(1f)) {
                 // The end padding keeps a gap to the next column, so MAGHRIB and ISHA never touch.
                 Row(Modifier.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // The whole name (MAGHRIB) when the column has room; FJR, MGR at large text.
-                    FullOrShort(
+                    BasicText(
                         Script.prayer(pr),
-                        Script.prayerShort(pr),
-                        type.readoutLabel.copy(color = if (isNext) Palette.Text else Palette.Faint, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
-                        Modifier.weight(1f, fill = false),
+                        style = type.readoutLabel.copy(
+                            color = if (isNext) Palette.Text else Palette.Faint,
+                            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = type.readoutLabel.fontSize * nameScale,
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     // A sound alert is set for this prayer: a small speaker (two waves for the
                     // athan, one for a beep). Not a music note: the athan is not music.
@@ -527,6 +560,7 @@ internal fun PrayerStrip(
                 }
             }
         }
+    }
     }
     }
     // Problems with the times themselves, as tags under them.
@@ -593,21 +627,28 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
     val millis by rememberTicker(1_000)
     val now = remember(millis) { LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()) }
     Row(verticalAlignment = Alignment.Bottom) {
-        HudText(
-            buildAnnotatedString {
+        // The time is one left-to-right run in both languages (hours, minutes, then seconds),
+        // drawn as two texts on one baseline so the smaller seconds keep both digits in Arabic.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row {
                 val h24 = UiPrefs.clock24h
-                append(now.format(if (h24) HourMin else HourMin12))
-                withStyle(type.clockSeconds.copy(fontSize = type.clockSeconds.fontSize * scale).toSpanStyle()) {
-                    append(":" + now.format(Sec))
-                    if (!h24) append(" " + tr(now.format(AmPm).uppercase(Locale.US)))
-                }
-            },
-            style = type.clock.copy(fontSize = type.clock.fontSize * scale),
-            // The time never breaks: in Arabic the long day name used to push the seconds onto a
-            // line of their own. The date beside it gives way instead.
-            softWrap = false,
-            maxLines = 1,
-        )
+                val ltr = androidx.compose.ui.text.style.TextDirection.Ltr
+                HudText(
+                    now.format(if (h24) HourMin else HourMin12),
+                    style = type.clock.copy(fontSize = type.clock.fontSize * scale, textDirection = ltr),
+                    softWrap = false,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                HudText(
+                    ":" + now.format(Sec) + if (!h24) " " + tr(now.format(AmPm).uppercase(Locale.US)) else "",
+                    style = type.clock.merge(type.clockSeconds).copy(fontSize = type.clockSeconds.fontSize * scale, textDirection = ltr),
+                    softWrap = false,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
         Spacer(Modifier.width(8.dp))
         if (showCalendar) Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f).padding(bottom = (6 * scale).dp)) {
             HudText(
@@ -629,7 +670,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
 }
 
 /** "41 GB": whole gigabytes read at a glance; under 10 GB one decimal, where it matters. */
-private fun gb(v: Float): String = if (v >= 10f) "%.0f GB".format(Locale.US, v) else "%.1f GB".format(Locale.US, v)
+private fun gb(v: Float): String = tr("{0} GB", if (v >= 10f) "%.0f".format(Locale.US, v) else "%.1f".format(Locale.US, v))
 
 /** 10-segment bar gauge. */
 @Composable

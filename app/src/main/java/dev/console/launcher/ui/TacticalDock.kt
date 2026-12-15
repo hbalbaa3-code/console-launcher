@@ -61,6 +61,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.customActions
 
 /**
  * Dock tabs. Tap to switch; long-press for RENAME / ROWS / MOVE / DELETE; [+] adds a tab.
@@ -102,9 +104,15 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                                 else -> Color.Transparent
                             },
                         )
+                        // TalkBack says which tab is open, and that a long-press has options.
+                        .semantics {
+                            selected = isSelected
+                            role = Role.Tab
+                        }
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
+                            onLongClickLabel = tr("Tab options"),
                             onClick = {
                                 if (!isSelected) {
                                     haptics.context()
@@ -120,17 +128,20 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                         .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        tab.name,
-                        style = type.chip.copy(
+                    // A long tab name gets a little smaller, then a second line; never "…".
+                    FitText(
+                        listOf(tab.name),
+                        type.chip.copy(
                             color = when {
                                 isSelected && Palette.ink -> Palette.OnTag
                                 isSelected -> Palette.Amber
                                 else -> Palette.Dim
                             },
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         ).let { if (isSelected) it.glow() else it },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        minScale = 0.8f,
+                        digits = false,
                     )
                     if (isSelected && !Palette.ink) {
                         Box(
@@ -194,6 +205,8 @@ fun TacticalDock(
     modifier: Modifier = Modifier,
     /** Home is short of room ([HomeFit]): shorter tiles, no slot numbers. */
     slim: Boolean = false,
+    /** Home has room to spare and the weather already shows everything: taller tiles. */
+    tall: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     // Swipe follows reading direction: towards the start of the line is "next".
@@ -262,7 +275,11 @@ fun TacticalDock(
             4 -> 1.45f
             else -> 1.65f
         }
-        val aspect = if (slim) base * 1.4f else base
+        val aspect = when {
+            slim -> base * 1.4f
+            tall -> base / 1.25f
+            else -> base
+        }
         for (row in 0 until tab.rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (col in 0 until 4) {
@@ -281,6 +298,17 @@ fun TacticalDock(
                     )
                 }
             }
+        }
+        // A new or empty tab: every slot shows the same +, and one line under the grid says
+        // what it does.
+        if (slots.all { it == null } && moveFrom == null) {
+            val type = LocalType.current
+            FitText(
+                listOf(tr("Tap + to pin an app")),
+                type.tileLabel.copy(color = Palette.Dim, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                Modifier.fillMaxWidth(),
+                maxLines = 2,
+            )
         }
     }
 }
@@ -322,8 +350,17 @@ private fun DockTile(
             .aspectRatio(aspect)
             .pressIn(pressed)
             .semantics(mergeDescendants = true) {
-                contentDescription = app?.label ?: tr("Empty slot {0}. Double-tap to pin an app.", slot + 1)
+                // The name the tile shows (a renamed app reads as its new name).
+                contentDescription = if (app != null) label.ifBlank { app.label } else tr("Empty slot, pin an app")
                 role = Role.Button
+                if (app != null && !moveActive) {
+                    customActions = listOf(
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(tr("Move, rename and app info")) {
+                            menu = true
+                            true
+                        },
+                    )
+                }
             }
             .onGloballyPositioned { bounds.value = it.boundsInRoot() }
             .background(if (active) Palette.CardRaised else if (free) Color.Transparent else Palette.Card, Shapes.Tile)
@@ -383,17 +420,21 @@ private fun DockTile(
             ) {
                 val compact = aspect >= 1.35f
                 val tiny = aspect >= 1.9f
+                val tall = aspect < 1f
                 if (IconLook.shown) {
-                    AppIcon(app, size = if (tiny) 20.dp else if (compact) 24.dp else 30.dp, active = active)
+                    AppIcon(app, size = if (tiny) 20.dp else if (compact) 24.dp else if (tall) 34.dp else 30.dp, active = active)
                     Spacer(Modifier.height(if (tiny) 2.dp else if (compact) 4.dp else 8.dp))
                 }
-                // One size for every tile, so a row reads as a row. Long names end in "…";
-                // RENAME LABEL in the long-press menu gives an app a shorter one.
-                BasicText(
-                    label.uppercase(),
-                    style = type.tileLabel.copy(color = if (active) Palette.Amber else Palette.Text),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                // Never cut: a long name first gets a little smaller, then takes a second line.
+                FitText(
+                    listOf(label.uppercase()),
+                    type.tileLabel.copy(
+                        color = if (active) Palette.Amber else Palette.Text,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    ),
+                    maxLines = if (tiny) 1 else 2,
+                    minScale = 0.8f,
+                    digits = false,
                 )
             }
             AppMenu(
@@ -404,14 +445,6 @@ private fun DockTile(
                 bounds = bounds,
                 dockTab = tab,
                 dockSlot = slot,
-            )
-        } else if (tabEmpty && slot == 0 && !moveActive) {
-            // A new or empty tab: one friendly line in the first slot instead of a grid of +.
-            BasicText(
-                tr("PIN AN APP"),
-                style = type.tileLabel.copy(color = Palette.Dim, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                maxLines = 2,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 4.dp),
             )
         } else {
             BasicText(

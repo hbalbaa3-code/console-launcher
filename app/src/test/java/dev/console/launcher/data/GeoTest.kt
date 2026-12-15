@@ -54,7 +54,7 @@ class GeoTest {
         val c = PrayerConfig(lat = 30.0444, lng = 31.2357, located = true)
         assertEquals("30.04N 31.24E", c.placeLabel)
         assertEquals("NASR CITY · CAIRO", c.copy(place = "NASR CITY · CAIRO").placeLabel)
-        assertEquals("CAIRO · NOT SET", PrayerConfig().placeLabel)
+        assertEquals("CAIRO", PrayerConfig().placeLabel)
         assertTrue(PrayerConfig().autoLocate)
     }
 
@@ -72,7 +72,7 @@ class GeoTest {
         assertTrue(w.auto) // even when prayer times are kept on one place
         assertEquals("EL RAML 2 · ALEXANDRIA", w.placeLabel)
         assertEquals(0L, w.checkedAt)
-        assertEquals("CAIRO · NOT SET", WeatherPlace.from(PrayerConfig()).placeLabel)
+        assertEquals("CAIRO", WeatherPlace.from(PrayerConfig()).placeLabel)
         assertEquals("31.22N 29.94E", w.copy(place = null).placeLabel)
     }
 }

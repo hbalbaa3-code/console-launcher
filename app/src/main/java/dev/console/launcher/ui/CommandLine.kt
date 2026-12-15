@@ -79,12 +79,14 @@ fun CommandLine(
                 // Done reads ✓, a problem is a ▲ tag, a state (moving, locating) is plain.
                 when {
                     flash.alert -> Tag(flash.text, TagKind.ALERT, Modifier.weight(1f, fill = false))
-                    else -> BasicText(
-                        (if (flash.neutral) "" else "✓ ") + flash.text,
-                        style = type.mono.copy(color = if (flash.neutral) Palette.Text else Palette.Phosphor),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                    // Never cut: a long confirmation gets a little smaller, then wraps.
+                    else -> FitText(
+                        listOf((if (flash.neutral) "" else "✓ ") + flash.text),
+                        type.mono.copy(color = if (flash.neutral) Palette.Text else Palette.Phosphor),
+                        Modifier.weight(1f, fill = false),
+                        maxLines = 3,
+                        minScale = 0.8f,
+                        digits = false,
                     )
                 }
             } else {
@@ -92,7 +94,7 @@ fun CommandLine(
                 // what the bar can do.
                 BlinkCursor()
                 Spacer(Modifier.width(8.dp))
-                BasicText(rotatingHint(), style = type.mono.copy(color = Palette.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                FitText(listOf(rotatingHint()), type.mono.copy(color = Palette.Dim), Modifier.weight(1f, fill = false), maxLines = 2, minScale = 0.8f, digits = false)
             }
         }
         val undo = flash?.undo

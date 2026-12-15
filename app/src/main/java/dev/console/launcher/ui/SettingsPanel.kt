@@ -4,6 +4,7 @@ import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.selection.selectable
 import dev.console.launcher.athan.Athan
@@ -160,9 +161,9 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     val version = remember {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
     }
-    // Four groups; HOME starts open (and PRAYER while it has no location). Several can be open.
+    // HOME starts open (PRAYER instead while it has no location). One group is open at a time.
     // Remembered for the session: [SYS] opens as you left it.
-    var openGroups by remember { mutableStateOf(vm.sysGroups ?: if (prayer.located) setOf("home") else setOf("home", "prayer")) }
+    var openGroups by remember { mutableStateOf(vm.sysGroups ?: if (prayer.located) setOf("home") else setOf("prayer")) }
     LaunchedEffect(openGroups) { vm.sysGroups = openGroups }
     val weather by vm.weather.collectAsStateWithLifecycle()
 
@@ -177,11 +178,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             .background(Palette.Canvas)
             .systemBarsPadding(),
     ) {
+        // The list stops above a band kept for the close key, so the key never sits on a row.
+        val keyBand = 48.dp + Space.s * 2
         Column(
             Modifier
                 .fillMaxSize()
+                .padding(bottom = keyBand)
                 .verticalScroll(rememberScrollState())
-                .padding(start = Space.l, end = Space.l, top = Space.l, bottom = 48.dp + Space.l * 2),
+                .padding(start = Space.l, end = Space.l, top = Space.l, bottom = Space.l),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +208,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true, jump = "language") {
                         Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
                     }
-                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = !layout.haptics, jump = "haptics") {
+                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = true, jump = "haptics") {
                         OnOff(layout.haptics) { vm.setHaptics(it) }
                     }
                 }
@@ -217,7 +221,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         tr("TAP [+] BY TABS") to tr("NEW TAB"),
                         tr("TAP EMPTY SLOT") to tr("ASSIGN APP"),
                         tr("LONG-PRESS APP") to tr("PIN · MOVE · INFO · UNINSTALL"),
-                        tr("ENTER IN SEARCH") to tr("RUNS THE ROW MARKED ↵"),
+                        tr("ENTER IN SEARCH") to tr("RUNS THE MARKED ROW"),
                         tr("HOME BUTTON") to tr("RESET TO DOCK"),
                     ).forEach { (k, v) -> Line(k, v, ok = true, valueColorDim = true) }
                 }
@@ -230,26 +234,26 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
                         BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
                     }
-                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = !layout.autoLaunch, jump = "autolaunch") {
+                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = true, jump = "autolaunch") {
                         OnOff(layout.autoLaunch) { vm.setAutoLaunch(it) }
                     }
                     Line(
                         tr("SCRATCHPAD MATHS"),
-                        if (layout.scratchMath) tr("ON · 245*18 → = 4410 · rate = 450 · SUM / TOTAL / المجموع") else tr("OFF"),
-                        ok = layout.scratchMath, valueColorDim = !layout.scratchMath,
+                        if (layout.scratchMath) tr("245*18 → = 4410 · rate = 450 · SUM / TOTAL") else tr("OFF"),
+                        ok = layout.scratchMath, valueColorDim = true,
                     ) {
                         OnOff(layout.scratchMath) { vm.setScratchMath(it) }
                     }
-                    Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = !layout.frequentRow) {
+                    Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = true) {
                         OnOff(layout.frequentRow) { vm.setFrequentRow(it) }
                     }
                 }
 
                 Section(tr("HOME LAYOUT")) {
                     val preset = dev.console.launcher.data.HomePreset.matching(layout)
-                    Line(tr("PRESET"), preset?.let { tr(it.label) } ?: tr("CUSTOM"), ok = true, valueColorDim = true, jump = "layout") {
+                    Line(tr("PRESET"), preset?.let { presetName(it) } ?: tr("CUSTOM"), ok = true, valueColorDim = true, jump = "layout") {
                         Segmented(
-                            dev.console.launcher.data.HomePreset.entries.map { it.key to tr(it.label) },
+                            dev.console.launcher.data.HomePreset.entries.map { it.key to presetName(it) },
                             preset?.key ?: "",
                             { k -> dev.console.launcher.data.HomePreset.entries.firstOrNull { it.key == k }?.let(vm::applyPreset) },
                         )
@@ -336,7 +340,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
                         BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
                     }
-                    Line(tr("MOTION"), if (!layout.motion) tr("OFF") else if (inkLook) tr("BOOT · ENTRANCE") else tr("BOOT · ENTRANCE · SWEEP"), ok = layout.motion) {
+                    Line(tr("MOTION"), if (!layout.motion) tr("OFF") else if (inkLook) tr("BOOT · ENTRANCE") else tr("BOOT · ENTRANCE · SWEEP"), ok = layout.motion, valueColorDim = true) {
                         OnOff(layout.motion) { vm.setMotion(it) }
                     }
                 }
@@ -371,10 +375,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         when {
                             !weatherPlace.located && !weatherPlace.auto -> tr("NOT SET · USING CAIRO")
                             weatherPlace.auto && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+                            weatherPlace.auto && !weatherPlace.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
                             weatherPlace.auto -> tr("AUTO · {0}", weatherPlace.placeLabel)
                             else -> tr("FIXED · {0}", weatherPlace.placeLabel)
                         },
                         ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
+                        // Cairo until the first check is a normal start, not a fault: only a
+                        // missing permission needs you.
+                        needsYou = weatherPlace.auto && !canLocate,
                         jump = "weatherplace",
                     ) {
                         if (weatherPlace.auto && !canLocate) {
@@ -420,6 +428,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             else -> tr("FIXED · {0}", prayer.placeLabel)
                         },
                         ok = prayer.located && (!prayer.autoLocate || canLocate),
+                        needsYou = !prayer.located || (prayer.autoLocate && !canLocate),
                         jump = "location",
                     ) {
                         if (prayer.autoLocate && !canLocate) {
@@ -513,19 +522,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             }
                             else -> tr("SILENT")
                         }
-                        Line(Script.prayer(p), detail, ok = true, valueColorDim = mode == "off") {
-                            BracketButton(
-                                tr(mode.uppercase(Locale.US)),
-                                onClick = { vm.setAlert(p, cycle(ALERT_MODES, mode, +1)) },
-                                color = if (mode == "off") Palette.Dim else Palette.Amber,
-                                description = tr("{0} alert: {1}. Tap to change", Script.prayer(p), tr(mode.uppercase(Locale.US))),
-                            )
+                        // The choice is shown, not cycled: brackets are kept for actions.
+                        Line(Script.prayer(p), detail, ok = true, valueColorDim = true) {
+                            Segmented(alertChoices(), mode, { vm.setAlert(p, it) })
                         }
                     }
                     Line(tr("ALL PRAYERS"), "", ok = true, jump = "athan") {
-                        listOf("off", "notify", "beep", "athan").forEach { m ->
-                            BracketButton(tr(m.uppercase(Locale.US)), onClick = { vm.updatePrayer { it.copy(alerts = List(5) { m }) } }, color = Palette.Dim)
-                        }
+                        val same = prayer.alerts.distinct().singleOrNull().orEmpty()
+                        Segmented(alertChoices(), same, { m -> vm.updatePrayer { it.copy(alerts = List(5) { m }) } })
                     }
                     Line(
                         tr("ATHAN RECORDING"),
@@ -540,7 +544,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     Line(
                         tr("FAJR RECORDING"),
-                        prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «الصلاة خير من النوم»"),
+                        prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «\u2068الصلاة خير من النوم\u2069»"),
                         ok = true, valueColorDim = prayer.fajrName == null,
                     ) {
                         BracketButton(if (previewTag == "fajr") "■" else "▶", onClick = {
@@ -700,7 +704,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             BasicText(tr("CONSOLE v{0}", version), style = type.readoutLabel, modifier = Modifier.padding(top = 4.dp))
         }
         EdgeFade(top = true, modifier = Modifier.align(Alignment.TopCenter))
-        EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter))
+        EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = keyBand))
         // What a change did, by the thumb that made it: just left of CLOSE, over the list.
         vm.flash?.let { f ->
             Box(
@@ -716,8 +720,6 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 BasicText(
                     (if (f.alert) "▲ " else "✓ ") + f.text,
                     style = type.readoutLabel.copy(color = if (f.alert) Palette.Alert else Palette.Phosphor),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -742,6 +744,19 @@ internal fun textSizeName(scale: Float): String = when {
 private fun OnOff(on: Boolean, set: (Boolean) -> Unit) =
     Segmented(listOf("on" to tr("ON"), "off" to tr("OFF")), if (on) "on" else "off", { set(it == "on") })
 
+/** The four athan choices, in order of how much they do. */
+/**
+ * A preset's name. English keeps MINIMAL / CONSOLE / POWER; Arabic has its own three names, kept
+ * apart from the app's name (CONSOLE) and the battery line (POWER).
+ */
+private fun presetName(p: dev.console.launcher.data.HomePreset): String = if (!dev.console.launcher.i18n.I18n.isArabic) tr(p.label) else when (p) {
+    dev.console.launcher.data.HomePreset.MINIMAL -> tr("PRESET_MINIMAL")
+    dev.console.launcher.data.HomePreset.CONSOLE -> tr("PRESET_CONSOLE")
+    dev.console.launcher.data.HomePreset.POWER -> tr("PRESET_POWER")
+}
+
+private fun alertChoices() = ALERT_MODES.map { it to tr(it.uppercase(Locale.US)) }
+
 /** Microseconds as "0.42 ms". */
 private fun ms(us: Long): String = "%.2f ms".format(Locale.US, us / 1000.0)
 
@@ -758,7 +773,8 @@ private fun openSetting(ctx: Context, action: String, packageUri: Boolean = fals
     }
 }
 
-private fun Set<String>.toggle(k: String) = if (k in this) this - k else this + k
+// One group open at a time keeps settings short: opening one closes the others.
+private fun Set<String>.toggle(k: String) = if (k in this) this - k else setOf(k)
 
 /** A collapsible group of sections: ▸ TITLE / one-line summary of what's inside. */
 @Composable
@@ -785,7 +801,8 @@ private fun Group(title: String, summary: String, open: Boolean, onToggle: () ->
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = type.chip.copy(color = if (open) Palette.Amber else Palette.Text))
                 Spacer(Modifier.height(2.dp))
-                BasicText(summary, style = type.readoutLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Wraps rather than ending in "…".
+                BasicText(uiDigits(summary), style = type.readoutLabel)
             }
         }
         AnimatedVisibility(
@@ -793,7 +810,10 @@ private fun Group(title: String, summary: String, open: Boolean, onToggle: () ->
             enter = expandVertically(MotionSpec.enter()) + fadeIn(MotionSpec.fast()),
             exit = shrinkVertically(MotionSpec.exit()) + fadeOut(MotionSpec.exit()),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+            // The group's header is the title: a section named like its group doesn't repeat it.
+            androidx.compose.runtime.CompositionLocalProvider(LocalGroupTitle provides title) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+            }
         }
     }
 }
@@ -801,12 +821,17 @@ private fun Group(title: String, summary: String, open: Boolean, onToggle: () ->
 @Composable
 private fun Section(title: String, jump: String? = null, content: @Composable () -> Unit) {
     val type = LocalType.current
-    Column(Modifier.fillMaxWidth().jumpTarget(jump).panel().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 8.dp)) {
-        BasicText(title, style = type.header)
-        Spacer(Modifier.height(6.dp))
+    val repeat = title == LocalGroupTitle.current
+    Column(Modifier.fillMaxWidth().jumpTarget(jump).panel().padding(start = 14.dp, end = 4.dp, top = if (repeat) 6.dp else 12.dp, bottom = 8.dp)) {
+        if (!repeat) {
+            BasicText(title, style = type.header)
+            Spacer(Modifier.height(6.dp))
+        }
         content()
     }
 }
+
+private val LocalGroupTitle = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
 /** Rows a settings search can land on ([SettingsJump]): scrolled into view and lit for a moment. */
 object SettingsJump {
@@ -842,51 +867,78 @@ private fun Line(
     ok: Boolean,
     valueColorDim: Boolean = false,
     jump: String? = null,
+    /** The value only needs you when this is true (red); otherwise not-ok is just grey. */
+    needsYou: Boolean = !ok && !valueColorDim,
     action: (@Composable () -> Unit)? = null,
 ) {
     val type = LocalType.current
-    // Label and control side by side when the control leaves the label room; when it would
-    // take more than 60% of the row (four looks, large text, a narrow phone), the control
+    // Green says "on / working", red says "needs you"; a description is plain grey.
+    val valueColor = when {
+        valueColorDim -> Palette.Dim
+        ok -> Palette.Phosphor
+        needsYou -> Palette.Alert
+        else -> Palette.Dim
+    }
+    // Label and control side by side; a value that doesn't fit beside the control gets the
+    // whole row width under the label (it never runs under the switch). When the control
+    // itself would take more than 60% of the row (four looks, large text, a narrow phone), it
     // drops below the label instead of squeezing it to a letter a line.
-    androidx.compose.ui.layout.Layout(
-        modifier = Modifier.fillMaxWidth().jumpTarget(jump).padding(vertical = 2.dp),
-        content = {
-            Column(Modifier.padding(vertical = 6.dp)) {
-                BasicText(label, style = type.mono.copy(fontSize = type.mono.fontSize))
-                if (value.isNotEmpty()) {
-                    BasicText(
-                        value,
-                        style = type.readoutLabel.copy(
-                            color = when {
-                                valueColorDim -> Palette.Dim
-                                ok -> Palette.Phosphor
-                                else -> Palette.Alert
-                            }
-                        ),
-                    )
+    // TalkBack: the label and its value are one stop ("Haptics, on"), and the row's buttons
+    // say what they change ("Haptics: off").
+    androidx.compose.runtime.CompositionLocalProvider(LocalRowLabel provides label) {
+        androidx.compose.ui.layout.Layout(
+            modifier = Modifier.fillMaxWidth().jumpTarget(jump).padding(vertical = 2.dp),
+            content = {
+                // One digit rule: Arabic digits throughout when the app is in Arabic.
+                BasicText(
+                    uiDigits(label),
+                    style = type.mono.copy(fontSize = type.mono.fontSize),
+                    modifier = Modifier.padding(top = 6.dp, bottom = if (value.isEmpty()) 6.dp else 0.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = if (value.isEmpty()) label else "$label, $value"
+                        },
+                )
+                BasicText(
+                    uiDigits(value),
+                    style = type.readoutLabel.copy(color = valueColor),
+                    modifier = Modifier.padding(bottom = if (value.isEmpty()) 0.dp else 6.dp).clearAndSetSemantics { },
+                )
+                if (action != null) Row(verticalAlignment = Alignment.CenterVertically) { action() }
+            },
+        ) { measurables, constraints ->
+            // placeRelative mirrors for Arabic: label on the start side, control on the end side.
+            val w = constraints.maxWidth
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val act = measurables.getOrNull(2)?.measure(loose.copy(maxWidth = w))
+            val stacked = act != null && act.width > w * 0.6f
+            val besideMax = if (act == null || stacked) w else (w - act.width).coerceAtLeast(0)
+            val lab = measurables[0].measure(loose.copy(maxWidth = besideMax))
+            // The value stays beside the control only when it fits there on one line.
+            val valueBeside = act == null || stacked || measurables[1].maxIntrinsicWidth(Int.MAX_VALUE) <= besideMax
+            val vals = measurables[1].measure(loose.copy(maxWidth = if (valueBeside) besideMax else w))
+            if (stacked) {
+                val h = lab.height + vals.height + act!!.height
+                layout(w, h) {
+                    lab.placeRelative(0, 0)
+                    vals.placeRelative(0, lab.height)
+                    act.placeRelative(w - act.width, lab.height + vals.height)
                 }
-            }
-            if (action != null) Row(verticalAlignment = Alignment.CenterVertically) { action() }
-        },
-    ) { measurables, constraints ->
-        // placeRelative mirrors for Arabic: label on the start side, control on the end side.
-        val w = constraints.maxWidth
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val act = measurables.getOrNull(1)?.measure(loose.copy(maxWidth = w))
-        val stacked = act != null && act.width > w * 0.6f
-        val labelMax = if (act == null || stacked) w else (w - act.width).coerceAtLeast(0)
-        val lab = measurables[0].measure(loose.copy(maxWidth = labelMax))
-        if (stacked) {
-            val h = lab.height + act!!.height
-            layout(w, h) {
-                lab.placeRelative(0, 0)
-                act.placeRelative(w - act.width, lab.height)
-            }
-        } else {
-            val h = maxOf(lab.height, act?.height ?: 0)
-            layout(w, h) {
-                lab.placeRelative(0, (h - lab.height) / 2)
-                act?.let { it.placeRelative(w - it.width, (h - it.height) / 2) }
+            } else if (valueBeside) {
+                val text = lab.height + vals.height
+                val h = maxOf(text, act?.height ?: 0)
+                layout(w, h) {
+                    lab.placeRelative(0, (h - text) / 2)
+                    vals.placeRelative(0, (h - text) / 2 + lab.height)
+                    act?.let { it.placeRelative(w - it.width, (h - it.height) / 2) }
+                }
+            } else {
+                // Label and control on the first line, the value full width under both.
+                val top = maxOf(lab.height, act!!.height)
+                layout(w, top + vals.height) {
+                    lab.placeRelative(0, (top - lab.height) / 2)
+                    act.placeRelative(w - act.width, (top - act.height) / 2)
+                    vals.placeRelative(0, top)
+                }
             }
         }
     }

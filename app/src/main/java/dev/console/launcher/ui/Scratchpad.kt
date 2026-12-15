@@ -89,7 +89,7 @@ fun Scratchpad(
             BasicText(tr("SCRATCH"), style = type.header)
             Spacer(Modifier.width(8.dp))
             BasicText(
-                if (value.isEmpty()) tr("EMPTY") else tr("{0} CH · SAVED", value.length),
+                if (value.isEmpty()) tr("NOTHING WRITTEN YET") else tr("{0} CH · SAVED", value.length),
                 style = type.readoutLabel,
             )
             Spacer(Modifier.weight(1f))

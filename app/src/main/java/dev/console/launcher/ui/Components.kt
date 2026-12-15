@@ -226,21 +226,40 @@ fun BracketButton(
     val haptics = rememberHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    // The text keeps its compact look; the touch area is at least 48dp tall (Android's
-    // minimum target), centred on it.
+    // Inside a settings row, TalkBack hears what the button changes: "Text size: larger".
+    val row = LocalRowLabel.current
+    val spoken = description ?: spokenSymbol(text).let { t -> if (!row.isNullOrEmpty()) "$row: $t" else if (t != text) t else null }
+    // The text keeps its compact look; the touch area is at least 48 × 48 dp (Android's
+    // minimum target), centred on it, with a little room either side so two buttons side by
+    // side are never one long target.
     Box(
         modifier
-            .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
+            .padding(horizontal = 2.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 haptics.tap()
                 onClick()
             }
-            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text = "[$text]", style = style.copy(color = if (pressed) Palette.Amber else color))
     }
+}
+
+/** The settings row a control sits in, so its buttons can say what they change. */
+val LocalRowLabel = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/** Spoken names for the symbol buttons (−, +, ‹, ›, ▶, ■), written for each language. */
+internal fun spokenSymbol(text: String): String = when (text) {
+    "−", "-" -> dev.console.launcher.i18n.tr("Smaller")
+    "+" -> dev.console.launcher.i18n.tr("Larger")
+    "‹" -> dev.console.launcher.i18n.tr("Previous")
+    "›" -> dev.console.launcher.i18n.tr("Next")
+    "▶" -> dev.console.launcher.i18n.tr("Play")
+    "■" -> dev.console.launcher.i18n.tr("Stop")
+    else -> text
 }
 
 // ---- Panel ---------------------------------------------------------------------------
@@ -366,6 +385,7 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
                             onSelect(key)
                         }
                     }
+                    .then(LocalRowLabel.current?.takeIf { it.isNotEmpty() }?.let { row -> Modifier.semantics { contentDescription = "$row: $label" } } ?: Modifier)
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {

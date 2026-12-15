@@ -358,7 +358,7 @@ object Geo {
 
     /** How a saved place is named: its place name, else its coordinates; Cairo before any. */
     fun placeLabel(located: Boolean, place: String?, lat: Double, lng: Double): String =
-        if (!located) dev.console.launcher.i18n.tr("CAIRO · NOT SET") else place ?: coordLabel(lat, lng)
+        if (!located) dev.console.launcher.i18n.tr("CAIRO") else place ?: coordLabel(lat, lng)
 
     fun coordLabel(lat: Double, lng: Double): String =
         "%.2f%s %.2f%s".format(Locale.US, abs(lat), if (lat >= 0) "N" else "S", abs(lng), if (lng >= 0) "E" else "W")

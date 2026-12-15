@@ -139,46 +139,68 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // dock and prompt (the thumb zone) never get pushed off screen.
                 // Reflow ([HomeFit]): measure what each panel takes and what's left for ATMOS;
                 // when that's too little, step the HUD and then the dock down, and back up
-                // when the room returns (e.g. a dock row removed).
+                // when the room returns (e.g. a dock row removed). When ATMOS shows all it has
+                // and room is still left, the clock and then the dock grow into it, and what
+                // remains is spread evenly between the panels.
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 var topH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 // Measured at least once: a top section squeezed to 0 then means "step down", not "not laid out yet".
                 var topMeasured by remember { mutableStateOf(false) }
                 var hudH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var weatherH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var weatherMaxed by remember { mutableStateOf(false) }
                 var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 val savings = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
+                val costs = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
                 var entered by remember { mutableStateOf<Pair<Int, Float>?>(null) }
                 // A new look, text size or set of panels changes every height the savings were
                 // measured with: start again from full and step down afresh, or a level entered
                 // under the old look can't find its way back up (weather left squeezed).
                 val activeRows = layout.tabs.firstOrNull { it.id == layout.activeId }?.rows
                 androidx.compose.runtime.LaunchedEffect(layout.look, layout.textScale, layout.hidden, layout.frequentRow, activeRows, hasWidget) {
-                    if (fitLevel != 0 || savings.isNotEmpty()) {
+                    if (fitLevel != 0 || savings.isNotEmpty() || costs.isNotEmpty()) {
                         savings.clear()
+                        costs.clear()
                         entered = null
                         fitLevel = 0
                     }
                 }
                 val weatherOn = "weather" !in layout.hidden
-                val gaps = 1 + (if (weatherOn) 1 else 0) + (if (hasWidget) 1 else 0)
                 val scratchShown = "scratchpad" !in layout.hidden
-                val offered = with(density) { (topH - hudH - (if (hasWidget) widgetH else 0) - (if (scratchShown) scratchH else 0) - (10 * gaps).dp.toPx()) }
+                val panels = 1 + (if (weatherOn) 1 else 0) + (if (hasWidget) 1 else 0) + (if (scratchShown) 1 else 0)
+                val gapsPx = with(density) { (10 * (panels - 1)).dp.toPx() }
+                val fixedPx = hudH + (if (hasWidget) widgetH else 0) + (if (scratchShown) scratchH else 0) + gapsPx
+                val offered = topH - fixedPx
+                val spare = offered - (if (weatherOn) weatherH else 0)
+                val maxed = !weatherOn || weatherMaxed
                 val need = if (weatherOn) with(density) { (104 * layout.textScale / 1.15f).dp.toPx() } else 1f
                 val margin = with(density) { 12.dp.toPx() }
-                androidx.compose.runtime.LaunchedEffect(offered, need) {
+                // First guesses at what growing costs; the real cost is measured on the way in.
+                val guess: (Int) -> Float = { lvl ->
+                    with(density) { if (lvl == -1) 40.dp.toPx() else ((activeRows ?: 2) * 22).dp.toPx() }
+                }
+                androidx.compose.runtime.LaunchedEffect(offered, need, spare, maxed) {
                     if (!topMeasured || hudH <= 0) return@LaunchedEffect
-                    // Record how much the level we just entered freed, for stepping back up.
+                    // Record what the level we just entered freed (stepping down) or cost
+                    // (growing), for deciding later whether to step back.
                     entered?.let { (lvl, before) ->
-                        if (fitLevel == lvl) savings[lvl] = (offered - before).coerceAtLeast(0f)
+                        if (fitLevel == lvl) {
+                            if (lvl > 0) savings[lvl] = (offered - before).coerceAtLeast(0f)
+                            else costs[lvl] = (before - spare).coerceAtLeast(0f)
+                        }
                         entered = null
                     }
-                    val n = HomeFit.next(fitLevel, offered, need, savings, margin)
-                    if (n > fitLevel) entered = n to offered
+                    val n = HomeFit.step(fitLevel, offered, need, spare, maxed, savings, costs, guess, margin)
+                    if (n > fitLevel && n > 0) entered = n to offered
+                    if (n < fitLevel && n < 0) entered = n to spare
                     if (n != fitLevel) fitLevel = n
                 }
-                Column(Modifier.weight(1f).onSizeChanged { topH = it.height; topMeasured = true }) {
+                Column(
+                    Modifier.weight(1f).onSizeChanged { topH = it.height; topMeasured = true },
+                    verticalArrangement = SpreadGaps,
+                ) {
                     LiveHud(
                         battery = batteryState,
                         storage = storageState,
@@ -193,8 +215,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                             else locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                         },
                     )
-                    Spacer(Modifier.height(10.dp))
-                    if ("weather" !in layout.hidden) {
+                    if (weatherOn) {
                         AtmosPanel(
                             state = weather,
                             place = weatherPlace.placeLabel,
@@ -202,14 +223,13 @@ fun HomeScreen(vm: LauncherViewModel) {
                             onUpdate = vm::refreshWeather,
                             // Measured last, with what's left: the panel fits its heads-up lines
                             // to that height, and the scratchpad below always gets its line.
-                            modifier = Modifier.weight(1f, fill = false).reveal(1),
+                            modifier = Modifier.weight(1f, fill = false).reveal(1).onSizeChanged { weatherH = it.height },
+                            onFit = { if (weatherMaxed != it) weatherMaxed = it },
                         )
-                        Spacer(Modifier.height(10.dp))
                     }
-                    WidgetPanel(vm = vm, modifier = Modifier.reveal(1).onSizeChanged { widgetH = it.height })
-                    if (hasWidget) Spacer(Modifier.height(10.dp))
+                    if (hasWidget) WidgetPanel(vm = vm, modifier = Modifier.reveal(1).onSizeChanged { widgetH = it.height })
                     // Folded to one line; opens over home when tapped.
-                    if ("scratchpad" !in layout.hidden) ScratchLine(
+                    if (scratchShown) ScratchLine(
                         text = layout.scratchpad,
                         math = layout.scratchMath,
                         onOpen = { vm.expand("scratch") },
@@ -231,6 +251,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     vm = vm,
                     modifier = Modifier.reveal(4),
                     slim = HomeFit.slimDock(fitLevel),
+                    tall = HomeFit.tallDock(fitLevel),
                 )
                 Spacer(Modifier.height(10.dp))
                 CommandLine(
@@ -383,4 +404,23 @@ private fun LiveHud(
         size = size,
         onSetLocation = onSetLocation,
     )
+}
+
+/**
+ * The top section's spacing: at least 10 dp between panels, and whatever height is left over
+ * shared out evenly between them, so home never ends in one blank band. Panels of no height
+ * take no gap.
+ */
+private object SpreadGaps : androidx.compose.foundation.layout.Arrangement.Vertical {
+    override val spacing = 10.dp
+    override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        val shown = sizes.count { it > 0 }
+        val min = spacing.roundToPx()
+        val gap = if (shown > 1) maxOf(min, (totalSize - sizes.sum()) / (shown - 1)) else 0
+        var y = 0
+        sizes.forEachIndexed { i, h ->
+            outPositions[i] = y
+            if (h > 0) y += h + gap
+        }
+    }
 }

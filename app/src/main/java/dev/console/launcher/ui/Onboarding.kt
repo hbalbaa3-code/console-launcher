@@ -177,8 +177,8 @@ private fun Title(text: String, sub: String) {
 @Composable
 private fun WelcomeStep() {
     val type = LocalType.current
-    BasicText(tr("> CONSOLE"), style = type.clock.copy(color = Palette.Amber))
-    BasicText(tr("LAUNCHER"), style = type.header.copy(letterSpacing = type.header.letterSpacing * 3))
+    BasicText(tr("> CONSOLE"), style = type.clock.copy(color = Palette.Amber), modifier = Modifier.backing())
+    BasicText(tr("LAUNCHER"), style = type.header.copy(letterSpacing = type.header.letterSpacing * 3), modifier = Modifier.backing())
     Spacer(Modifier.height(28.dp))
     BasicText(
         tr("A fast, quiet home screen. Your apps in tabs, live phone telemetry, and the day's prayer times at a glance. No feed, no ads, nothing tracked."),
@@ -186,15 +186,24 @@ private fun WelcomeStep() {
         modifier = Modifier.backing(),
     )
     Spacer(Modifier.height(24.dp))
-    listOf(
+    val rows = listOf(
         tr("TABS") to tr("Pin the apps you use, grouped your way."),
         tr("SEARCH") to tr("Swipe up and type two letters."),
         tr("TELEMETRY") to tr("Battery, free space and network, live."),
         tr("PRAYER") to tr("Five times, the next one counted down."),
-    ).forEach { (k, v) ->
+    )
+    // The labels' column is as wide as the longest label in this language, so every line
+    // starts in the same place in English and in Arabic.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val labelStyle = type.monoSmall.copy(color = Palette.Amber)
+    val labelW = remember(rows, labelStyle) {
+        with(density) { rows.maxOf { measurer.measure(it.first, labelStyle, softWrap = false, maxLines = 1).size.width }.toDp() + 12.dp }
+    }
+    rows.forEach { (k, v) ->
         Row(Modifier.padding(vertical = 5.dp).backing()) {
-            BasicText(k.padEnd(10, ' '), style = type.monoSmall.copy(color = Palette.Amber))
-            BasicText(v, style = type.monoSmall.copy(color = Palette.Text))
+            BasicText(k, style = labelStyle, softWrap = false, modifier = Modifier.width(labelW))
+            BasicText(v, style = type.monoSmall.copy(color = Palette.Text), modifier = Modifier.weight(1f))
         }
     }
 }
