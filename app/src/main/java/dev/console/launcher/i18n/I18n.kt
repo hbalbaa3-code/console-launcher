@@ -1,6 +1,9 @@
 package dev.console.launcher.i18n
 
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.core.content.edit
+import dev.console.launcher.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,8 +11,9 @@ import androidx.compose.runtime.setValue
 import java.util.Locale
 
 /**
- * Interface language. English strings are the keys; [ARABIC] holds the translations.
- * [lang] is snapshot state, so composables re-render when it changes.
+ * Interface language. The words live in res/values (English) and res/values-ar (Arabic), each
+ * written in its own language; [Strings] reads them. [isArabic] is snapshot state, so
+ * composables re-render when it changes.
  */
 object I18n {
     /** "auto" follows the phone's language; "en" or "ar" force one. */
@@ -20,6 +24,7 @@ object I18n {
         private set
 
     fun init(context: Context) {
+        Strings.init(context)
         apply(context.getSharedPreferences("app", Context.MODE_PRIVATE).getString("lang", "auto") ?: "auto")
     }
 
@@ -44,18 +49,24 @@ object I18n {
     }
 }
 
-/** Translate [key] (the English text) and fill {0}, {1}… with [args]. */
-fun tr(key: String, vararg args: Any?): String {
-    val base = if (I18n.isArabic) ARABIC[key] ?: key else key
-    if (args.isEmpty()) return base
-    var out = base
-    args.forEachIndexed { i, a -> out = out.replace("{$i}", a?.toString() ?: "") }
-    return out
-}
+/** The line [id] in the interface language, with {0}, {1}… filled from [args]. */
+fun tr(@StringRes id: Int, vararg args: Any?): String = fill(Strings.text(id, I18n.isArabic), args)
+
+/**
+ * A line found by its English, for labels kept in data as their English (menu and setting
+ * names, stored phrases). Text with no line of its own (a number, a name) is shown as given.
+ */
+fun tr(key: String, vararg args: Any?): String = trAs(I18n.isArabic, key, *args)
 
 /** [tr], but in the language given rather than the interface's (see [Script]). */
-fun trAs(arabic: Boolean, key: String, vararg args: Any?): String {
-    val base = if (arabic) ARABIC[key] ?: key else key
+fun trAs(arabic: Boolean, @StringRes id: Int, vararg args: Any?): String = fill(Strings.text(id, arabic), args)
+
+/** [tr] by English, in the language given. */
+fun trAs(arabic: Boolean, key: String, vararg args: Any?): String =
+    fill(Strings.idOf(key)?.let { Strings.text(it, arabic) } ?: key, args)
+
+private fun fill(base: String, args: Array<out Any?>): String {
+    if (args.isEmpty()) return base
     var out = base
     args.forEachIndexed { i, a -> out = out.replace("{$i}", a?.toString() ?: "") }
     return out
@@ -108,8 +119,12 @@ object Script {
     fun prayerShort(p: dev.console.launcher.data.Prayer): String = trAs(prayerArabic, p.short)
 
     /** A phrase about a prayer, in the prayer names' language, digits converted to match. */
-    fun prayerPhrase(key: String, vararg args: Any?): String =
-        digits(trAs(prayerArabic, key, *args), arabicDigits(prayerArabic))
+    fun prayerPhrase(@StringRes id: Int, vararg args: Any?): String =
+        digits(trAs(prayerArabic, id, *args), arabicDigits(prayerArabic))
+
+    /** [prayerPhrase] for a pattern with no words of its own ("{0} · {1}"). */
+    fun prayerPhrase(pattern: String, vararg args: Any?): String =
+        digits(trAs(prayerArabic, pattern, *args), arabicDigits(prayerArabic))
 
     /** A prayer time ("14:44") in the prayer digits. */
     fun prayerTime(s: String): String = digits(s, arabicDigits(prayerArabic))
@@ -117,38 +132,37 @@ object Script {
 
 /**
  * Counts and lengths of time, written the way each language says them rather than one
- * pattern filled in twice. English labels stay in instrument capitals ("24 MIN", "1 H 42 MIN");
- * Arabic follows number agreement: one, two, three to ten, eleven and up each take their own
- * form (دقيقة، دقيقتين، ٥ دقائق، ٢٤ دقيقة).
+ * pattern filled in twice (the plurals in res/values*). English labels stay in instrument
+ * capitals ("24 MIN", "1 H 42 MIN"); Arabic follows number agreement: one, two, three to ten,
+ * eleven and up each take their own form (دقيقة، دقيقتين، ٥ دقائق، ٢٤ دقيقة).
  */
 object Words {
     /**
-     * Arabic counted noun. [one] and [two] stand alone (no digit), [few] follows 3–10,
-     * [many] follows 11–99; round hundreds and 0 take [hundred] (the singular).
-     * [digits] turns the number into Arabic-Indic digits.
+     * The plural form a count takes: in Arabic 1 and 2 stand alone, 3–10 take "few", 11–99
+     * "many", round hundreds and 0 the singular; English has one and other. The same rules as
+     * Android's (CLDR), kept here so the JVM tests read the same forms.
      */
-    fun arabicCount(n: Int, one: String, two: String, few: String, many: String, hundred: String = one, digits: Boolean = false): String {
-        val num = Script.digits(n.toString(), digits)
-        val tail = n % 100
-        return when {
-            n == 1 -> one
-            n == 2 -> two
-            tail in 3..10 -> "$num $few"
-            tail in 11..99 -> "$num $many"
-            // 100, 101, 102, 200…: the hundred governs, singular.
-            else -> "$num $hundred"
-        }
+    fun quantity(n: Int, arabic: Boolean): String = when {
+        !arabic -> if (n == 1) "one" else "other"
+        n == 0 -> "zero"
+        n == 1 -> "one"
+        n == 2 -> "two"
+        n % 100 in 3..10 -> "few"
+        n % 100 in 11..99 -> "many"
+        else -> "other"
     }
 
+    private fun count(@PluralsRes id: Int, n: Int, arabic: Boolean, digits: Boolean = false): String =
+        Strings.plural(id, n, arabic).replace("{0}", Script.digits(n.toString(), digits))
+
     fun minutes(n: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String =
-        if (arabic) arabicCount(n, "دقيقة", "دقيقتين", "دقائق", "دقيقة", digits = digits) else "$n MIN"
+        count(R.plurals.minutes, n, arabic, digits)
 
     fun hours(n: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String =
-        if (arabic) arabicCount(n, "ساعة", "ساعتين", "ساعات", "ساعة", digits = digits) else "$n H"
+        count(R.plurals.hours, n, arabic, digits)
 
     /** "1 DAY", "3 DAYS"; "يوم واحد"، "يومان"، "٣ أيام". */
-    fun days(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "يوم واحد", "يومان", "أيام", "يومًا", "يوم") else if (n == 1) "1 DAY" else "$n DAYS"
+    fun days(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.days, n, arabic)
 
     /** A length of time in minutes: "24 MIN", "1 H 42 MIN", "3 H"; "ساعة و٤٢ دقيقة". */
     fun span(totalMinutes: Int, arabic: Boolean = I18n.isArabic, digits: Boolean = false): String {
@@ -158,32 +172,25 @@ object Words {
         return when {
             h == 0 -> minutes(r, arabic, digits)
             r == 0 -> hours(h, arabic, digits)
-            arabic -> hours(h, true, digits) + " و" + minutes(r, true, digits)
-            else -> "${hours(h, false)} ${minutes(r, false)}"
+            else -> trAs(arabic, R.string.span_hours_minutes, hours(h, arabic, digits), minutes(r, arabic, digits))
         }
     }
 
     /** "3 WIDGETS" / "٣ أدوات". */
-    fun widgets(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "أداة واحدة", "أداتان", "أدوات", "أداة", "أداة") else if (n == 1) "1 WIDGET" else "$n WIDGETS"
+    fun widgets(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.widgets, n, arabic)
 
     /** "212 APPS" / "٢١٢ تطبيقًا"-style counts of apps. */
-    fun apps(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "تطبيق واحد", "تطبيقان", "تطبيقات", "تطبيقًا", "تطبيق") else if (n == 1) "1 APP" else "$n APPS"
+    fun apps(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.apps, n, arabic)
 
     /** "2 ROWS" / "صفّان". */
-    fun rows(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "صفّ واحد", "صفّان", "صفوف", "صفًّا", "صفّ") else if (n == 1) "1 ROW" else "$n ROWS"
+    fun rows(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.rows, n, arabic)
 
     /** "8 SLOTS" / "٨ خانات". */
-    fun slots(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "خانة واحدة", "خانتان", "خانات", "خانةً", "خانة") else if (n == 1) "1 SLOT" else "$n SLOTS"
+    fun slots(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.slots, n, arabic)
 
     /** "3 TABS" / "٣ تبويبات". */
-    fun tabs(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "تبويب واحد", "تبويبان", "تبويبات", "تبويبًا", "تبويب") else if (n == 1) "1 TAB" else "$n TABS"
+    fun tabs(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.tabs, n, arabic)
 
     /** "212 SEARCHES" / "٢١٢ عملية بحث". */
-    fun searches(n: Int, arabic: Boolean = I18n.isArabic): String =
-        if (arabic) arabicCount(n, "عملية بحث واحدة", "عمليتا بحث", "عمليات بحث", "عملية بحث", "عملية بحث") else if (n == 1) "1 SEARCH" else "$n SEARCHES"
+    fun searches(n: Int, arabic: Boolean = I18n.isArabic): String = count(R.plurals.searches, n, arabic)
 }

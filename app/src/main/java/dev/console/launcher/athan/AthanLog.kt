@@ -1,5 +1,7 @@
 package dev.console.launcher.athan
 
+import dev.console.launcher.R
+
 import android.content.Context
 import android.content.SharedPreferences
 import dev.console.launcher.DirectBoot
@@ -122,16 +124,17 @@ object AthanLog {
      * its own words in each language; anything unknown is shown as stored.
      */
     fun describe(detail: String, arabic: Boolean): String {
-        fun t(key: String, vararg a: Any?) = dev.console.launcher.i18n.trAs(arabic, key, *a)
+        fun t(id: Int, vararg a: Any?) = dev.console.launcher.i18n.trAs(arabic, id, *a)
+        fun stored(key: String) = dev.console.launcher.i18n.trAs(arabic, key)
         fun span(min: Int) = dev.console.launcher.i18n.Words.span(min, arabic)
-        LATE.matchEntire(detail)?.let { return t("{0} LATE", span(it.groupValues[1].toInt())) }
-        TOO_LATE.matchEntire(detail)?.let { return t("TOO LATE TO PLAY (OVER {0})", span(it.groupValues[1].toInt())) }
-        COULD_NOT.matchEntire(detail)?.let { return t("COULD NOT START PLAYING ({0})", it.groupValues[1]) }
+        LATE.matchEntire(detail)?.let { return t(R.string.s_0_late, span(it.groupValues[1].toInt())) }
+        TOO_LATE.matchEntire(detail)?.let { return t(R.string.too_late_to_play_over_0, span(it.groupValues[1].toInt())) }
+        COULD_NOT.matchEntire(detail)?.let { return t(R.string.could_not_start_playing_0, it.groupValues[1]) }
         ARMED_AT.matchEntire(detail)?.let { m ->
             val rest = m.groupValues[2].removePrefix(" · ")
-            return t("FOR {0}", clock(m.groupValues[1].toLong(), arabic)) + if (rest.isEmpty()) "" else " · " + t(rest)
+            return t(R.string.for_0, clock(m.groupValues[1].toLong(), arabic)) + if (rest.isEmpty()) "" else " · " + stored(rest)
         }
-        return t(detail)
+        return stored(detail)
     }
 
     /**

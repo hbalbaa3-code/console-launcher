@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
@@ -76,20 +78,20 @@ fun AppMenu(
             MenuRule()
         }
         if (dockTab != null && dockSlot != null) {
-            MenuItem(tr("MOVE")) {
+            MenuItem(tr(R.string.move)) {
                 haptics.arm()
                 onDismiss()
                 vm.startMove(dockSlot)
             }
-            MenuItem(tr("UNPIN")) { act { vm.unpin(dockTab, app) } }
-            MenuItem(tr("RENAME LABEL")) { act { vm.labelEdit = app } }
+            MenuItem(tr(R.string.unpin)) { act { vm.unpin(dockTab, app) } }
+            MenuItem(tr(R.string.rename_label)) { act { vm.labelEdit = app } }
         } else {
             val pinned = remember(app.key, expanded, layout) { vm.pinnedTabIds(app) }
             layout.tabs.forEach { tab ->
                 if (tab.id in pinned) {
-                    MenuItem(tr("UNPIN ← {0}", tab.name), Palette.Dim) { act { vm.unpin(tab, app) } }
+                    MenuItem(tr(R.string.unpin_0, tab.name), Palette.Dim) { act { vm.unpin(tab, app) } }
                 } else {
-                    MenuItem(tr("PIN → {0}", tab.name)) {
+                    MenuItem(tr(R.string.pin_0, tab.name)) {
                         onDismiss()
                         if (vm.pin(tab, app)) haptics.confirm() else haptics.reject()
                     }
@@ -98,11 +100,11 @@ fun AppMenu(
         }
         if (dockTab == null) {
             val hidden = remember(app.key, expanded, layout) { vm.isHidden(app) }
-            MenuItem(if (hidden) tr("SHOW IN LIST") else tr("HIDE FROM LIST"), if (hidden) Palette.Text else Palette.Dim) {
+            MenuItem(if (hidden) tr(R.string.show_in_list) else tr(R.string.hide_from_list), if (hidden) Palette.Text else Palette.Dim) {
                 act { vm.setAppHidden(app, !hidden) }
             }
         }
-        MenuItem(tr("APP INFO")) {
+        MenuItem(tr(R.string.app_info)) {
             act {
                 val (rect, _) = launchArgs(view, bounds.value)
                 vm.appInfo(app, rect)
@@ -111,7 +113,7 @@ fun AppMenu(
         // Apart from the rest, so it is never hit on the way to APP INFO.
         MenuRule()
         androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        MenuItem(tr("UNINSTALL"), Palette.Alert) { act { vm.uninstall(app) } }
+        MenuItem(tr(R.string.uninstall), Palette.Alert) { act { vm.uninstall(app) } }
     }
 }
 

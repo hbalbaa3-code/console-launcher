@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +67,7 @@ fun CommandLine(
             .testTag("console-bar")
             // The primary control on the screen: the only panel framed in the accent at rest.
             .panel(border = if (pressed) Palette.Amber else Palette.LineActive)
-            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = tr("Search apps and commands")) {
+            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = tr(R.string.search_apps_and_commands)) {
                 haptics.tap()
                 if (moveActive) onCancelMove() else onOpen()
             }
@@ -98,7 +100,7 @@ fun CommandLine(
                 // A tip takes two lines at most, a little smaller if it must; one that still won't fit
                 // gives way to the plain prompt.
                 FitText(
-                    listOf(rotatingHint(), tr("Search apps or commands")),
+                    listOf(rotatingHint(), tr(R.string.search_apps_or_commands)),
                     type.mono.copy(color = Palette.Dim),
                     Modifier.weight(1f, fill = false),
                     maxLines = 2,
@@ -110,10 +112,10 @@ fun CommandLine(
         }
         val undo = flash?.undo
         when {
-            undo != null -> BracketButton(tr("UNDO"), onClick = undo, color = Palette.Amber)
-            moveActive -> BracketButton(tr("CANCEL"), onClick = onCancelMove, color = Palette.Amber)
+            undo != null -> BracketButton(tr(R.string.undo), onClick = undo, color = Palette.Amber)
+            moveActive -> BracketButton(tr(R.string.cancel), onClick = onCancelMove, color = Palette.Amber)
             else -> {
-                BracketButton(tr("SYS"), onClick = onSys)
+                BracketButton(tr(R.string.sys), onClick = onSys)
             }
         }
     }

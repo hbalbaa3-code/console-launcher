@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,26 +139,26 @@ internal fun PrayerStrip(
             SoundMark(waves = 2, color = Palette.Amber, size = 12.dp)
             Spacer(Modifier.width(8.dp))
             FitText(
-                listOf(Script.prayerPhrase("{0} · ATHAN PLAYING", Script.prayer(p))),
+                listOf(Script.prayerPhrase(R.string.s_0_athan_playing, Script.prayer(p))),
                 type.readout.copy(color = Palette.Amber, fontWeight = FontWeight.Bold),
                 Modifier.weight(1f),
                 maxLines = 2,
                 digits = false,
             )
-            BracketButton(tr("STOP"), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
+            BracketButton(tr(R.string.stop), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
         } }
         Spacer(Modifier.height(8.dp))
     } else if (hero) {
         val (caption, bigText, at) = when {
             recent != null -> Triple(
-                Script.prayerPhrase("{0} BEGAN", Script.prayer(recent.first)),
+                Script.prayerPhrase(R.string.s_0_began, Script.prayer(recent.first)),
                 // Under a minute: "NOW", not "0 MIN AGO".
-                if (recent.second < 1) Script.prayerPhrase("NOW") else Script.prayerPhrase("{0} AGO", Words.minutes(recent.second.toInt(), ar, dig)),
+                if (recent.second < 1) Script.prayerPhrase(R.string.now) else Script.prayerPhrase(R.string.s_0_ago, Words.minutes(recent.second.toInt(), ar, dig)),
                 day.times.getValue(recent.first),
             )
             else -> Triple(
-                Script.prayerPhrase("NEXT · {0}", Script.prayer(next.prayer)),
-                Script.prayerPhrase("IN {0}", Words.span(next.minutesLeft.toInt(), ar, dig)),
+                Script.prayerPhrase(R.string.next_0, Script.prayer(next.prayer)),
+                Script.prayerPhrase(R.string.in_0, Words.span(next.minutesLeft.toInt(), ar, dig)),
                 next.at,
             )
         }
@@ -193,7 +195,7 @@ internal fun PrayerStrip(
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                BasicText(Script.prayerPhrase("AT"), style = type.readoutLabel.copy(color = Palette.Dim))
+                BasicText(Script.prayerPhrase(R.string.at), style = type.readoutLabel.copy(color = Palette.Dim))
                 Row(verticalAlignment = Alignment.Bottom) {
                     BasicText(timeOf(at), style = type.readout.copy(color = Palette.Text))
                     val ap = ampm(at)
@@ -208,11 +210,11 @@ internal fun PrayerStrip(
     } else {
         // MINI home: one line.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("PRAYER"), style = type.readoutLabel)
+            BasicText(tr(R.string.prayer), style = type.readoutLabel)
             Spacer(Modifier.weight(1f))
             BasicText(
-                if (recent != null) Script.prayerPhrase("{0} · {1} AGO", Script.prayer(recent.first), Words.minutes(recent.second.toInt(), ar, dig))
-                else Script.prayerPhrase("{0} IN {1}", Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
+                if (recent != null) Script.prayerPhrase(R.string.s_0_1_ago, Script.prayer(recent.first), Words.minutes(recent.second.toInt(), ar, dig))
+                else Script.prayerPhrase(R.string.s_0_in_1, Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
                 style = type.readoutLabel.copy(color = if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
@@ -310,16 +312,16 @@ internal fun PrayerStrip(
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             HudText(
-                "▲ " + tr("SHOWING CAIRO TIMES"),
+                "▲ " + tr(R.string.showing_cairo_times),
                 style = type.readoutLabel.copy(color = Palette.Caution),
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            BracketButton(tr("USE MINE"), onClick = onSetLocation, color = Palette.Caution, description = tr("Use this phone's location for prayer times"))
+            BracketButton(tr(R.string.use_mine), onClick = onSetLocation, color = Palette.Caution, description = tr(R.string.use_this_phone_s_location_for_prayer_times))
         }
     } else if (inexact) {
         Spacer(Modifier.height(8.dp))
-        Tag(tr("PRAYER ALERTS MAY COME LATE"))
+        Tag(tr(R.string.prayer_alerts_may_come_late))
     }
     if (peek) {
         val sunrise = day.sunrise
@@ -328,7 +330,7 @@ internal fun PrayerStrip(
         Rule()
         Spacer(Modifier.height(6.dp))
         Row {
-            listOf(tr("SUNRISE") to sunrise, tr("LAST THIRD OF THE NIGHT") to third).forEach { (label, at) ->
+            listOf(tr(R.string.sunrise) to sunrise, tr(R.string.last_third_of_the_night) to third).forEach { (label, at) ->
                 Column(Modifier.weight(1f)) {
                     BasicText(label, style = type.readoutLabel, maxLines = 1)
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -348,19 +350,19 @@ internal fun PrayerStrip(
         Spacer(Modifier.height(6.dp))
         HudText(
             cfg.placeLabel + " · " +
-                (if (cfg.method == "auto") tr("AUTO") + " · " else "") + tr(cfg.resolvedMethod.label) +
-                (if (cfg.asrFactor == 2) " · " + tr("HANAFI") else ""),
+                (if (cfg.method == "auto") tr(R.string.auto) + " · " else "") + tr(cfg.resolvedMethod.label) +
+                (if (cfg.asrFactor == 2) " · " + tr(R.string.hanafi) else ""),
             style = type.readoutLabel,
         )
         val qibla = remember(cfg.lat, cfg.lng) {
             kotlin.math.round(dev.console.launcher.data.Qibla.bearing(cfg.lat, cfg.lng)).toInt().toString() to
                 dev.console.launcher.data.Qibla.roundedKm(dev.console.launcher.data.Qibla.distanceKm(cfg.lat, cfg.lng)).toString()
         }
-        HudText(tr("QIBLA {0}° FROM NORTH · {1} KM · SEARCH QIBLA FOR THE COMPASS", qibla.first, qibla.second), style = type.readoutLabel)
+        HudText(tr(R.string.qibla_0_from_north_1_km_search_qibla_for_the, qibla.first, qibla.second), style = type.readoutLabel)
         val adjusted = Prayer.entries.zip(cfg.offsets).filter { it.second != 0 }
         HudText(
-            if (adjusted.isEmpty()) tr("CALCULATED ON THE PHONE · NO MINUTE ADJUSTMENTS")
-            else tr("CALCULATED ON THE PHONE · ADJUSTED {0}", adjusted.joinToString(" ") { tr(it.first.short) + (if (it.second > 0) "+" else "") + it.second }),
+            if (adjusted.isEmpty()) tr(R.string.calculated_on_the_phone_no_minute_adjustment)
+            else tr(R.string.calculated_on_the_phone_adjusted_0, adjusted.joinToString(" ") { tr(it.first.short) + (if (it.second > 0) "+" else "") + it.second }),
             style = type.readoutLabel,
         )
     }

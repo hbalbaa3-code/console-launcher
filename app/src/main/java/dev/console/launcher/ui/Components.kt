@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -253,12 +255,12 @@ val LocalRowLabel = androidx.compose.runtime.compositionLocalOf<String?> { null 
 
 /** Spoken names for the symbol buttons (−, +, ‹, ›, ▶, ■), written for each language. */
 internal fun spokenSymbol(text: String): String = when (text) {
-    "−", "-" -> dev.console.launcher.i18n.tr("Smaller")
-    "+" -> dev.console.launcher.i18n.tr("Larger")
-    "‹" -> dev.console.launcher.i18n.tr("Previous")
-    "›" -> dev.console.launcher.i18n.tr("Next")
-    "▶" -> dev.console.launcher.i18n.tr("Play")
-    "■" -> dev.console.launcher.i18n.tr("Stop")
+    "−", "-" -> dev.console.launcher.i18n.tr(R.string.smaller)
+    "+" -> dev.console.launcher.i18n.tr(R.string.larger_2)
+    "‹" -> dev.console.launcher.i18n.tr(R.string.previous)
+    "›" -> dev.console.launcher.i18n.tr(R.string.next_2)
+    "▶" -> dev.console.launcher.i18n.tr(R.string.play)
+    "■" -> dev.console.launcher.i18n.tr(R.string.stop_2)
     else -> text
 }
 
@@ -462,7 +464,7 @@ fun CloseKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
-            "×  " + dev.console.launcher.i18n.tr("CLOSE"),
+            "×  " + dev.console.launcher.i18n.tr(R.string.close),
             style = type.chip.copy(color = if (ink) Palette.OnTag else Palette.Text),
             maxLines = 1,
         )
@@ -522,7 +524,7 @@ fun AccentSwatch(
                 role = Role.RadioButton,
                 onClick = onPick,
             )
-            .semantics { contentDescription = dev.console.launcher.i18n.tr("Accent {0}", dev.console.launcher.i18n.tr(a.label)) },
+            .semantics { contentDescription = dev.console.launcher.i18n.tr(R.string.accent_0, dev.console.launcher.i18n.tr(a.label)) },
         contentAlignment = Alignment.Center,
     ) {
         Box(

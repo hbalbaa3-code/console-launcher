@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import dev.console.launcher.data.PrayerStore
 import dev.console.launcher.data.Weather
@@ -52,7 +54,7 @@ class AtmosCoordinator(
             val moved = if (prayerInUse || enabled()) runCatching { prayer.autoLocate() }.getOrNull() else null
             if (moved != null) dev.console.launcher.Trail.log("place moved %.0f km".format(java.util.Locale.US, moved.km.coerceAtMost(99_999.0)))
             if (moved?.notable == true) {
-                flash(if (prayerInUse) tr("LOCATION · {0} · PRAYER TIMES UPDATED", moved.label) else tr("WEATHER LOCATION · {0}", moved.label), false, 5_000)
+                flash(if (prayerInUse) tr(R.string.location_0_prayer_times_updated, moved.label) else tr(R.string.weather_location_0, moved.label), false, 5_000)
             }
             if (enabled()) {
                 val p = prayer.config.value
@@ -75,7 +77,7 @@ class AtmosCoordinator(
     fun refreshNow() {
         scope.launch {
             val auto = prayer.config.value.autoLocate
-            if (auto) flash(tr("CHECKING LOCATION…"), false, 45_000)
+            if (auto) flash(tr(R.string.checking_location), false, 45_000)
             val check = if (auto) runCatching { prayer.checkNow() }.getOrNull() else null
             val p = prayer.config.value
             weather.refresh(p.lat, p.lng, force = true)
@@ -92,12 +94,12 @@ class AtmosCoordinator(
                     },
             )
             when {
-                s.error != null -> flash(tr("WEATHER: {0} · KEPT THE LAST READING", tr(s.error)), true, 2_500)
-                !auto -> flash(tr("WEATHER FOR {0} · FIXED PLACE · [AUTO] IN [SYS] → WEATHER FOLLOWS YOU", p.placeLabel), false, 4_000)
-                moved != null -> flash(tr("WEATHER LOCATION · {0}", moved.label), false, 4_000)
-                check?.auto == false -> flash(tr("NO LOCATION ACCESS · WEATHER FOR {0}", p.placeLabel), true, 3_000)
-                check?.fix != true -> flash(tr("NO LOCATION FIX · WEATHER FOR {0}", p.placeLabel), true, 3_000)
-                else -> flash(tr("UPDATED · {0}", p.placeLabel), false, 1_500)
+                s.error != null -> flash(tr(R.string.weather_0_kept_the_last_reading, tr(s.error)), true, 2_500)
+                !auto -> flash(tr(R.string.weather_for_0_fixed_place_auto_in_sys_weathe, p.placeLabel), false, 4_000)
+                moved != null -> flash(tr(R.string.weather_location_0, moved.label), false, 4_000)
+                check?.auto == false -> flash(tr(R.string.no_location_access_weather_for_0, p.placeLabel), true, 3_000)
+                check?.fix != true -> flash(tr(R.string.no_location_fix_weather_for_0, p.placeLabel), true, 3_000)
+                else -> flash(tr(R.string.updated_0, p.placeLabel), false, 1_500)
             }
         }
     }

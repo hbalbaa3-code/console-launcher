@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -110,7 +112,7 @@ fun AtmosPanel(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClickLabel = tr("Open weather details"),
+                onClickLabel = tr(R.string.open_weather_details),
             ) { onExpand() },
     ) {
         androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, bottom = 8.dp)) { c ->
@@ -140,7 +142,7 @@ fun AtmosPanel(
                     }
                     if (shown < rows.size) {
                         val more = one("more${rows.size - shown}") {
-                            HudText(tr("+{0} MORE · TAP", rows.size - shown), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
+                            HudText(tr(R.string.s_0_more_tap, rows.size - shown), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
                         }
                         // Make room for it by leaving out one more line if needed.
                         while (shown > 0 && used + more.sumOf { it.height } > maxH) {
@@ -177,9 +179,9 @@ private fun AtmosEmpty(state: WeatherState) {
     val type = LocalType.current
     HudText(
         when {
-            state.loading -> tr("FIRST READING…")
-            state.error != null -> tr("NO READING · {0}", tr(state.error))
-            else -> tr("NO READING YET")
+            state.loading -> tr(R.string.first_reading)
+            state.error != null -> tr(R.string.no_reading_0, tr(state.error))
+            else -> tr(R.string.no_reading_yet)
         },
         style = type.readoutLabel.copy(color = if (state.error != null) Palette.Alert else Palette.Dim),
         modifier = Modifier.padding(vertical = 8.dp),
@@ -202,15 +204,15 @@ private fun AtmosReading(w: WeatherData) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             HudText(
-                skyLabel(w.sky) + " · " + tr("FEELS {0}°", Weather.fmt(w.feels)).replace(" ", nb),
+                skyLabel(w.sky) + " · " + tr(R.string.feels_0, Weather.fmt(w.feels)).replace(" ", nb),
                 style = type.readoutLabel.copy(color = Palette.Text),
             )
             Spacer(Modifier.height(2.dp))
             val parts = buildList {
                 w.today?.let { add("↑" + Weather.fmt(it.max) + "°" + nb + "↓" + Weather.fmt(it.min) + "°") }
-                add(tr("HUM") + nb + "${w.humidity}%")
-                add(tr("WIND") + nb + Weather.fmt(w.windKmh) + nb + tr(Weather.compass(w.windFrom)))
-                add(tr("UV") + nb + Weather.fmt(w.uv))
+                add(tr(R.string.hum) + nb + "${w.humidity}%")
+                add(tr(R.string.wind) + nb + Weather.fmt(w.windKmh) + nb + tr(Weather.compass(w.windFrom)))
+                add(tr(R.string.uv) + nb + Weather.fmt(w.uv))
             }
             HudText(parts.joinToString("  "), style = type.readoutLabel.copy(color = Palette.Dim))
         }
@@ -290,7 +292,7 @@ private fun OutlookBlock(o: dev.console.launcher.data.Outlook, max: Int) {
             Box(Modifier.weight(1f).height(1.dp).background(Palette.Line))
             if (o.lines.size > max) {
                 Spacer(Modifier.width(8.dp))
-                HudText(tr("+{0} MORE", o.lines.size - max), style = type.readoutLabel)
+                HudText(tr(R.string.s_0_more, o.lines.size - max), style = type.readoutLabel)
             }
         }
         o.lines.take(max).forEach { OutlookRow(it) }
@@ -324,8 +326,8 @@ private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boo
 @Composable
 private fun outlookClock(): Pair<(LocalDateTime) -> String, (LocalDateTime) -> String> {
     val h24 = UiPrefs.clock24h
-    val tmrw = tr("TMRW")
-    val midnight = tr("MIDNIGHT")
+    val tmrw = tr(R.string.tmrw)
+    val midnight = tr(R.string.midnight)
     return remember(h24, tmrw, midnight) {
         val f = if (h24) DateTimeFormatter.ofPattern("HH:mm", Locale.US) else DateTimeFormatter.ofPattern("h a", dev.console.launcher.i18n.I18n.locale)
         val start: (LocalDateTime) -> String = { t ->
@@ -339,10 +341,10 @@ private fun outlookClock(): Pair<(LocalDateTime) -> String, (LocalDateTime) -> S
 
 /** Under the sheet's header: "FOLLOWS YOU · CHECKED 12 MIN AGO", or that the place is fixed. */
 fun atmosPlaceStatus(p: dev.console.launcher.data.WeatherPlace, nowMs: Long = System.currentTimeMillis()): String = when {
-    !p.auto -> tr("FIXED PLACE · [AUTO] IN [SYS] → WEATHER TO FOLLOW YOU")
-    !p.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
-    p.checkedAt <= 0L -> tr("FOLLOWS YOU · NOT CHECKED YET")
-    else -> Weather.ageLabel(((nowMs - p.checkedAt) / 60_000L).coerceAtLeast(0L)).let { (k, a) -> tr("FOLLOWS YOU · CHECKED {0}", tr(k, *a.toTypedArray())) }
+    !p.auto -> tr(R.string.fixed_place_auto_in_sys_weather_to_follow_yo)
+    !p.located -> tr(R.string.follows_you_cairo_until_the_first_location_c)
+    p.checkedAt <= 0L -> tr(R.string.follows_you_not_checked_yet)
+    else -> Weather.ageLabel(((nowMs - p.checkedAt) / 60_000L).coerceAtLeast(0L)).let { (k, a) -> tr(R.string.follows_you_checked_0, tr(k, *a.toTypedArray())) }
 }
 
 /** UV now and today's peak, with the hour of the peak when the hours show it. */
@@ -351,9 +353,9 @@ internal fun uvNowPeak(w: WeatherData, hourFmt: DateTimeFormatter): String {
     // The peak's hour, when it is still ahead today; a peak already passed gets no hour.
     val ahead = w.hours.filter { it.at.toLocalDate() == w.now.toLocalDate() }.maxByOrNull { it.uv }
     return if (ahead != null && ahead.uv > w.uv && ahead.uv >= peak - 0.05) {
-        tr("NOW {0} · PEAK {1} AT {2}", Weather.fmt(w.uv), Weather.fmt(peak), ahead.at.format(hourFmt))
+        tr(R.string.now_0_peak_1_at_2, Weather.fmt(w.uv), Weather.fmt(peak), ahead.at.format(hourFmt))
     } else {
-        tr("NOW {0} · PEAK {1}", Weather.fmt(w.uv), Weather.fmt(peak))
+        tr(R.string.now_0_peak_1, Weather.fmt(w.uv), Weather.fmt(peak))
     }
 }
 
@@ -389,7 +391,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     .padding(start = 14.dp, end = 14.dp, top = 14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HudText(tr("ATMOS"), style = type.header.copy(color = Palette.Amber))
+                    HudText(tr(R.string.atmos), style = type.header.copy(color = Palette.Amber))
                     Spacer(Modifier.width(8.dp))
                     FitText(placeOptions(place), type.readoutLabel, Modifier.weight(1f), maxLines = 2, minScale = 0.92f)
                 }
@@ -397,8 +399,8 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                 HudText(placeStatus, style = type.readoutLabel.copy(color = Palette.Faint), maxLines = 2)
                 val w = state.data
                 if (w == null) {
-                    HudText(tr("NO READING YET"), style = type.readoutLabel, modifier = Modifier.padding(vertical = 16.dp))
-                    BracketButton(tr("UPDATE"), onClick = onUpdate, color = Palette.Amber)
+                    HudText(tr(R.string.no_reading_yet), style = type.readoutLabel, modifier = Modifier.padding(vertical = 16.dp))
+                    BracketButton(tr(R.string.update), onClick = onUpdate, color = Palette.Amber)
                     return@Column
                 }
                 Spacer(Modifier.height(10.dp))
@@ -424,13 +426,13 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                 // explanation opens under that row (one at a time, tap again to close).
                 val hourFmt = clockHourFormat()
                 val cells = buildList {
-                    add(Triple(Gauge.FEELS, tr("FEELS"), Weather.fmt(w.feels) + "°"))
-                    add(Triple(Gauge.HUMIDITY, tr("HUMIDITY"), "${w.humidity}%"))
-                    add(Triple(Gauge.WIND, tr("WIND"), Weather.fmt(w.windKmh) + " " + tr("KM/H") + " " + tr(Weather.compass(w.windFrom))))
-                    add(Triple(Gauge.UV, tr("UV"), uvNowPeak(w, hourFmt)))
+                    add(Triple(Gauge.FEELS, tr(R.string.feels), Weather.fmt(w.feels) + "°"))
+                    add(Triple(Gauge.HUMIDITY, tr(R.string.humidity), "${w.humidity}%"))
+                    add(Triple(Gauge.WIND, tr(R.string.wind), Weather.fmt(w.windKmh) + " " + tr(R.string.km_h) + " " + tr(Weather.compass(w.windFrom))))
+                    add(Triple(Gauge.UV, tr(R.string.uv), uvNowPeak(w, hourFmt)))
                     // The number and its unit stay together on one line, in that order.
-                    w.dust?.let { add(Triple(Gauge.DUST, tr("DUST"), tr("{0} µg/m³", Weather.fmt(it)))) }
-                    w.pm10?.let { add(Triple(Gauge.PM10, tr("PM10"), tr("{0} µg/m³", Weather.fmt(it)))) }
+                    w.dust?.let { add(Triple(Gauge.DUST, tr(R.string.dust), tr(R.string.s_0_g_m, Weather.fmt(it)))) }
+                    w.pm10?.let { add(Triple(Gauge.PM10, tr(R.string.pm10), tr(R.string.s_0_g_m, Weather.fmt(it)))) }
                 }
                 var open by remember { mutableStateOf<Gauge?>(null) }
                 cells.chunked(2).forEach { pair ->
@@ -441,7 +443,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                                 Modifier
                                     .weight(1f)
                                     .panel(shape = Shapes.Tile, fill = if (on) Palette.Card else Palette.Canvas, border = if (on) Palette.LineActive else Palette.Line)
-                                    .clickable(onClickLabel = tr("WHAT IT MEANS")) {
+                                    .clickable(onClickLabel = tr(R.string.what_it_means)) {
                                         open = if (on) null else g
                                         dev.console.launcher.Trail.log("atmos explain: " + if (on) "close" else g.name.lowercase())
                                     }
@@ -471,13 +473,13 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                         }
                     }
                 }
-                HudText(tr("TAP A READING TO SEE WHAT IT MEANS"), style = type.readoutLabel.copy(color = Palette.Faint))
+                HudText(tr(R.string.tap_a_reading_to_see_what_it_means), style = type.readoutLabel.copy(color = Palette.Faint))
                 Spacer(Modifier.height(8.dp))
-                SheetLabel(tr("NEXT 24 HOURS"))
+                SheetLabel(tr(R.string.next_24_hours))
                 TempTrace(w.hours.take(24), Modifier.fillMaxWidth().height(40.dp))
                 TraceLabels(w.hours.take(24), every = 6)
                 Spacer(Modifier.height(12.dp))
-                SheetLabel(tr("WEEK"), end = if (w.days.take(6).any { it.rain >= 10 }) tr("RAIN") else null)
+                SheetLabel(tr(R.string.week), end = if (w.days.take(6).any { it.rain >= 10 }) tr(R.string.rain) else null)
                 val lo = w.days.minOfOrNull { it.min } ?: 0.0
                 val hi = w.days.maxOfOrNull { it.max } ?: 1.0
                 w.days.take(6).forEachIndexed { i, d -> DayRow(d, i == 0, lo, hi) }
@@ -487,7 +489,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                         val fmt = clockFormat()
                         val mins = Weather.minutesUntil(t.sunrise, t.sunset)
                         HudText(
-                            tr("SUNRISE {0} · SUNSET {1} · DAYLIGHT {2}H {3}M", t.sunrise.format(fmt), t.sunset.format(fmt), (mins / 60).toString(), "%02d".format(Locale.US, mins % 60)),
+                            tr(R.string.sunrise_0_sunset_1_daylight_2_h_3_m, t.sunrise.format(fmt), t.sunset.format(fmt), (mins / 60).toString(), "%02d".format(Locale.US, mins % 60)),
                             style = type.readoutLabel.copy(color = Palette.Dim),
                         )
                     }
@@ -496,11 +498,11 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val (age, args) = Weather.ageLabel(Weather.ageMinutes(w, now))
                     HudText(
-                        tr("DATA · OPEN-METEO.COM") + " · " + tr(age, *args.toTypedArray()),
+                        tr(R.string.data_open_meteo_com) + " · " + tr(age, *args.toTypedArray()),
                         style = type.readoutLabel,
                         modifier = Modifier.weight(1f),
                     )
-                    BracketButton(if (state.loading) tr("UPDATING…") else tr("UPDATE"), onClick = onUpdate, color = Palette.Amber)
+                    BracketButton(if (state.loading) tr(R.string.updating) else tr(R.string.update), onClick = onUpdate, color = Palette.Amber)
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -523,7 +525,7 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
 private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdate: () -> Unit) {
     val type = LocalType.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        HudText(tr("ATMOS"), style = type.header)
+        HudText(tr(R.string.atmos), style = type.header)
         Spacer(Modifier.width(8.dp))
         // The place never ends in "…": the long name, then just its first part, then wrapped.
         FitText(placeOptions(place), style = type.readoutLabel, modifier = Modifier.weight(1f), maxLines = 2, minScale = 0.92f)
@@ -531,9 +533,9 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
         val age = w?.let { Weather.ageMinutes(it, nowMs) }
         val stale = age != null && age >= Weather.STALE_MINUTES
         val label = when {
-            state.loading -> tr("SYNC…")
+            state.loading -> tr(R.string.sync)
             age == null -> ""
-            else -> Weather.ageLabel(age).let { (k, a) -> (if (stale) tr("STALE") + " · " else "") + tr(k, *a.toTypedArray()) }
+            else -> Weather.ageLabel(age).let { (k, a) -> (if (stale) tr(R.string.stale) + " · " else "") + tr(k, *a.toTypedArray()) }
         }
         HudText(
             label,
@@ -546,7 +548,7 @@ private fun AtmosHeader(state: WeatherState, place: String, nowMs: Long, onUpdat
         )
         Spacer(Modifier.width(4.dp))
         // Full 48dp touch height: a smaller target here was easy to miss and land on the panel.
-        BracketButton(tr("UPDATE"), onClick = onUpdate, description = tr("Update the weather now"))
+        BracketButton(tr(R.string.update), onClick = onUpdate, description = tr(R.string.update_the_weather_now))
     }
 }
 
@@ -609,7 +611,7 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
                     style = type.chip.copy(color = tone, fontWeight = if (e.severity == 2) FontWeight.ExtraBold else FontWeight.Bold),
                 )
             }
-            BracketButton(tr("CLOSE"), onClick = onClose)
+            BracketButton(tr(R.string.close), onClick = onClose)
         }
         Spacer(Modifier.height(6.dp))
         // The scale: one segment per band, the reading's band lit.
@@ -629,11 +631,11 @@ private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: (
             HudText(tr(e.scale.last()), style = type.readoutLabel)
         }
         val aheadTitle = when (e.gauge) {
-            Gauge.UV -> tr("REST OF TODAY")
-            Gauge.DUST, Gauge.PM10 -> tr("NEXT 24 HOURS")
-            else -> tr("NEXT 12 HOURS")
+            Gauge.UV -> tr(R.string.rest_of_today)
+            Gauge.DUST, Gauge.PM10 -> tr(R.string.next_24_hours)
+            else -> tr(R.string.next_12_hours)
         }
-        listOf(tr("WHAT IT IS") to e.means, tr("RIGHT NOW") to e.now, aheadTitle to e.ahead, tr("WHAT TO DO") to e.advice)
+        listOf(tr(R.string.what_it_is) to e.means, tr(R.string.right_now) to e.now, aheadTitle to e.ahead, tr(R.string.what_to_do) to e.advice)
             .filter { it.second.isNotEmpty() }
             .forEach { (title, lines) ->
                 Spacer(Modifier.height(10.dp))
@@ -707,7 +709,7 @@ private fun TraceLabels(hours: List<HourPoint>, every: Int = 0) {
                 else -> Alignment.CenterHorizontally
             }
             Column(Modifier.weight(1f), horizontalAlignment = align) {
-                HudText(if (idx == 0) tr("NOW") else h.at.format(fmt), style = type.readoutLabel.copy(color = Palette.Dim), maxLines = 1, softWrap = false)
+                HudText(if (idx == 0) tr(R.string.now) else h.at.format(fmt), style = type.readoutLabel.copy(color = Palette.Dim), maxLines = 1, softWrap = false)
                 HudText(Weather.fmt(h.temp) + "°", style = type.readoutLabel, maxLines = 1, softWrap = false)
             }
         }
@@ -717,7 +719,7 @@ private fun TraceLabels(hours: List<HourPoint>, every: Int = 0) {
 @Composable
 private fun DayRow(d: DayPoint, today: Boolean, lo: Double, hi: Double) {
     val type = LocalType.current
-    val name = if (today) tr("TODAY") else d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, if (I18n.isArabic) Locale.forLanguageTag("ar") else Locale.US).uppercase()
+    val name = if (today) tr(R.string.today) else d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, if (I18n.isArabic) Locale.forLanguageTag("ar") else Locale.US).uppercase()
     val c = Palette.Phosphor
     val track = Palette.Line
     Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -742,8 +744,22 @@ private fun DayRow(d: DayPoint, today: Boolean, lo: Double, hi: Double) {
     }
 }
 
-/** The sky word: the code itself in English ("CLEAR"), SKY_<code> in Arabic (CLEAR alone is the button). */
-private fun skyLabel(s: Sky): String = if (I18n.isArabic) tr("SKY_" + s.code) else s.code
+/** The sky word ("CLEAR"), kept apart from the CLEAR button, which Arabic words differently. */
+private fun skyLabel(s: Sky): String = tr(
+    when (s) {
+        Sky.CLEAR -> R.string.sky_clear
+        Sky.FAIR -> R.string.sky_fair
+        Sky.CLOUD -> R.string.sky_cloud
+        Sky.FOG -> R.string.sky_fog
+        Sky.HAZE -> R.string.sky_haze
+        Sky.DUST -> R.string.sky_dust
+        Sky.DRIZZLE -> R.string.sky_drizzle
+        Sky.RAIN -> R.string.sky_rain
+        Sky.SHOWERS -> R.string.sky_showers
+        Sky.SNOW -> R.string.sky_snow
+        Sky.STORM -> R.string.sky_storm
+    },
+)
 
 /** Monochrome weather glyphs, drawn with the same weight as the dock's icons. */
 @Composable

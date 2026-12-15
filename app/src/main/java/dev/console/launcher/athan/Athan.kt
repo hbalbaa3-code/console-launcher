@@ -288,22 +288,22 @@ object Athan {
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_PLAYING, tr("Athan"), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = tr("Shown while the athan or beep is playing, with a stop button.")
+            NotificationChannel(CHANNEL_PLAYING, tr(R.string.athan), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr(R.string.shown_while_the_athan_or_beep_is_playing_wit)
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_NOTICE, tr("Prayer time"), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = tr("A notification when it is time to pray.")
+            NotificationChannel(CHANNEL_NOTICE, tr(R.string.prayer_time), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr(R.string.a_notification_when_it_is_time_to_pray)
                 enableVibration(true)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_QUIET, tr("Prayer time, silent"), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = tr("The same notice without sound, used during a call or when the phone is on silent.")
+            NotificationChannel(CHANNEL_QUIET, tr(R.string.prayer_time_silent), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = tr(R.string.the_same_notice_without_sound_used_during_a)
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -321,16 +321,16 @@ object Athan {
         val clock = if (use24h) t.format(HM) else {
             val h = t.hour % 12
             (if (h == 0) 12 else h).toString() + ":" + t.minute.toString().padStart(2, '0') + " " +
-                if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
+                dev.console.launcher.i18n.trAs(arabic, if (t.hour < 12) R.string.am else R.string.pm)
         }
-        return dev.console.launcher.i18n.Script.prayerPhrase("{0} · {1}", dev.console.launcher.i18n.Script.prayer(p), clock)
+        return dev.console.launcher.i18n.Script.prayerPhrase(R.string.s_0_1, dev.console.launcher.i18n.Script.prayer(p), clock)
     }
 
     /** The title already names the prayer and its time, so the body doesn't repeat them. */
-    fun body(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase("It's time to pray.")
+    fun body(p: Prayer): String = dev.console.launcher.i18n.Script.prayerPhrase(R.string.it_s_time_to_pray)
 
     /** While the athan plays. */
-    fun playingBody(): String = dev.console.launcher.i18n.Script.prayerPhrase("The athan is playing. Tap STOP to end it.")
+    fun playingBody(): String = dev.console.launcher.i18n.Script.prayerPhrase(R.string.the_athan_is_playing_tap_stop_to_end_it)
 
     /** The notification tint: the accent chosen in Console (amber when it can't be read yet). */
     fun tint(ctx: Context): Int = runCatching {

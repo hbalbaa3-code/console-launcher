@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import android.content.Context
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
@@ -133,25 +135,25 @@ private fun QiblaContent(vm: LauncherViewModel) {
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
-            .pane(tr("Qibla compass"))
+            .pane(tr(R.string.qibla_compass_2))
             .background(Palette.Canvas)
             .systemBarsPadding(),
     ) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("QIBLA"), style = type.header.copy(color = Palette.Amber))
+                BasicText(tr(R.string.qibla), style = type.header.copy(color = Palette.Amber))
                 Spacer(Modifier.weight(1f))
-                BracketButton(tr("CLOSE"), onClick = vm::closeQibla)
+                BracketButton(tr(R.string.close), onClick = vm::closeQibla)
             }
             Spacer(Modifier.height(6.dp))
             HudText(
-                tr("{0}° FROM NORTH · {1} KM TO MAKKAH", qibla.roundToInt().toString(), km.toString()),
+                tr(R.string.s_0_from_north_1_km_to_makkah, qibla.roundToInt().toString(), km.toString()),
                 style = type.monoSmall,
             )
             HudText(prayer.placeLabel, style = type.label)
             if (!prayer.located) {
                 Spacer(Modifier.height(4.dp))
-                Tag(tr("WORKED OUT FOR CAIRO · SET YOUR LOCATION IN PRAYER SETTINGS"))
+                Tag(tr(R.string.worked_out_for_cairo_set_your_location_in_pr))
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth(),
@@ -160,7 +162,7 @@ private fun QiblaContent(vm: LauncherViewModel) {
             ) {
                 if (h.noSensor) {
                     BasicText(
-                        tr("THIS PHONE HAS NO COMPASS. FACE {0}° FROM NORTH.", uiDigits(qibla.roundToInt().toString())),
+                        tr(R.string.this_phone_has_no_compass_face_0_from_north, uiDigits(qibla.roundToInt().toString())),
                         style = type.body.copy(textAlign = TextAlign.Center),
                     )
                 } else {
@@ -175,20 +177,20 @@ private fun QiblaContent(vm: LauncherViewModel) {
                             .semantics {
                                 liveRegion = LiveRegionMode.Polite
                                 contentDescription = when {
-                                    turn == null -> tr("Waiting for the compass")
-                                    facing -> tr("Facing the qibla")
-                                    turn < 0 -> tr("Turn left {0} degrees", (-turn).roundToInt().toString())
-                                    else -> tr("Turn right {0} degrees", turn.roundToInt().toString())
+                                    turn == null -> tr(R.string.waiting_for_the_compass)
+                                    facing -> tr(R.string.facing_the_qibla)
+                                    turn < 0 -> tr(R.string.turn_left_0_degrees, (-turn).roundToInt().toString())
+                                    else -> tr(R.string.turn_right_0_degrees, turn.roundToInt().toString())
                                 }
                             },
                     )
                     Spacer(Modifier.height(16.dp))
                     BasicText(
                         when {
-                            turn == null -> tr("WAITING FOR THE COMPASS")
-                            facing -> tr("FACING THE QIBLA")
-                            turn < 0 -> uiDigits(tr("TURN LEFT {0}°", (-turn).roundToInt().toString()))
-                            else -> uiDigits(tr("TURN RIGHT {0}°", turn.roundToInt().toString()))
+                            turn == null -> tr(R.string.waiting_for_the_compass_2)
+                            facing -> tr(R.string.facing_the_qibla_2)
+                            turn < 0 -> uiDigits(tr(R.string.turn_left_0, (-turn).roundToInt().toString()))
+                            else -> uiDigits(tr(R.string.turn_right_0, turn.roundToInt().toString()))
                         },
                         style = type.title.copy(color = if (facing) Palette.Phosphor else Palette.Text),
                     )
@@ -196,8 +198,8 @@ private fun QiblaContent(vm: LauncherViewModel) {
             }
             if (!h.noSensor) {
                 BasicText(
-                    if (h.unsure) tr("THE COMPASS IS UNSURE. MOVE THE PHONE IN A FIGURE OF EIGHT, AWAY FROM METAL AND MAGNETS.")
-                    else tr("HOLD THE PHONE FLAT, AWAY FROM METAL AND MAGNETS."),
+                    if (h.unsure) tr(R.string.the_compass_is_unsure_move_the_phone_in_a_fi)
+                    else tr(R.string.hold_the_phone_flat_away_from_metal_and_magn),
                     style = type.label.copy(color = if (h.unsure) Palette.Caution else Palette.Faint),
                 )
             }

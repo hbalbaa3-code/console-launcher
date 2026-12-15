@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import dev.console.launcher.ui.theme.Space
 import androidx.compose.foundation.layout.widthIn
@@ -77,7 +79,7 @@ fun Onboarding(vm: LauncherViewModel) {
 
     BackHandler(enabled = step > 0) { go(step - 1) }
 
-    Box(Modifier.fillMaxSize().blockTouchesBelow().pane(tr("Setting up Console")).background(Palette.Canvas).dotGrid()) {
+    Box(Modifier.fillMaxSize().blockTouchesBelow().pane(tr(R.string.setting_up_console)).background(Palette.Canvas).dotGrid()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -85,9 +87,9 @@ fun Onboarding(vm: LauncherViewModel) {
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("SYS·SETUP"), style = type.header)
+                BasicText(tr(R.string.sys_setup), style = type.header)
                 Spacer(Modifier.weight(1f))
-                BasicText(tr("STEP {0}/{1}", step + 1, STEPS), style = type.readoutLabel.copy(color = Palette.Amber))
+                BasicText(tr(R.string.step_0_1, step + 1, STEPS), style = type.readoutLabel.copy(color = Palette.Amber))
             }
             Spacer(Modifier.height(Space.s))
             // Each segment is named, so you know where you are and what's left.
@@ -134,10 +136,10 @@ fun Onboarding(vm: LauncherViewModel) {
             // The main button sits bottom right, under the thumb (in Arabic too); SKIP is small
             // and out of the way.
             RightThumb { Row(Modifier.padding(top = Space.m), verticalAlignment = Alignment.CenterVertically) {
-                if (step < STEPS - 1) BracketButton(tr("SKIP SETUP"), onClick = vm::finishOnboarding, color = Palette.Faint)
+                if (step < STEPS - 1) BracketButton(tr(R.string.skip_setup), onClick = vm::finishOnboarding, color = Palette.Faint)
                 Spacer(Modifier.weight(1f))
                 if (step > 0) {
-                    BracketButton(tr("BACK"), onClick = { go(step - 1) })
+                    BracketButton(tr(R.string.back), onClick = { go(step - 1) })
                     Spacer(Modifier.width(Space.xs))
                 }
                 Box(
@@ -154,9 +156,9 @@ fun Onboarding(vm: LauncherViewModel) {
                 ) {
                     BasicText(
                         when (step) {
-                            0 -> tr("BEGIN")
-                            STEPS - 1 -> tr("START")
-                            else -> tr("NEXT")
+                            0 -> tr(R.string.begin)
+                            STEPS - 1 -> tr(R.string.start)
+                            else -> tr(R.string.next)
                         },
                         style = type.chip.copy(color = Palette.OnTag),
                     )
@@ -178,20 +180,20 @@ private fun Title(text: String, sub: String) {
 @Composable
 private fun WelcomeStep() {
     val type = LocalType.current
-    BasicText(tr("> CONSOLE"), style = type.clock.copy(color = Palette.Amber), modifier = Modifier.backing())
-    BasicText(tr("LAUNCHER"), style = type.header.copy(letterSpacing = type.header.letterSpacing * 3), modifier = Modifier.backing())
+    BasicText(tr(R.string.console_2), style = type.clock.copy(color = Palette.Amber), modifier = Modifier.backing())
+    BasicText(tr(R.string.launcher), style = type.header.copy(letterSpacing = type.header.letterSpacing * 3), modifier = Modifier.backing())
     Spacer(Modifier.height(28.dp))
     BasicText(
-        tr("A fast, quiet home screen. Your apps in tabs, live phone telemetry, and the day's prayer times at a glance. No feed, no ads, nothing tracked."),
+        tr(R.string.a_fast_quiet_home_screen_your_apps_in_tabs_l),
         style = type.mono,
         modifier = Modifier.backing(),
     )
     Spacer(Modifier.height(24.dp))
     val rows = listOf(
-        tr("TABS") to tr("Pin the apps you use, grouped your way."),
-        tr("SEARCH") to tr("Swipe up and type two letters."),
-        tr("TELEMETRY") to tr("Battery, free space and network, live."),
-        tr("PRAYER") to tr("Five times, the next one counted down."),
+        tr(R.string.tabs) to tr(R.string.pin_the_apps_you_use_grouped_your_way),
+        tr(R.string.search) to tr(R.string.swipe_up_and_type_two_letters),
+        tr(R.string.telemetry) to tr(R.string.battery_free_space_and_network_live),
+        tr(R.string.prayer) to tr(R.string.five_times_the_next_one_counted_down),
     )
     // The labels' column is as wide as the longest label in this language, so every line
     // starts in the same place in English and in Arabic.
@@ -228,16 +230,16 @@ private fun HomeStep(vm: LauncherViewModel, onBecameHome: () -> Unit) {
             onBecameHome()
         }
     }
-    Title(tr("HOME BUTTON"), tr("Make Console what the Home button opens. You can switch back any time in your phone's settings."))
+    Title(tr(R.string.home_button), tr(R.string.make_console_what_the_home_button_opens_you))
     Row(Modifier.fillMaxWidth().panel().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         StatusLamp(on = isHome)
         Spacer(Modifier.width(10.dp))
         BasicText(
-            if (isHome) tr("CONSOLE IS YOUR HOME APP") else tr("NOT YET THE HOME APP"),
+            if (isHome) tr(R.string.console_is_your_home_app) else tr(R.string.not_yet_the_home_app),
             style = type.chip.copy(color = if (isHome) Palette.Phosphor else Palette.Text),
             modifier = Modifier.weight(1f),
         )
-        if (!isHome) BracketButton(tr("SET"), onClick = { asked = true; vm.homeAsked = true; actions.requestDefaultHome() }, color = Palette.Amber)
+        if (!isHome) BracketButton(tr(R.string.set), onClick = { asked = true; vm.homeAsked = true; actions.requestDefaultHome() }, color = Palette.Amber)
     }
 }
 
@@ -248,30 +250,30 @@ private fun PrayerStep(vm: LauncherViewModel) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.locate()
     }
-    Title(tr("PRAYER TIMES"), tr("Shown on the home screen, worked out on the phone. Turn them off if you don't need them."))
+    Title(tr(R.string.prayer_times), tr(R.string.shown_on_the_home_screen_worked_out_on_the_p))
 
     Column(Modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("SHOW PRAYER TIMES"), style = type.mono, modifier = Modifier.weight(1f))
-            Segmented(listOf("on" to tr("ON"), "off" to tr("OFF")), if (prayer.enabled) "on" else "off", { vm.setPrayerEnabled(it == "on") })
+            BasicText(tr(R.string.show_prayer_times), style = type.mono, modifier = Modifier.weight(1f))
+            Segmented(listOf("on" to tr(R.string.on), "off" to tr(R.string.off)), if (prayer.enabled) "on" else "off", { vm.setPrayerEnabled(it == "on") })
         }
         if (prayer.enabled) {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(tr("LOCATION"), style = type.mono)
+                    BasicText(tr(R.string.location), style = type.mono)
                     BasicText(
-                        if (prayer.located) prayer.placeLabel else tr("NOT SET"),
+                        if (prayer.located) prayer.placeLabel else tr(R.string.not_set),
                         style = type.readoutLabel.copy(color = if (prayer.located) Palette.Phosphor else Palette.Amber),
                     )
                 }
-                BracketButton(tr("USE MINE"), onClick = {
+                BracketButton(tr(R.string.use_mine), onClick = {
                     if (vm.hasLocationPermission()) vm.locate() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }, color = if (prayer.located) Palette.Dim else Palette.Amber)
-                BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
+                BracketButton(tr(R.string.enter), onClick = vm::openCoordPrompt)
             }
             BasicText(
-                tr("USE MINE checks the phone's rough location (no GPS) while home is on screen, for prayer times and the weather. It stays on the phone; only the weather request carries it, rounded to about 1 km."),
+                tr(R.string.use_mine_checks_the_phone_s_rough_location_n),
                 style = type.readoutLabel.copy(color = Palette.Dim),
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -281,18 +283,18 @@ private fun PrayerStep(vm: LauncherViewModel) {
             var adjust by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(tr("METHOD"), style = type.mono)
+                    BasicText(tr(R.string.method), style = type.mono)
                     BasicText(
-                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label) +
-                            " · " + tr("ASR") + " " + (if (prayer.asrFactor == 2) tr("HANAFI") else tr("STANDARD")),
+                        (if (prayer.method == "auto") tr(R.string.auto) + " · " else "") + tr(prayer.resolvedMethod.label) +
+                            " · " + tr(R.string.asr) + " " + (if (prayer.asrFactor == 2) tr(R.string.hanafi) else tr(R.string.standard)),
                         style = type.readoutLabel.copy(color = Palette.Dim),
                     )
                 }
-                BracketButton(if (adjust) tr("DONE") else tr("CHANGE"), onClick = { adjust = !adjust }, color = if (adjust) Palette.Amber else Palette.Dim)
+                BracketButton(if (adjust) tr(R.string.done) else tr(R.string.change), onClick = { adjust = !adjust }, color = if (adjust) Palette.Amber else Palette.Dim)
             }
             AnimatedVisibility(visible = adjust) {
                 Column(Modifier.padding(top = 6.dp, end = 10.dp)) {
-                    val methods = listOf("auto" to tr("AUTO · BY COUNTRY")) + PrayerMethod.entries.map { it.key to tr(it.label) }
+                    val methods = listOf("auto" to tr(R.string.auto_by_country)) + PrayerMethod.entries.map { it.key to tr(it.label) }
                     methods.forEach { (key, label) ->
                         val on = prayer.method == key
                         Row(
@@ -311,8 +313,8 @@ private fun PrayerStep(vm: LauncherViewModel) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(tr("ASR"), style = type.mono, modifier = Modifier.weight(1f))
-                        Segmented(listOf("1" to tr("STANDARD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
+                        BasicText(tr(R.string.asr), style = type.mono, modifier = Modifier.weight(1f))
+                        Segmented(listOf("1" to tr(R.string.standard), "2" to tr(R.string.hanafi)), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
                     }
                 }
             }
@@ -327,18 +329,18 @@ private fun PrayerStep(vm: LauncherViewModel) {
         Column(Modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(tr("ATHAN"), style = type.mono)
+                    BasicText(tr(R.string.athan_2), style = type.mono)
                     BasicText(
                         when (all) {
-                            AlertMode.ATHAN -> tr("FULL ATHAN · BUILT IN, FAJR HAS ITS OWN")
-                            AlertMode.NOTIFY -> tr("NOTIFICATION ONLY")
-                            AlertMode.OFF -> tr("OFF")
-                            else -> tr("MIXED · SEE [SYS] → ATHAN")
+                            AlertMode.ATHAN -> tr(R.string.full_athan_built_in_fajr_has_its_own)
+                            AlertMode.NOTIFY -> tr(R.string.notification_only)
+                            AlertMode.OFF -> tr(R.string.off)
+                            else -> tr(R.string.mixed_see_sys_athan)
                         },
                         style = type.readoutLabel.copy(color = if (all == AlertMode.OFF) Palette.Dim else Palette.Phosphor),
                     )
                 }
-                listOf(AlertMode.OFF to tr("OFF"), AlertMode.NOTIFY to tr("NOTIFY"), AlertMode.ATHAN to tr("ATHAN")).forEach { (m, l) ->
+                listOf(AlertMode.OFF to tr(R.string.off), AlertMode.NOTIFY to tr(R.string.notify), AlertMode.ATHAN to tr(R.string.athan_2)).forEach { (m, l) ->
                     BracketButton(l, onClick = {
                         vm.updatePrayer { it.copy(alerts = List(5) { m }) }
                         if (m != AlertMode.OFF && !dev.console.launcher.athan.Athan.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
@@ -349,8 +351,8 @@ private fun PrayerStep(vm: LauncherViewModel) {
             }
             if (all != null && all != AlertMode.OFF && !dev.console.launcher.athan.Athan.canExact(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(tr("ALLOW EXACT ALARMS SO IT PLAYS ON THE MINUTE"), style = type.readoutLabel.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
-                    BracketButton(tr("ALLOW"), onClick = {
+                    BasicText(tr(R.string.allow_exact_alarms_so_it_plays_on_the_minute), style = type.readoutLabel.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
+                    BracketButton(tr(R.string.allow), onClick = {
                         runCatching {
                             ctx.startActivity(
                                 android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, ("package:" + ctx.packageName).toUri())
@@ -367,7 +369,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
         }
         Spacer(Modifier.height(8.dp))
         BasicText(
-            tr("Fine-tune minutes to match your masjid, or change the method later in [SYS] → PRAYER."),
+            tr(R.string.fine_tune_minutes_to_match_your_masjid_or_ch),
             style = type.readoutLabel.copy(color = Palette.Dim),
             modifier = Modifier.backing(),
         )
@@ -379,15 +381,15 @@ private fun LookStep(vm: LauncherViewModel) {
     val type = LocalType.current
     val layout by vm.layout.collectAsStateWithLifecycle()
     val inkLook = Look.of(layout.look).ink
-    Title(tr("LOOK"), if (inkLook) tr("Pick a look and a comfortable text size.") else tr("Pick a look, an accent colour and a comfortable text size."))
+    Title(tr(R.string.look), if (inkLook) tr(R.string.pick_a_look_and_a_comfortable_text_size) else tr(R.string.pick_a_look_an_accent_colour_and_a_comfortab))
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 14.dp, vertical = 14.dp)) {
-        BasicText(tr("LOOK · {0}", tr(Look.label(layout.look))), style = type.mono)
+        BasicText(tr(R.string.look_0, tr(Look.label(layout.look))), style = type.mono)
         Spacer(Modifier.height(Space.s))
-        Segmented(listOf(Look.TELEMETRY.key to tr("TELEMETRY"), Look.INK_AUTO to tr("INK"), Look.PAPER.key to tr("PAPER"), Look.NIGHT.key to tr("NIGHT")), layout.look, vm::setLook)
+        Segmented(listOf(Look.TELEMETRY.key to tr(R.string.telemetry), Look.INK_AUTO to tr(R.string.ink), Look.PAPER.key to tr(R.string.paper), Look.NIGHT.key to tr(R.string.night)), layout.look, vm::setLook)
         // No colour on an INK page, so nothing to pick.
         if (!inkLook) {
             Spacer(Modifier.height(6.dp))
-            BasicText(tr("ACCENT · {0}", tr(Accent.of(layout.accent).label)), style = type.mono)
+            BasicText(tr(R.string.accent_0_2, tr(Accent.of(layout.accent).label)), style = type.mono)
             Spacer(Modifier.height(4.dp))
             Row {
                 Accent.entries.forEach { a ->
@@ -397,7 +399,7 @@ private fun LookStep(vm: LauncherViewModel) {
         }
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("TEXT SIZE") + " · " + tr(textSizeName(layout.textScale)), style = type.mono, modifier = Modifier.weight(1f))
+            BasicText(tr(R.string.text_size) + " · " + tr(textSizeName(layout.textScale)), style = type.mono, modifier = Modifier.weight(1f))
             BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
             BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
         }
@@ -405,7 +407,7 @@ private fun LookStep(vm: LauncherViewModel) {
     Spacer(Modifier.height(18.dp))
     // Live sample of the dock in the chosen accent and text size, labelled so it doesn't
     // read as part of the controls.
-    BasicText(tr("PREVIEW"), style = type.readoutLabel, modifier = Modifier.padding(bottom = 6.dp).background(Palette.Canvas))
+    BasicText(tr(R.string.preview), style = type.readoutLabel, modifier = Modifier.padding(bottom = 6.dp).background(Palette.Canvas))
     // The real thing: your own tabs and the first row of your first tab, with their icons.
     val index by vm.index.collectAsStateWithLifecycle()
     val tabs = layout.tabs.take(2)
@@ -462,16 +464,16 @@ private fun Modifier.backing(): Modifier = this.background(Palette.Canvas)
 @Composable
 private fun GuideStep() {
     val type = LocalType.current
-    Title(tr("READY_"), tr("Everything works with a few gestures."))
+    Title(tr(R.string.ready_2), tr(R.string.everything_works_with_a_few_gestures))
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 14.dp, vertical = 12.dp)) {
         listOf(
-            tr("SWIPE UP") to tr("All apps and search"),
-            tr("SWIPE DOWN") to tr("Notifications"),
-            tr("SWIPE THE DOCK") to tr("Next / previous tab"),
-            tr("TAP AN EMPTY SLOT") to tr("Pin an app there"),
-            tr("LONG-PRESS AN APP") to tr("Pin, move, info, uninstall"),
-            tr("LONG-PRESS A TAB") to tr("Rename, rows, delete"),
-            tr("[SYS]") to tr("Settings, widget, layout"),
+            tr(R.string.swipe_up) to tr(R.string.all_apps_and_search),
+            tr(R.string.swipe_down) to tr(R.string.notifications_2),
+            tr(R.string.swipe_the_dock) to tr(R.string.next_previous_tab_2),
+            tr(R.string.tap_an_empty_slot) to tr(R.string.pin_an_app_there),
+            tr(R.string.long_press_an_app) to tr(R.string.pin_move_info_uninstall_2),
+            tr(R.string.long_press_a_tab) to tr(R.string.rename_rows_delete),
+            tr(R.string.sys_2) to tr(R.string.settings_widget_layout),
         ).forEach { (k, v) ->
             Row(Modifier.padding(vertical = 6.dp)) {
                 BasicText(k, style = type.monoSmall.copy(color = Palette.Amber), modifier = Modifier.weight(0.9f))
@@ -481,7 +483,7 @@ private fun GuideStep() {
     }
     Spacer(Modifier.height(12.dp))
     BasicText(
-        tr("Your first tab starts with the phone's own essentials. Long-press to change them."),
+        tr(R.string.your_first_tab_starts_with_the_phone_s_own_e),
         style = type.readoutLabel.copy(color = Palette.Dim),
         modifier = Modifier.backing(),
     )

@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
@@ -104,7 +106,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Both ways in ([ALLOW], [AUTO]) mean "follow the phone".
         if (granted) vm.setAutoLocate(true)
-        else vm.showFlash(tr("LOCATION DENIED — USING {0}", prayer.placeLabel), alert = true)
+        else vm.showFlash(tr(R.string.location_denied_using_0, prayer.placeLabel), alert = true)
     }
     val askLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 
@@ -169,7 +171,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
-            .pane(tr("Settings"))
+            .pane(tr(R.string.settings_2))
             .background(Palette.Canvas)
             .systemBarsPadding(),
     ) {
@@ -184,97 +186,97 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(tr("SYS / CONFIG"), style = type.header.copy(color = Palette.Amber))
+                BasicText(tr(R.string.sys_config), style = type.header.copy(color = Palette.Amber))
                 Spacer(Modifier.weight(1f))
-                BracketButton(tr("CLOSE"), onClick = vm::closeSettings)
+                BracketButton(tr(R.string.close), onClick = vm::closeSettings)
             }
 
             val generalOpen = "general" in openGroups
             Group(
-                tr("GENERAL"),
-                if (generalOpen) tr("LANGUAGE · HAPTICS · HAND · GESTURES")
+                tr(R.string.general),
+                if (generalOpen) tr(R.string.language_haptics_hand_gestures)
                 else listOf(
-                    when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO") },
-                    tr("HAPTICS") + " " + (if (layout.haptics) tr("ON") else tr("OFF")),
+                    when (dev.console.launcher.i18n.I18n.setting) { "ar" -> tr(R.string.lang_name_arabic); "en" -> tr(R.string.lang_name_english); else -> tr(R.string.auto) },
+                    tr(R.string.haptics) + " " + (if (layout.haptics) tr(R.string.on) else tr(R.string.off)),
                 ).joinToString(" · "),
                 open = generalOpen, onToggle = { openGroups = openGroups.toggle("general") },
             ) {
-                Section(tr("GENERAL")) {
-                    Line(tr("LANGUAGE"), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> "العربية"; "en" -> "ENGLISH"; else -> tr("AUTO · FOLLOWS PHONE") }, ok = true, valueColorDim = true, jump = "language") {
-                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
+                Section(tr(R.string.general)) {
+                    Line(tr(R.string.language), when (dev.console.launcher.i18n.I18n.setting) { "ar" -> tr(R.string.lang_name_arabic); "en" -> tr(R.string.lang_name_english); else -> tr(R.string.auto_follows_phone) }, ok = true, valueColorDim = true, jump = "language") {
+                        Segmented(listOf("auto" to tr(R.string.auto), "en" to tr(R.string.lang_short_english), "ar" to tr(R.string.lang_short_arabic)), dev.console.launcher.i18n.I18n.setting, { dev.console.launcher.i18n.I18n.set(ctx, it) })
                     }
-                    Line(tr("HAPTICS"), if (layout.haptics) tr("TICKS, CLICKS, CONFIRMS") else tr("OFF"), ok = layout.haptics, valueColorDim = true, jump = "haptics") {
+                    Line(tr(R.string.haptics), if (layout.haptics) tr(R.string.ticks_clicks_confirms) else tr(R.string.off), ok = layout.haptics, valueColorDim = true, jump = "haptics") {
                         OnOff(layout.haptics) { vm.setHaptics(it) }
                     }
                 }
-                Section(tr("HAND"), jump = "hand") {
-                    Line(tr("USED WITH"), if (layout.hand == "left") tr("LEFT HAND") else tr("RIGHT HAND"), ok = true, valueColorDim = true) {
-                        Segmented(listOf("left" to tr("LEFT"), "right" to tr("RIGHT")), layout.hand, { vm.setHand(it) })
+                Section(tr(R.string.hand), jump = "hand") {
+                    Line(tr(R.string.used_with), if (layout.hand == "left") tr(R.string.left_hand) else tr(R.string.right_hand), ok = true, valueColorDim = true) {
+                        Segmented(listOf("left" to tr(R.string.left), "right" to tr(R.string.right)), layout.hand, { vm.setHand(it) })
                     }
                     Line(
-                        tr("APP LIST"),
-                        if (layout.thumbList) tr("NAMES ON THE THUMB'S SIDE") else tr("NAMES WHERE READING STARTS"),
+                        tr(R.string.app_list),
+                        if (layout.thumbList) tr(R.string.names_on_the_thumb_s_side) else tr(R.string.names_where_reading_starts),
                         ok = true, valueColorDim = true,
                     ) {
-                        Segmented(listOf("thumb" to tr("THUMB"), "reading" to tr("READING")), if (layout.thumbList) "thumb" else "reading", { vm.setThumbList(it == "thumb") })
+                        Segmented(listOf("thumb" to tr(R.string.thumb), "reading" to tr(R.string.reading)), if (layout.thumbList) "thumb" else "reading", { vm.setThumbList(it == "thumb") })
                     }
                     BasicText(
-                        tr("The letter strip in the app list sits on this hand's side, and app names can lean towards the thumb."),
+                        tr(R.string.the_letter_strip_in_the_app_list_sits_on_thi),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                 }
-                Section(tr("GESTURES"), jump = "gestures") {
+                Section(tr(R.string.gestures), jump = "gestures") {
                     listOf(
-                        tr("SWIPE UP") to tr("APP DRAWER"),
-                        tr("SWIPE DOWN") to tr("NOTIFICATIONS"),
-                        tr("SWIPE DOCK ← →") to tr("NEXT / PREVIOUS TAB"),
-                        tr("LONG-PRESS TAB") to tr("RENAME · ROWS · MOVE · DELETE"),
-                        tr("TAP [+] BY TABS") to tr("NEW TAB"),
-                        tr("TAP EMPTY SLOT") to tr("ASSIGN APP"),
-                        tr("LONG-PRESS APP") to tr("PIN · MOVE · INFO · UNINSTALL"),
-                        tr("ENTER IN SEARCH") to tr("RUNS THE MARKED ROW"),
-                        tr("HOME BUTTON") to tr("RESET TO DOCK"),
+                        tr(R.string.swipe_up) to tr(R.string.app_drawer),
+                        tr(R.string.swipe_down) to tr(R.string.notifications),
+                        tr(R.string.swipe_dock) to tr(R.string.next_previous_tab),
+                        tr(R.string.long_press_tab) to tr(R.string.rename_rows_move_delete),
+                        tr(R.string.tap_by_tabs) to tr(R.string.new_tab),
+                        tr(R.string.tap_empty_slot) to tr(R.string.assign_app),
+                        tr(R.string.long_press_app) to tr(R.string.pin_move_info_uninstall),
+                        tr(R.string.enter_in_search) to tr(R.string.runs_the_marked_row),
+                        tr(R.string.home_button) to tr(R.string.reset_to_dock),
                     ).forEach { (k, v) -> Line(k, v, ok = true, valueColorDim = true) }
                 }
 
             }
 
             val homeOpen = "home" in openGroups
-            Group(tr("HOME"), if (homeOpen) tr("DEFAULT LAUNCHER · SECTIONS · HIDDEN APPS · WIDGET") else (if (isHome) tr("YOUR HOME APP") else tr("NOT YOUR HOME APP YET")) + " · " + (dev.console.launcher.data.HomePreset.matching(layout)?.let { presetName(it) } ?: tr("CUSTOM")), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
-                Section(tr("HOME")) {
-                    Line(tr("DEFAULT LAUNCHER"), if (isHome) tr("ACTIVE") else tr("INACTIVE"), ok = isHome) {
-                        BracketButton(tr("SET"), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
+            Group(tr(R.string.home), if (homeOpen) tr(R.string.default_launcher_sections_hidden_apps_widget) else (if (isHome) tr(R.string.your_home_app) else tr(R.string.not_your_home_app_yet)) + " · " + (dev.console.launcher.data.HomePreset.matching(layout)?.let { presetName(it) } ?: tr(R.string.custom)), open = homeOpen, onToggle = { openGroups = openGroups.toggle("home") }) {
+                Section(tr(R.string.home)) {
+                    Line(tr(R.string.default_launcher), if (isHome) tr(R.string.active) else tr(R.string.inactive), ok = isHome) {
+                        BracketButton(tr(R.string.set), onClick = actions::requestDefaultHome, color = if (isHome) Palette.Dim else Palette.Amber)
                     }
-                    Line(tr("AUTO-LAUNCH"), if (layout.autoLaunch) tr("OPENS THE ONE MATCH BY ITSELF") else tr("ENTER OR TAP TO OPEN"), ok = layout.autoLaunch, valueColorDim = true, jump = "autolaunch") {
+                    Line(tr(R.string.auto_launch), if (layout.autoLaunch) tr(R.string.opens_the_one_match_by_itself) else tr(R.string.enter_or_tap_to_open), ok = layout.autoLaunch, valueColorDim = true, jump = "autolaunch") {
                         OnOff(layout.autoLaunch) { vm.setAutoLaunch(it) }
                     }
                     Line(
-                        tr("SCRATCHPAD MATHS"),
-                        if (layout.scratchMath) tr("245*18 → = 4410 · rate = 450 · SUM / TOTAL") else tr("OFF"),
+                        tr(R.string.scratchpad_maths),
+                        if (layout.scratchMath) tr(R.string.s_245_18_4410_rate_450_sum_total) else tr(R.string.off),
                         ok = layout.scratchMath, valueColorDim = true,
                     ) {
                         OnOff(layout.scratchMath) { vm.setScratchMath(it) }
                     }
                     Line(
-                        tr("BATTERY, SPACE, NETWORK"),
-                        if (layout.quietStatus) tr("ON HOME ONLY WHEN ONE NEEDS YOU") else tr("ALWAYS ON HOME"),
+                        tr(R.string.battery_space_network),
+                        if (layout.quietStatus) tr(R.string.on_home_only_when_one_needs_you) else tr(R.string.always_on_home),
                         ok = true, valueColorDim = true, jump = "quiet",
                     ) {
                         Segmented(
-                            listOf("quiet" to tr("WHEN NEEDED"), "always" to tr("ALWAYS")),
+                            listOf("quiet" to tr(R.string.when_needed), "always" to tr(R.string.always)),
                             if (layout.quietStatus) "quiet" else "always",
                             { vm.setQuietStatus(it == "quiet") },
                         )
                     }
-                    Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = true) {
+                    Line(tr(R.string.frequent_row), if (layout.frequentRow) tr(R.string.s_4_most_used_fades_over_a_week) else tr(R.string.off), ok = layout.frequentRow, valueColorDim = true) {
                         OnOff(layout.frequentRow) { vm.setFrequentRow(it) }
                     }
                 }
 
-                Section(tr("HOME LAYOUT")) {
+                Section(tr(R.string.home_layout)) {
                     val preset = dev.console.launcher.data.HomePreset.matching(layout)
-                    Line(tr("PRESET"), preset?.let { presetName(it) } ?: tr("CUSTOM"), ok = true, valueColorDim = true, jump = "layout") {
+                    Line(tr(R.string.preset), preset?.let { presetName(it) } ?: tr(R.string.custom), ok = true, valueColorDim = true, jump = "layout") {
                         Segmented(
                             dev.console.launcher.data.HomePreset.entries.map { it.key to presetName(it) },
                             preset?.key ?: "",
@@ -282,51 +284,51 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         )
                     }
                     BasicText(
-                        tr("Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. The frequent row has its own switch. Tabs, pins and notes never change."),
+                        tr(R.string.minimal_clock_prayer_and_dock_console_adds_t),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     dev.console.launcher.data.HomeSection.entries.forEach { sec ->
                         val shown = sec.key !in layout.hidden
-                        Line(tr(sec.label), if (shown) tr("SHOWN") else tr("HIDDEN"), ok = shown, valueColorDim = !shown) {
-                            BracketButton(if (shown) tr("HIDE") else tr("SHOW"), onClick = { vm.setSectionHidden(sec, shown) })
+                        Line(tr(sec.label), if (shown) tr(R.string.shown) else tr(R.string.hidden), ok = shown, valueColorDim = !shown) {
+                            BracketButton(if (shown) tr(R.string.hide) else tr(R.string.show), onClick = { vm.setSectionHidden(sec, shown) })
                         }
                     }
                 }
 
-                Section(tr("HIDDEN APPS"), jump = "hiddenapps") {
+                Section(tr(R.string.hidden_apps), jump = "hiddenapps") {
                     if (layout.hiddenApps.isEmpty()) {
-                        Line(tr("HIDDEN APPS"), tr("NONE · LONG-PRESS AN APP → HIDE FROM LIST"), ok = true, valueColorDim = true)
+                        Line(tr(R.string.hidden_apps), tr(R.string.none_long_press_an_app_hide_from_list), ok = true, valueColorDim = true)
                     } else {
                         // Hidden apps by name; one since uninstalled shows its package, still undoable.
                         layout.hiddenApps.map { k -> k to (index.resolve(k)?.let { vm.labelFor(it).uppercase() } ?: k.substringBefore('/')) }
                             .sortedBy { it.second }
                             .forEach { (k, name) ->
                                 Line(name, "", ok = true) {
-                                    BracketButton(tr("SHOW"), onClick = { vm.unhideKey(k) })
+                                    BracketButton(tr(R.string.show), onClick = { vm.unhideKey(k) })
                                 }
                             }
                     }
                     BasicText(
-                        tr("Hidden apps stay out of the list and the frequent row. Type an app's full name to open it."),
+                        tr(R.string.hidden_apps_stay_out_of_the_list_and_the_fre),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                 }
 
-                Section(tr("WIDGET")) {
+                Section(tr(R.string.widget)) {
                     if (widget.id == null) {
-                        Line(tr("HOME WIDGET"), tr("NONE · E.G. PRAYER TIMES"), ok = true, valueColorDim = true, jump = "widget") {
-                            BracketButton(tr("ADD"), onClick = vm::openWidgetPicker, color = Palette.Amber)
+                        Line(tr(R.string.home_widget), tr(R.string.none_e_g_prayer_times), ok = true, valueColorDim = true, jump = "widget") {
+                            BracketButton(tr(R.string.add), onClick = vm::openWidgetPicker, color = Palette.Amber)
                         }
                     } else {
-                        Line(tr("HOME WIDGET"), tr("{0}DP TALL", widget.heightDp), ok = true, jump = "widget") {
+                        Line(tr(R.string.home_widget), tr(R.string.s_0_dp_tall, widget.heightDp), ok = true, jump = "widget") {
                             BracketButton("−", onClick = { slot.resize(-20) })
                             BracketButton("+", onClick = { slot.resize(+20) })
                         }
                         Line("", "", ok = true) {
-                            BracketButton(tr("REPLACE"), onClick = vm::openWidgetPicker)
-                            BracketButton(tr("REMOVE"), onClick = slot::remove, color = Palette.Alert)
+                            BracketButton(tr(R.string.replace), onClick = vm::openWidgetPicker)
+                            BracketButton(tr(R.string.remove), onClick = slot::remove, color = Palette.Alert)
                         }
                     }
                 }
@@ -340,27 +342,27 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 if (inkLook) null else tr(Accent.of(layout.accent).label),
                 tr(textSizeName(layout.textScale)),
             ).joinToString(" · ")
-            Group(tr("LOOK"), if (lookOpen) (if (inkLook) tr("LOOK · ICONS · CLOCK · TEXT · MOTION") else tr("LOOK · ACCENT · ICONS · CLOCK · TEXT · MOTION")) else lookNow, open = lookOpen, onToggle = { openGroups = openGroups.toggle("look") }) {
-                Section(tr("LOOK")) {
+            Group(tr(R.string.look), if (lookOpen) (if (inkLook) tr(R.string.look_icons_clock_text_motion) else tr(R.string.look_accent_icons_clock_text_motion)) else lookNow, open = lookOpen, onToggle = { openGroups = openGroups.toggle("look") }) {
+                Section(tr(R.string.look)) {
                     // The prayer widget can be Arabic in an English launcher (or the other way round).
                     val pv = Script.setting(Script.Item.PRAYER)
                     Line(
-                        tr("PRAYER WIDGET"),
+                        tr(R.string.prayer_widget),
                         when (pv) {
-                            "ar" -> "العربية · الفجر ٠٤:٥٢"
-                            "en" -> "ENGLISH · FJR 04:52"
-                            else -> tr("AUTO · FOLLOWS LANGUAGE")
+                            "ar" -> tr(R.string.prayer_sample_arabic)
+                            "en" -> tr(R.string.prayer_sample_english)
+                            else -> tr(R.string.auto_follows_language)
                         },
                         ok = true, valueColorDim = pv == "auto",
                     ) {
-                        Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), pv, { Script.set(ctx, Script.Item.PRAYER, it) })
+                        Segmented(listOf("auto" to tr(R.string.auto), "en" to tr(R.string.lang_short_english), "ar" to tr(R.string.lang_short_arabic)), pv, { Script.set(ctx, Script.Item.PRAYER, it) })
                     }
-                    Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true, jump = "look") {
-                        Segmented(listOf(Look.TELEMETRY.key to tr("TELEMETRY"), Look.INK_AUTO to tr("INK"), Look.PAPER.key to tr("PAPER"), Look.NIGHT.key to tr("NIGHT")), layout.look, vm::setLook)
+                    Line(tr(R.string.look), tr(Look.label(layout.look)), ok = true, valueColorDim = true, jump = "look") {
+                        Segmented(listOf(Look.TELEMETRY.key to tr(R.string.telemetry), Look.INK_AUTO to tr(R.string.ink), Look.PAPER.key to tr(R.string.paper), Look.NIGHT.key to tr(R.string.night)), layout.look, vm::setLook)
                     }
                     // The INK looks have no colour: no accent to pick, and their own icon choices.
                     if (!inkLook) {
-                        Line(tr("ACCENT"), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true, jump = "accent") {
+                        Line(tr(R.string.accent), tr(Accent.of(layout.accent).label), ok = true, valueColorDim = true, jump = "accent") {
                             Row(Modifier.padding(end = 4.dp)) {
                                 Accent.entries.forEach { a ->
                                     val on = a.key == layout.accent
@@ -368,22 +370,22 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                                 }
                             }
                         }
-                        Line(tr("ICONS"), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true, jump = "icons") {
-                            Segmented(listOf("mono" to tr("MONO"), "color" to tr("COLOUR"), "hidden" to tr("HIDDEN")), layout.iconMode, vm::setIconMode)
+                        Line(tr(R.string.icons), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true, jump = "icons") {
+                            Segmented(listOf("mono" to tr(R.string.mono), "color" to tr(R.string.colour), "hidden" to tr(R.string.hidden)), layout.iconMode, vm::setIconMode)
                         }
                     } else {
-                        Line(tr("ICONS"), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true, jump = "icons") {
-                            Segmented(listOf("grey" to tr("GREY"), "mono" to tr("GLYPH"), "hidden" to tr("HIDDEN")), layout.inkIconMode, vm::setInkIconMode)
+                        Line(tr(R.string.icons), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true, jump = "icons") {
+                            Segmented(listOf("grey" to tr(R.string.grey), "mono" to tr(R.string.glyph), "hidden" to tr(R.string.hidden)), layout.inkIconMode, vm::setInkIconMode)
                         }
                     }
-                    Line(tr("CLOCK"), if (layout.clock24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true, jump = "clock") {
+                    Line(tr(R.string.clock), if (layout.clock24h) tr(R.string.s_24h_15_50) else tr(R.string.s_12h_3_50_pm), ok = true, valueColorDim = true, jump = "clock") {
                         Segmented(listOf("12" to "12H", "24" to "24H"), if (layout.clock24h) "24" else "12", { vm.setClock24h(it == "24") })
                     }
-                    Line(tr("TEXT SIZE"), tr(textSizeName(layout.textScale)) + " · ×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true, jump = "textsize") {
+                    Line(tr(R.string.text_size), tr(textSizeName(layout.textScale)) + " · ×" + "%.2f".format(java.util.Locale.US, layout.textScale), ok = true, jump = "textsize") {
                         BracketButton("−", onClick = { vm.setTextScale(layout.textScale - 0.05f) })
                         BracketButton("+", onClick = { vm.setTextScale(layout.textScale + 0.05f) })
                     }
-                    Line(tr("MOTION"), if (!layout.motion) tr("OFF") else if (inkLook) tr("BOOT · ENTRANCE") else tr("BOOT · ENTRANCE · SWEEP"), ok = layout.motion, valueColorDim = true) {
+                    Line(tr(R.string.motion), if (!layout.motion) tr(R.string.off) else if (inkLook) tr(R.string.boot_entrance) else tr(R.string.boot_entrance_sweep), ok = layout.motion, valueColorDim = true) {
                         OnOff(layout.motion) { vm.setMotion(it) }
                     }
                 }
@@ -391,29 +393,29 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
             val weatherOpen = "weather" in openGroups
             Group(
-                tr("WEATHER"),
-                if (weatherOpen) tr("UPDATES · PLACE · PRIVACY")
-                else if ("weather" in layout.hidden) tr("HIDDEN")
-                else if (!prayer.located && !prayer.autoLocate) tr("NOT SET · USING CAIRO")
-                else (if (prayer.autoLocate) tr("AUTO") else tr("FIXED")) + " · " + prayer.placeLabel,
+                tr(R.string.weather),
+                if (weatherOpen) tr(R.string.updates_place_privacy)
+                else if ("weather" in layout.hidden) tr(R.string.hidden)
+                else if (!prayer.located && !prayer.autoLocate) tr(R.string.not_set_using_cairo)
+                else (if (prayer.autoLocate) tr(R.string.auto) else tr(R.string.fixed)) + " · " + prayer.placeLabel,
                 open = weatherOpen, onToggle = { openGroups = openGroups.toggle("weather") },
             ) {
-                Section(tr("WEATHER")) {
+                Section(tr(R.string.weather)) {
                     val w = weather.data
                     val status = when {
-                        "weather" in layout.hidden -> tr("HIDDEN · NOTHING IS FETCHED")
-                        weather.loading -> tr("UPDATING…")
-                        w == null -> weather.error?.let { tr("NO READING · {0}", tr(it)) } ?: tr("NO READING YET")
-                        else -> Weather.ageLabel(Weather.ageMinutes(w, System.currentTimeMillis())).let { (k, a) -> tr("UPDATED {0}", tr(k, *a.toTypedArray())) } +
+                        "weather" in layout.hidden -> tr(R.string.hidden_nothing_is_fetched)
+                        weather.loading -> tr(R.string.updating)
+                        w == null -> weather.error?.let { tr(R.string.no_reading_0, tr(it)) } ?: tr(R.string.no_reading_yet)
+                        else -> Weather.ageLabel(Weather.ageMinutes(w, System.currentTimeMillis())).let { (k, a) -> tr(R.string.updated_0_2, tr(k, *a.toTypedArray())) } +
                             (weather.error?.let { " · " + tr(it) } ?: "")
                     }
-                    Line(tr("ATMOS"), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
-                        if ("weather" !in layout.hidden) BracketButton(tr("UPDATE"), onClick = vm::refreshWeather, color = Palette.Amber)
+                    Line(tr(R.string.atmos), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
+                        if ("weather" !in layout.hidden) BracketButton(tr(R.string.update), onClick = vm::refreshWeather, color = Palette.Amber)
                     }
                     // The same place as prayer times (one place for both): the same row in both groups.
                     PlaceLine(vm, prayer, jump = "weatherplace", askLocation = askLocation)
                     BasicText(
-                        tr("Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only your place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times use the same place."),
+                        tr(R.string.updates_every_30_minutes_while_home_is_on_sc),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
@@ -423,55 +425,55 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
 
             val prayerOpen = "prayer" in openGroups
             Group(
-                tr("PRAYER & ATHAN"),
-                if (prayerOpen) tr("TIMES · LOCATION · ALERTS · RECORDINGS")
+                tr(R.string.prayer_athan),
+                if (prayerOpen) tr(R.string.times_location_alerts_recordings)
                 // The switch only hides the times; alerts still sound, so say so.
-                else if (!prayer.enabled) (if (prayer.alerts.any { it != AlertMode.OFF }) tr("HIDDEN · ATHAN ON") else tr("HIDDEN"))
+                else if (!prayer.enabled) (if (prayer.alerts.any { it != AlertMode.OFF }) tr(R.string.hidden_athan_on) else tr(R.string.hidden))
                 else (if (prayer.located) prayer.placeLabel + " · " else "") + tr(prayer.resolvedMethod.label),
                 open = prayerOpen, onToggle = { openGroups = openGroups.toggle("prayer") }) {
-                Section(tr("PRAYER")) {
-                    Line(tr("SHOW ON HOME"), "", ok = prayer.enabled) {
+                Section(tr(R.string.prayer)) {
+                    Line(tr(R.string.show_on_home), "", ok = prayer.enabled) {
                         OnOff(prayer.enabled) { vm.setPrayerEnabled(it) }
                     }
                     // AUTO follows the phone; FIXED keeps one place. The weather uses it too.
                     PlaceLine(vm, prayer, jump = "location", askLocation = askLocation)
                     BasicText(
-                        tr("Auto checks your place while home is on screen, and prayer times, the athan and the weather follow you. Typing coordinates switches to fixed."),
+                        tr(R.string.auto_checks_your_place_while_home_is_on_scre),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
                     Line(
-                        tr("METHOD"),
-                        (if (prayer.method == "auto") tr("AUTO") + " · " else "") + tr(prayer.resolvedMethod.label) + " · " +
-                            tr("FAJR {0}° · ISHA {1}", prayer.resolvedMethod.fajr,
-                                if (prayer.resolvedMethod.ishaMinutes > 0) tr("{0} AFTER MAGHRIB", dev.console.launcher.i18n.Words.span(prayer.resolvedMethod.ishaMinutes))
+                        tr(R.string.method),
+                        (if (prayer.method == "auto") tr(R.string.auto) + " · " else "") + tr(prayer.resolvedMethod.label) + " · " +
+                            tr(R.string.fajr_0_isha_1, prayer.resolvedMethod.fajr,
+                                if (prayer.resolvedMethod.ishaMinutes > 0) tr(R.string.s_0_after_maghrib, dev.console.launcher.i18n.Words.span(prayer.resolvedMethod.ishaMinutes))
                                 else "${prayer.resolvedMethod.isha}°"),
                         ok = true, valueColorDim = true, jump = "method",
                     ) {
                         BracketButton("‹", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, -1)) } })
                         BracketButton("›", onClick = { vm.updatePrayer { it.copy(method = cycle(methods, it.method, +1)) } })
                     }
-                    Line(tr("ASR"), if (prayer.asrFactor == 2) tr("HANAFI · LATER") else tr("STANDARD · SHAFI'I, MALIKI, HANBALI"), ok = true, valueColorDim = true) {
-                        Segmented(listOf("1" to tr("STD"), "2" to tr("HANAFI")), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
+                    Line(tr(R.string.asr), if (prayer.asrFactor == 2) tr(R.string.hanafi_later) else tr(R.string.standard_shafi_i_maliki_hanbali), ok = true, valueColorDim = true) {
+                        Segmented(listOf("1" to tr(R.string.std), "2" to tr(R.string.hanafi)), prayer.asrFactor.toString(), { f -> vm.updatePrayer { it.copy(asrFactor = f.toInt()) } })
                     }
                     val rules = HighLatRule.entries.map { it.key }
-                    Line(tr("HIGH LATITUDE"), tr(HighLatRule.of(prayer.highLat).label) + tr(" · ONLY MATTERS FAR NORTH/SOUTH"), ok = true, valueColorDim = true) {
+                    Line(tr(R.string.high_latitude), tr(HighLatRule.of(prayer.highLat).label) + tr(R.string.only_matters_far_north_south), ok = true, valueColorDim = true) {
                         BracketButton("›", onClick = { vm.updatePrayer { it.copy(highLat = cycle(rules, it.highLat, +1)) } })
                     }
-                    Line(tr("TIME FORMAT"), if (prayer.use24h) tr("24H · 15:50") else tr("12H · 3:50 PM"), ok = true, valueColorDim = true) {
+                    Line(tr(R.string.time_format), if (prayer.use24h) tr(R.string.s_24h_15_50) else tr(R.string.s_12h_3_50_pm), ok = true, valueColorDim = true) {
                         Segmented(listOf("12" to "12H", "24" to "24H"), if (prayer.use24h) "24" else "12", { vm.setPrayer24h(it == "24") })
                     }
                     var adjusting by remember { mutableStateOf(false) }
                     val adjusted = prayer.offsets.any { it != 0 }
                     Line(
-                        tr("MINUTE ADJUSTMENTS"),
+                        tr(R.string.minute_adjustments),
                         if (adjusted) Prayer.entries.zip(prayer.offsets).filter { it.second != 0 }
                             .joinToString(" ") { Script.prayerShort(it.first) + (if (it.second > 0) "+" else "") + it.second }
-                        else tr("NONE · MATCH YOUR LOCAL MASJID"),
+                        else tr(R.string.none_match_your_local_masjid),
                         ok = true, valueColorDim = !adjusted,
                     ) {
-                        BracketButton(if (adjusting) tr("DONE") else tr("EDIT"), onClick = { adjusting = !adjusting })
+                        BracketButton(if (adjusting) tr(R.string.done) else tr(R.string.edit), onClick = { adjusting = !adjusting })
                     }
                     if (adjusting) {
                         Prayer.entries.forEachIndexed { i, p ->
@@ -482,12 +484,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             }
                         }
                         Line("", "", ok = true) {
-                            BracketButton(tr("RESET ALL"), onClick = { vm.updatePrayer { it.copy(offsets = List(5) { 0 }) } }, color = Palette.Dim)
+                            BracketButton(tr(R.string.reset_all), onClick = { vm.updatePrayer { it.copy(offsets = List(5) { 0 }) } }, color = Palette.Dim)
                         }
                     }
                     Line(
-                        tr("HIJRI DATE"),
-                        if (!prayer.showHijri) tr("OFF") else Hijri.label(java.time.LocalDate.now(), prayer.hijriAdjust, Script.hijriArabic, Script.arabicDigits(Script.hijriArabic)) +
+                        tr(R.string.hijri_date),
+                        if (!prayer.showHijri) tr(R.string.off) else Hijri.label(java.time.LocalDate.now(), prayer.hijriAdjust, Script.hijriArabic, Script.arabicDigits(Script.hijriArabic)) +
                             if (prayer.hijriAdjust != 0) "  (" + tr(if (prayer.hijriAdjust > 0) "{0} AHEAD" else "{0} BEHIND", dev.console.launcher.i18n.Words.days(kotlin.math.abs(prayer.hijriAdjust))) + ")" else "",
                         ok = prayer.showHijri, valueColorDim = !prayer.showHijri, jump = "hijri",
                     ) {
@@ -499,105 +501,105 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                 }
 
-                Section(tr("ATHAN")) {
+                Section(tr(R.string.athan_2)) {
                     val anySound = prayer.alerts.any { it == AlertMode.BEEP || it == AlertMode.ATHAN }
                     val anyAlert = prayer.alerts.any { it != AlertMode.OFF }
                     Prayer.entries.forEach { p ->
                         val mode = prayer.alertFor(p)
                         val detail = when (mode) {
-                            AlertMode.NOTIFY -> tr("NOTIFICATION · PHONE'S SOUND")
-                            AlertMode.BEEP -> tr("BEEP · PIP PIP PEEP")
+                            AlertMode.NOTIFY -> tr(R.string.notification_phone_s_sound)
+                            AlertMode.BEEP -> tr(R.string.beep_pip_pip_peep)
                             AlertMode.ATHAN -> when {
-                                p == Prayer.FAJR && prayer.fajrName != null -> tr("FULL ATHAN · YOUR FAJR RECORDING")
-                                p == Prayer.FAJR -> tr("FULL ATHAN · BUILT-IN FAJR ATHAN")
-                                prayer.athanName != null -> tr("FULL ATHAN · YOUR RECORDING")
-                                else -> tr("FULL ATHAN · BUILT-IN ATHAN")
+                                p == Prayer.FAJR && prayer.fajrName != null -> tr(R.string.full_athan_your_fajr_recording)
+                                p == Prayer.FAJR -> tr(R.string.full_athan_built_in_fajr_athan)
+                                prayer.athanName != null -> tr(R.string.full_athan_your_recording)
+                                else -> tr(R.string.full_athan_built_in_athan)
                             }
-                            else -> tr("SILENT")
+                            else -> tr(R.string.silent)
                         }
                         // The choice is shown, not cycled: brackets are kept for actions.
                         Line(Script.prayer(p), detail, ok = true, valueColorDim = true) {
                             Segmented(alertChoices(), mode, { vm.setAlert(p, it) })
                         }
                     }
-                    Line(tr("ALL PRAYERS"), "", ok = true, jump = "athan") {
+                    Line(tr(R.string.all_prayers), "", ok = true, jump = "athan") {
                         val same = prayer.alerts.distinct().singleOrNull().orEmpty()
                         Segmented(alertChoices(), same, { m -> vm.updatePrayer { it.copy(alerts = List(5) { m }) } })
                     }
                     Line(
-                        tr("ATHAN RECORDING"),
-                        prayer.athanName ?: tr("BUILT IN · DHUHR, ASR, MAGHRIB, ISHA"),
+                        tr(R.string.athan_recording),
+                        prayer.athanName ?: tr(R.string.built_in_dhuhr_asr_maghrib_isha),
                         ok = true, valueColorDim = prayer.athanName == null,
                     ) {
                         BracketButton(if (previewTag == "regular") "■" else "▶", onClick = {
                             if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.DHUHR, AlertMode.ATHAN, "regular")
-                        }, description = tr("Preview athan"))
-                        BracketButton(tr("OWN FILE"), onClick = { athanPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
-                        if (prayer.athanName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = false) }, color = Palette.Dim, description = tr("Back to the built-in athan"))
+                        }, description = tr(R.string.preview_athan))
+                        BracketButton(tr(R.string.own_file), onClick = { athanPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
+                        if (prayer.athanName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = false) }, color = Palette.Dim, description = tr(R.string.back_to_the_built_in_athan))
                     }
                     Line(
-                        tr("FAJR RECORDING"),
-                        prayer.fajrName ?: tr("BUILT IN · FAJR ATHAN, WITH «⁨الصلاة خير من النوم⁩»"),
+                        tr(R.string.fajr_recording),
+                        prayer.fajrName ?: tr(R.string.built_in_fajr_athan_with),
                         ok = true, valueColorDim = prayer.fajrName == null,
                     ) {
                         BracketButton(if (previewTag == "fajr") "■" else "▶", onClick = {
                             if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.FAJR, AlertMode.ATHAN, "fajr")
-                        }, description = tr("Preview Fajr athan"))
-                        BracketButton(tr("OWN FILE"), onClick = { fajrPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
-                        if (prayer.fajrName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = true) }, color = Palette.Dim, description = tr("Back to the built-in Fajr athan"))
+                        }, description = tr(R.string.preview_fajr_athan))
+                        BracketButton(tr(R.string.own_file), onClick = { fajrPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
+                        if (prayer.fajrName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = true) }, color = Palette.Dim, description = tr(R.string.back_to_the_built_in_fajr_athan))
                     }
-                    Line(tr("BEEP"), tr("BUILT IN · TAP TO HEAR"), ok = true, valueColorDim = true) {
+                    Line(tr(R.string.beep), tr(R.string.built_in_tap_to_hear), ok = true, valueColorDim = true) {
                         BracketButton(if (previewTag == "beep") "■" else "▶", onClick = {
                             if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.ASR, AlertMode.BEEP, "beep")
                         })
                     }
                     Line(
-                        tr("SILENT / VIBRATE MODE"),
-                        if (prayer.respectSilent) tr("FOLLOWS SILENT MODE · NOTIFICATION ONLY") else tr("PLAYS EVEN ON SILENT · ALARM VOLUME"),
+                        tr(R.string.silent_vibrate_mode),
+                        if (prayer.respectSilent) tr(R.string.follows_silent_mode_notification_only) else tr(R.string.plays_even_on_silent_alarm_volume),
                         ok = true, valueColorDim = true,
                     ) {
-                        BracketButton(if (prayer.respectSilent) tr("IGNORE") else tr("RESPECT"), onClick = { vm.updatePrayer { it.copy(respectSilent = !it.respectSilent) } })
+                        BracketButton(if (prayer.respectSilent) tr(R.string.ignore) else tr(R.string.respect), onClick = { vm.updatePrayer { it.copy(respectSilent = !it.respectSilent) } })
                     }
                     if (anyAlert) {
                         Line(
-                            tr("EXACT TIMING"),
-                            if (exact) tr("ON · ON THE MINUTE") else tr("NOT ALLOWED · MAY RUN SEVERAL MINUTES LATE"),
+                            tr(R.string.exact_timing),
+                            if (exact) tr(R.string.on_on_the_minute) else tr(R.string.not_allowed_may_run_several_minutes_late),
                             ok = exact,
                         ) {
                             if (!exact && android.os.Build.VERSION.SDK_INT >= 31) {
-                                BracketButton(tr("ALLOW"), onClick = { openSetting(ctx, Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri = true) }, color = Palette.Amber)
+                                BracketButton(tr(R.string.allow), onClick = { openSetting(ctx, Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri = true) }, color = Palette.Amber)
                             }
                         }
                         Line(
-                            tr("NOTIFICATIONS"),
-                            if (canNotify) tr("ALLOWED · STOP BUTTON SHOWS WHILE PLAYING") else tr("BLOCKED · NO STOP BUTTON, NO NOTICES"),
+                            tr(R.string.notifications),
+                            if (canNotify) tr(R.string.allowed_stop_button_shows_while_playing) else tr(R.string.blocked_no_stop_button_no_notices),
                             ok = canNotify,
                         ) {
                             if (!canNotify && android.os.Build.VERSION.SDK_INT >= 33) {
-                                BracketButton(tr("ALLOW"), onClick = { notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }, color = Palette.Amber)
+                                BracketButton(tr(R.string.allow), onClick = { notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }, color = Palette.Amber)
                             }
                         }
                         // Samsung can hold back (or "put to sleep") apps that aren't Unrestricted;
                         // that is the usual reason an athan comes late or not at all.
                         Line(
-                            tr("BATTERY"),
-                            if (batteryRestricted) tr("OPTIMIZED · THE ATHAN MAY BE DELAYED. SET BATTERY TO UNRESTRICTED") else tr("UNRESTRICTED · NOTHING HOLDS THE ATHAN BACK"),
+                            tr(R.string.battery),
+                            if (batteryRestricted) tr(R.string.optimized_the_athan_may_be_delayed_set_batte) else tr(R.string.unrestricted_nothing_holds_the_athan_back),
                             ok = !batteryRestricted,
                         ) {
-                            if (batteryRestricted) BracketButton(tr("FIX"), onClick = { openSetting(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri = true) }, color = Palette.Amber)
+                            if (batteryRestricted) BracketButton(tr(R.string.fix), onClick = { openSetting(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri = true) }, color = Palette.Amber)
                         }
                         val a = armed
                         Line(
-                            tr("NEXT ALERT"),
-                            if (a == null) tr("NONE") else tr("{0} · {1}", Script.prayer(a.first), a.second.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "EEE HH:mm" else "EEE h:mm a", dev.console.launcher.i18n.I18n.locale)).uppercase(Locale.US)),
+                            tr(R.string.next_alert),
+                            if (a == null) tr(R.string.none) else tr(R.string.s_0_1, Script.prayer(a.first), a.second.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "EEE HH:mm" else "EEE h:mm a", dev.console.launcher.i18n.I18n.locale)).uppercase(Locale.US)),
                             ok = a != null, valueColorDim = true,
                         )
                         if (anySound) {
-                            BasicText(tr("To stop the athan, use the notification button or [STOP] on the home prayer bar. It plays at alarm volume."), style = type.body.copy(color = Palette.Dim), modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                            BasicText(tr(R.string.to_stop_the_athan_use_the_notification_butto), style = type.body.copy(color = Palette.Dim), modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
                         }
                         // What the athan actually did, newest first: armed / arrived / played / skipped.
-                        Line(tr("ATHAN LOG"), if (athanLog.isEmpty()) tr("EMPTY") else tr("LAST {0}", minOf(athanLog.size, 12)), ok = true, valueColorDim = true) {
-                            if (athanLog.isNotEmpty()) BracketButton(tr("CLEAR"), onClick = {
+                        Line(tr(R.string.athan_log), if (athanLog.isEmpty()) tr(R.string.empty) else tr(R.string.last_0, minOf(athanLog.size, 12)), ok = true, valueColorDim = true) {
+                            if (athanLog.isNotEmpty()) BracketButton(tr(R.string.clear), onClick = {
                                 dev.console.launcher.athan.AthanLog.clear(ctx)
                                 athanLog = emptyList()
                             }, color = Palette.Dim)
@@ -619,23 +621,23 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
             }
 
-            Group(tr("SYSTEM"), tr("LAYOUT FILE · BACKUPS · ICONS · DIAGNOSTICS"), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
-                Section(tr("LAYOUT")) {
-                    Line(tr("EXPORT TO FILE"), tr("JSON"), ok = true, jump = "backup") {
-                        BracketButton(tr("EXPORT"), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
+            Group(tr(R.string.system), tr(R.string.layout_file_backups_icons_diagnostics), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
+                Section(tr(R.string.layout)) {
+                    Line(tr(R.string.export_to_file), tr(R.string.json), ok = true, jump = "backup") {
+                        BracketButton(tr(R.string.export), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
                     }
-                    Line(tr("IMPORT FROM FILE"), tr("REPLACES CURRENT"), ok = true) {
-                        BracketButton(tr("IMPORT"), onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+                    Line(tr(R.string.import_from_file), tr(R.string.replaces_current), ok = true) {
+                        BracketButton(tr(R.string.import_text), onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
                     }
                 }
 
-                Section(tr("BACKUPS · AUTO, LAST {0}", backups.size)) {
+                Section(tr(R.string.backups_auto_last_0, backups.size)) {
                     if (backups.isEmpty()) {
-                        BasicText(tr("NONE YET — CREATED ON EVERY LAYOUT CHANGE"), style = type.readoutLabel)
+                        BasicText(tr(R.string.none_yet_created_on_every_layout_change), style = type.readoutLabel)
                     }
                     backups.forEach { b ->
                         Line(b.label, "", ok = true) {
-                            BracketButton(tr("RESTORE"), onClick = {
+                            BracketButton(tr(R.string.restore), onClick = {
                                 vm.restore(b)
                                 refresh++
                             })
@@ -643,13 +645,13 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                 }
 
-                Section(tr("ICON CACHE")) {
+                Section(tr(R.string.icon_cache)) {
                     Line(
-                        tr("CACHE"),
-                        tr("{0} MB", "%.1f".format(Locale.US, cacheBytes / 1_048_576f)) + " · " + dev.console.launcher.i18n.Words.apps(index.apps.size),
+                        tr(R.string.cache),
+                        tr(R.string.s_0_mb, "%.1f".format(Locale.US, cacheBytes / 1_048_576f)) + " · " + dev.console.launcher.i18n.Words.apps(index.apps.size),
                         ok = true,
                     ) {
-                        BracketButton(tr("REBUILD"), onClick = {
+                        BracketButton(tr(R.string.rebuild), onClick = {
                             vm.rebuildIcons()
                             refresh++
                         })
@@ -657,20 +659,20 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
 
                 var crash by remember { mutableStateOf(dev.console.launcher.CrashLog.read(ctx)) }
-                Section(tr("DIAGNOSTICS")) {
+                Section(tr(R.string.diagnostics)) {
                     var statsRev by remember { mutableStateOf(0) }
                     val st = remember(statsRev, refresh) { dev.console.launcher.data.SearchStats }
                     Line(
-                        tr("SEARCH TIME"),
-                        if (st.count == 0) tr("NO SEARCHES YET")
-                        else tr("LAST {0} · AVG {1} · MAX {2}", ms(st.lastMicros), ms(st.avgMicros), ms(st.maxMicros)) +
+                        tr(R.string.search_time),
+                        if (st.count == 0) tr(R.string.no_searches_yet)
+                        else tr(R.string.last_0_avg_1_max_2, ms(st.lastMicros), ms(st.avgMicros), ms(st.maxMicros)) +
                             " · " + dev.console.launcher.i18n.Words.searches(st.count) + " · " + dev.console.launcher.i18n.Words.apps(st.appCount),
                         ok = st.count == 0 || st.maxMicros < 16_000, valueColorDim = st.count == 0,
                     ) {
-                        BracketButton(tr("RESET"), onClick = { dev.console.launcher.data.SearchStats.reset(); statsRev++ })
+                        BracketButton(tr(R.string.reset), onClick = { dev.console.launcher.data.SearchStats.reset(); statsRev++ })
                     }
-                    Line(tr("BUG REPORT"), tr("DEVICE · SETTINGS · LAST ACTIONS · NO PERSONAL TEXT"), ok = true, valueColorDim = true, jump = "report") {
-                        BracketButton(tr("SEND REPORT"), onClick = {
+                    Line(tr(R.string.bug_report), tr(R.string.device_settings_last_actions_no_personal_tex), ok = true, valueColorDim = true, jump = "report") {
+                        BracketButton(tr(R.string.send_report), onClick = {
                             dev.console.launcher.Trail.log("send report")
                             val text = vm.bugReport()
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -680,12 +682,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         }, color = Palette.Amber)
                     }
                     if (crash != null) {
-                        Line(tr("LAST CRASH"), crash!!.lineSequence().drop(1).firstOrNull().orEmpty(), ok = false) {
-                            BracketButton(tr("SHARE"), onClick = {
+                        Line(tr(R.string.last_crash), crash!!.lineSequence().drop(1).firstOrNull().orEmpty(), ok = false) {
+                            BracketButton(tr(R.string.share), onClick = {
                                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, crash)
                                 runCatching { ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }, color = Palette.Amber)
-                            BracketButton(tr("CLEAR"), onClick = {
+                            BracketButton(tr(R.string.clear), onClick = {
                                 dev.console.launcher.CrashLog.clear(ctx)
                                 crash = null
                             })
@@ -694,7 +696,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
             }
 
-            BasicText(tr("CONSOLE v{0}", version), style = type.readoutLabel, modifier = Modifier.padding(top = 4.dp))
+            BasicText(tr(R.string.console_v_0, version), style = type.readoutLabel, modifier = Modifier.padding(top = 4.dp))
         }
         EdgeFade(top = true, modifier = Modifier.align(Alignment.TopCenter))
         EdgeFade(top = false, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = keyBand))

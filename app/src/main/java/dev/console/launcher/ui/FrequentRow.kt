@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,9 +61,9 @@ fun FrequentRow(vm: LauncherViewModel, layout: LayoutState, index: AppIndex, mod
     }
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("FREQUENT"), style = type.readoutLabel)
+            BasicText(tr(R.string.frequent), style = type.readoutLabel)
             Spacer(Modifier.weight(1f))
-            if (apps.isEmpty()) BasicText(tr("LEARNING · LAUNCH APPS TO FILL"), style = type.readoutLabel)
+            if (apps.isEmpty()) BasicText(tr(R.string.learning_launch_apps_to_fill), style = type.readoutLabel)
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

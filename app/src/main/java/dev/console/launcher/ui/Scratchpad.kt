@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -86,21 +88,21 @@ fun Scratchpad(
 
     Column(modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("SCRATCH"), style = type.header)
+            BasicText(tr(R.string.scratch), style = type.header)
             Spacer(Modifier.width(8.dp))
             BasicText(
-                if (value.isEmpty()) tr("NOTHING WRITTEN YET") else tr("{0} CH · SAVED", value.length),
+                if (value.isEmpty()) tr(R.string.nothing_written_yet) else tr(R.string.s_0_ch_saved, value.length),
                 style = type.readoutLabel,
             )
             Spacer(Modifier.weight(1f))
             val pending = undo
             if (pending != null) {
-                BracketButton(tr("UNDO"), onClick = {
+                BracketButton(tr(R.string.undo), onClick = {
                     undo = null
                     onReplace(pending)
                 }, color = Palette.Amber)
             }
-            BracketButton(tr("CLR"), onClick = {
+            BracketButton(tr(R.string.clr), onClick = {
                 if (value.isNotEmpty()) {
                     undo = value
                     onReplace("")
@@ -123,7 +125,7 @@ fun Scratchpad(
                 decorationBox = { inner ->
                     Box {
                         if (value.isEmpty()) {
-                            BasicText(tr("> log a thought…"), style = type.mono.copy(color = Palette.Faint))
+                            BasicText(tr(R.string.log_a_thought), style = type.mono.copy(color = Palette.Faint))
                         }
                         inner()
                     }
@@ -146,14 +148,14 @@ fun ScratchLine(text: String, math: Boolean, onOpen: () -> Unit, modifier: Modif
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .panel()
-            .clickable(onClickLabel = tr("Open the scratchpad")) { onOpen() }
+            .clickable(onClickLabel = tr(R.string.open_the_scratchpad)) { onOpen() }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(tr("SCRATCH"), style = type.header)
+        BasicText(tr(R.string.scratch), style = type.header)
         Spacer(Modifier.width(10.dp))
         if (summary == null) {
-            BasicText(tr("> log a thought…"), style = type.mono.copy(color = Palette.Faint), maxLines = 1, modifier = Modifier.weight(1f))
+            BasicText(tr(R.string.log_a_thought), style = type.mono.copy(color = Palette.Faint), maxLines = 1, modifier = Modifier.weight(1f))
         } else {
             BasicText(summary.first, style = type.mono, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             summary.second?.let {
@@ -165,7 +167,7 @@ fun ScratchLine(text: String, math: Boolean, onOpen: () -> Unit, modifier: Modif
         val lines = remember(text) { text.lines().count { it.isNotBlank() } }
         if (lines > 1) {
             Spacer(Modifier.width(8.dp))
-            BasicText(tr("{0} LINES", lines), style = type.readoutLabel)
+            BasicText(tr(R.string.s_0_lines, lines), style = type.readoutLabel)
         }
     }
 }

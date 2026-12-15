@@ -1,5 +1,7 @@
 package dev.console.launcher.data
 
+import dev.console.launcher.R
+
 import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.runtime.Immutable
@@ -103,7 +105,7 @@ data class LayoutState(
     fun tab(id: String): Tab? = tabs.firstOrNull { it.id == id }
 
     companion object {
-        fun defaultTabs() = listOf(Tab("home", dev.console.launcher.i18n.tr("HOME")), Tab("work", dev.console.launcher.i18n.tr("WORK")))
+        fun defaultTabs() = listOf(Tab("home", dev.console.launcher.i18n.tr(R.string.home)), Tab("work", dev.console.launcher.i18n.tr(R.string.work)))
     }
 }
 

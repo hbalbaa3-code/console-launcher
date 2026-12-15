@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.annotation.SuppressLint
 import android.content.Context
@@ -122,7 +124,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                                     total > threshold -> {
                                         if (expandNotifications(ctx)) haptics.tick() else {
                                             haptics.reject()
-                                            vm.showFlash(tr("CAN'T OPEN NOTIFICATIONS · SWIPE FROM THE TOP EDGE"), alert = true)
+                                            vm.showFlash(tr(R.string.can_t_open_notifications_swipe_from_the_top), alert = true)
                                         }
                                     }
                                 }
@@ -302,13 +304,13 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val (lat, lng, located) = Triple(prayer.lat, prayer.lng, prayer.located)
                 PromptDialog(
                     key = "coords-$target",
-                    title = tr("LOCATION"),
-                    hint = tr("Latitude, longitude in decimal degrees. Find them by long-pressing your city in Google Maps."),
+                    title = tr(R.string.location),
+                    hint = tr(R.string.latitude_longitude_in_decimal_degrees_find_t),
                     initial = if (located) "%.4f, %.4f".format(java.util.Locale.US, lat, lng) else "",
                     placeholder = "30.0444, 31.2357",
                     maxLength = 40,
                     uppercase = false,
-                    confirm = tr("SET"),
+                    confirm = tr(R.string.set),
                     onDone = vm::submitCoordinates,
                     onCancel = vm::closeCoordPrompt,
                     numeric = true,
@@ -326,22 +328,22 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val battery = batteryState.value
                 val network = networkState.value
                 val lines = listOf(
-                    BootLine(tr("APPS"), if (index.apps.isEmpty()) tr("SCANNING") else (if (dev.console.launcher.i18n.I18n.isArabic) dev.console.launcher.i18n.Words.apps(index.apps.size) else tr("{0} FOUND", index.apps.size))),
-                    BootLine(tr("ICONS"), when { icons < 0 -> "…"; icons == 0 -> tr("DRAWING"); else -> tr("{0} CACHED", icons) }),
-                    BootLine(tr("LAYOUT"), layout.active.name + " · " + dev.console.launcher.i18n.Words.tabs(layout.tabs.size)),
+                    BootLine(tr(R.string.apps), if (index.apps.isEmpty()) tr(R.string.scanning) else (if (dev.console.launcher.i18n.I18n.isArabic) dev.console.launcher.i18n.Words.apps(index.apps.size) else tr(R.string.s_0_found, index.apps.size))),
+                    BootLine(tr(R.string.icons), when { icons < 0 -> "…"; icons == 0 -> tr(R.string.drawing); else -> tr(R.string.s_0_cached, icons) }),
+                    BootLine(tr(R.string.layout), layout.active.name + " · " + dev.console.launcher.i18n.Words.tabs(layout.tabs.size)),
                     BootLine(
-                        tr("POWER"),
-                        battery?.let { "${it.percent}%" + if (it.charging) " · " + tr("CHARGING") else "" } ?: "…",
+                        tr(R.string.power),
+                        battery?.let { "${it.percent}%" + if (it.charging) " · " + tr(R.string.charging) else "" } ?: "…",
                         ok = battery?.let { it.percent > 15 || it.charging } ?: true,
                     ),
                     BootLine(
-                        tr("NETWORK"),
-                        network?.let { n -> if (n.kind == dev.console.launcher.data.NetKind.NONE) tr("NO LINK") else tr(n.kind.label) + if (n.validated) " · " + tr("OK") else "" } ?: "…",
+                        tr(R.string.network),
+                        network?.let { n -> if (n.kind == dev.console.launcher.data.NetKind.NONE) tr(R.string.no_link) else tr(n.kind.label) + if (n.validated) " · " + tr(R.string.ok) else "" } ?: "…",
                         ok = network?.kind != dev.console.launcher.data.NetKind.NONE,
                     ),
                     BootLine(
-                        tr("NEXT PRAYER"),
-                        next?.let { dev.console.launcher.i18n.Script.prayer(it.prayer) + " " + it.at.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "HH:mm" else "h:mm a", dev.console.launcher.i18n.I18n.locale)) } ?: tr("OFF"),
+                        tr(R.string.next_prayer),
+                        next?.let { dev.console.launcher.i18n.Script.prayer(it.prayer) + " " + it.at.format(java.time.format.DateTimeFormatter.ofPattern(if (prayer.use24h) "HH:mm" else "h:mm a", dev.console.launcher.i18n.I18n.locale)) } ?: tr(R.string.off),
                     ),
                 )
                 val version = remember {
@@ -363,8 +365,8 @@ private fun DefaultHomeBanner(onSet: () -> Unit) {
             .padding(start = 14.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(tr("! NOT THE DEFAULT HOME APP"), style = type.chip.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
-        BracketButton(tr("SET"), onClick = onSet, color = Palette.Amber)
+        BasicText(tr(R.string.not_the_default_home_app), style = type.chip.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
+        BracketButton(tr(R.string.set), onClick = onSet, color = Palette.Amber)
     }
 }
 

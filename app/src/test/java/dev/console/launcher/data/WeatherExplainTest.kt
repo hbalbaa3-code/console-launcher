@@ -1,6 +1,6 @@
 package dev.console.launcher.data
 
-import dev.console.launcher.i18n.ARABIC
+import dev.console.launcher.i18n.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -125,9 +125,9 @@ class WeatherExplainTest {
         val missing = sortedSetOf<String>()
         for (w in cases) for (g in Gauge.entries) {
             val e = WeatherExplain.explain(g, w, clock)
-            (texts(e) + e.scale + listOfNotNull(e.bandOf)).filter { it !in ARABIC }.forEach { missing += it }
+            (texts(e) + e.scale + listOfNotNull(e.bandOf)).filter { Strings.idOf(it) == null }.forEach { missing += it }
             (e.now + e.ahead).flatMap { it.args }.filter { it.all { c -> c.isUpperCase() || c == ' ' } && it.length > 2 }
-                .filter { it !in ARABIC }.forEach { missing += it }
+                .filter { Strings.idOf(it) == null }.forEach { missing += it }
         }
         assertTrue("missing Arabic: $missing", missing.isEmpty())
     }
@@ -202,7 +202,7 @@ class WeatherExplainTest {
                     code = listOf(1, 45, 61, 95)[rnd.nextInt(4)], dew = h.temp - rnd.nextDouble() * 3, humidity = 90,
                 )
             }
-            Weather.outlook(w, w.now, clock).lines.map { it.text }.filter { it !in ARABIC }.forEach { missing += it }
+            Weather.outlook(w, w.now, clock).lines.map { it.text }.filter { Strings.idOf(it) == null }.forEach { missing += it }
         }
         assertTrue("missing Arabic: $missing", missing.isEmpty())
     }

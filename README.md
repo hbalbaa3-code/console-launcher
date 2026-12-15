@@ -309,7 +309,8 @@ app/src/main/java/dev/console/launcher/
   ui/Atmos.kt              Weather panel, full sheet, glyphs, temperature trace
   data/Calls.kt            Contacts: "call X" name matching, typed-number matching, calling codes
   data/WidgetSlot.kt       AppWidgetHost
-  i18n/I18n.kt, Arabic.kt  tr() and the Arabic dictionary (exact English keys, {0} placeholders)
+  i18n/I18n.kt, Strings.kt tr(), the prayer widget's language, counts; reads res/values*
+  res/values/strings.xml   English interface text; res/values-ar/strings.xml the Arabic
   ui/HomeScreen.kt         Layout of the home zones and gestures
   ui/TelemetryHud.kt       Clock, readouts, gauges, tappable cells
   ui/PrayerStrip.kt        The prayer strip on home
@@ -331,7 +332,11 @@ app/src/main/java/dev/console/launcher/
 
 ### Conventions
 
-- Every UI string goes through `tr("English key")`; add the Arabic to `i18n/Arabic.kt` with the
-  same key and placeholders.
+- Every UI line lives in `res/values/strings.xml` (English) and `res/values-ar/strings.xml`
+  (Arabic, written in Arabic, not translated from the English) under one name, with the same
+  `{0}` placeholders; the code shows it with `tr(R.string.name, …)`. Counts are `<plurals>`
+  (Arabic has its own forms for one, two, 3–10 and 11–99). A label kept in data as its English
+  (a menu or setting name, a stored phrase) is found by that English: list its name in
+  `i18n/StringIds.kt`. `StringsTest` fails on a line missing in either file or left unused.
 - Only the clock recomposes every second; telemetry is pushed; icons come from `IconCache`.
 - Name setters `updateX` when a `var x` with a private setter exists (JVM signature clash).

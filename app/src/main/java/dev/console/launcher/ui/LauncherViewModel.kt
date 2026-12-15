@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.safeBoolean
 import android.app.Application
 import android.app.role.RoleManager
@@ -226,7 +228,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }.isSuccess) || runCatching {
             ctx.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess
-        if (ok) closeDrawerSoon() else showFlash(tr("NO PHONE APP"), alert = true)
+        if (ok) closeDrawerSoon() else showFlash(tr(R.string.no_phone_app), alert = true)
         return ok
     }
 
@@ -330,7 +332,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun beginNewTab() {
         if (layout.value.tabs.size >= MAX_TABS) {
-            showFlash(tr("TAB LIMIT ({0})", MAX_TABS), alert = true)
+            showFlash(tr(R.string.tab_limit_0, MAX_TABS), alert = true)
             return
         }
         tabEdit = TabEdit(null, "")
@@ -348,7 +350,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val e = tabEdit ?: return
         tabEdit = null
         if (e.tabId == null) {
-            if (store.addTab(name) != null) showFlash(tr("TAB ADDED · {0}", name.trim().uppercase()))
+            if (store.addTab(name) != null) showFlash(tr(R.string.tab_added_0, name.trim().uppercase()))
         } else {
             store.renameTab(e.tabId, name)
         }
@@ -358,12 +360,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val index = layout.value.tabs.indexOfFirst { it.id == tab.id }
         val kept = layout.value.tab(tab.id) ?: tab
         if (store.deleteTab(tab.id)) {
-            showFlash(tr("DELETED THE {0} TAB", tab.name), undo = {
+            showFlash(tr(R.string.deleted_the_0_tab, tab.name), undo = {
                 store.restoreTab(kept, index)
-                showFlash(tr("{0} IS BACK", kept.name))
+                showFlash(tr(R.string.s_0_is_back, kept.name))
             })
         } else {
-            showFlash(tr("THE LAST TAB CAN'T BE DELETED"), alert = true)
+            showFlash(tr(R.string.the_last_tab_can_t_be_deleted), alert = true)
         }
     }
 
@@ -372,7 +374,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setRows(tab: Tab, rows: Int) {
         dev.console.launcher.Trail.log("dock rows → $rows")
         if (rows < tab.rows && tab.slots.drop(rows * dev.console.launcher.data.DOCK_COLS).any { it != null }) {
-            showFlash(tr("LAST ROW CLEARED · APPS UNPINNED"))
+            showFlash(tr(R.string.last_row_cleared_apps_unpinned))
         }
         store.setRows(tab.id, rows)
     }
@@ -380,7 +382,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun startMove(slot: Int) {
         dev.console.launcher.Trail.log("move started (slot ${slot + 1})")
         moveFrom = slot
-        showFlash(tr("MOVING {0} · TAP A SLOT", slotNo(slot)), alert = false, holdMs = 60_000, neutral = true)
+        showFlash(tr(R.string.moving_0_tap_a_slot, slotNo(slot)), alert = false, holdMs = 60_000, neutral = true)
     }
 
     fun completeMove(target: Int) {
@@ -406,18 +408,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Returns true when the app was pinned. */
     fun pin(tab: Tab, app: AppEntry): Boolean = when (store.pinToFirstFree(tab.id, app.key)) {
-        PinResult.Pinned -> { showFlash(tr("PINNED → {0}", tab.name)); true }
-        PinResult.AlreadyPinned -> { showFlash(tr("ALREADY IN {0}", tab.name)); false }
-        PinResult.Full -> { showFlash(tr("{0} FULL — ADD A ROW", tab.name), alert = true); false }
+        PinResult.Pinned -> { showFlash(tr(R.string.pinned_0, tab.name)); true }
+        PinResult.AlreadyPinned -> { showFlash(tr(R.string.already_in_0, tab.name)); false }
+        PinResult.Full -> { showFlash(tr(R.string.s_0_full_add_a_row, tab.name), alert = true); false }
     }
 
     fun unpin(tab: Tab, app: AppEntry) {
         val slot = layout.value.tab(tab.id)?.slots?.indexOf(app.key) ?: -1
         store.unpin(tab.id, app.key)
-        showFlash(tr("REMOVED FROM {0}", tab.name), undo = {
+        showFlash(tr(R.string.removed_from_0, tab.name), undo = {
             if (slot >= 0 && layout.value.tab(tab.id)?.slots?.getOrNull(slot) == null) store.assign(tab.id, slot, app.key)
             else store.pinToFirstFree(tab.id, app.key)
-            showFlash(tr("BACK IN {0}", tab.name))
+            showFlash(tr(R.string.back_in_0, tab.name))
         })
     }
 
@@ -439,11 +441,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setAppHidden(app: AppEntry, hide: Boolean) {
         store.setAppHidden(app.key, hide)
         val name = labelFor(app).uppercase()
-        if (hide) showFlash(tr("{0} HIDDEN · TYPE ITS FULL NAME TO OPEN IT", name), undo = {
+        if (hide) showFlash(tr(R.string.s_0_hidden_type_its_full_name_to_open_it, name), undo = {
             store.setAppHidden(app.key, false)
-            showFlash(tr("{0} BACK IN THE LIST", name))
+            showFlash(tr(R.string.s_0_back_in_the_list, name))
         })
-        else showFlash(tr("{0} BACK IN THE LIST", name))
+        else showFlash(tr(R.string.s_0_back_in_the_list, name))
     }
 
     /** Brings back a hidden app by its saved key (SETTINGS → HIDDEN APPS), even if it is gone. */
@@ -452,7 +454,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun pinnedTabIds(app: AppEntry): Set<String> =
         layout.value.tabs.filter { app.key in it.slots }.map { it.id }.toSet()
 
-    private fun tabName(id: String) = layout.value.tab(id)?.name ?: tr("TAB")
+    private fun tabName(id: String) = layout.value.tab(id)?.name ?: tr(R.string.tab)
 
     override fun peek(app: AppEntry): IconCache.Icon? = icons.peek(app)
 
@@ -474,7 +476,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
         } else {
             val why = runCatching { repo.whyNotOpen(app) }.getOrNull()
-            showFlash(if (why != null) tr(why) + " · " + app.label.uppercase() else tr("LAUNCH FAILED: {0}", app.label.uppercase()), alert = true)
+            showFlash(if (why != null) tr(why) + " · " + app.label.uppercase() else tr(R.string.launch_failed_0, app.label.uppercase()), alert = true)
         }
         return ok
     }
@@ -489,7 +491,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (ok) {
             if (drawerOpen) viewModelScope.launch { delay(400); closeDrawer() }
         } else {
-            showFlash(tr("SHORTCUT UNAVAILABLE"), alert = true)
+            showFlash(tr(R.string.shortcut_unavailable), alert = true)
         }
         return ok
     }
@@ -532,7 +534,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val v = cmd.copy ?: return false
                 val clip = ctx.getSystemService(android.content.ClipboardManager::class.java) ?: return false
                 clip.setPrimaryClip(android.content.ClipData.newPlainText("Console", v))
-                showFlash(tr("COPIED {0}", v))
+                showFlash(tr(R.string.copied_0, v))
                 true
             }
             is Command.Web -> {
@@ -549,7 +551,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         closeDrawer()
                     }
                 } else {
-                    showFlash(tr("NO BROWSER"), alert = true)
+                    showFlash(tr(R.string.no_browser), alert = true)
                 }
                 ok
             }
@@ -560,25 +562,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val old = layout.value.scratchpad.trimEnd('\n')
                 store.replaceScratchpad(if (old.isEmpty()) line else old + "\n" + line)
                 query = ":t "
-                showFlash(tr("LOGGED TO SCRATCHPAD"))
+                showFlash(tr(R.string.logged_to_scratchpad))
                 true
             }
             is Command.Help -> false
             is Command.Call -> false // the drawer places calls (it owns the permission prompts)
             is Command.Timer -> {
                 val seconds = cmd.seconds ?: run {
-                    showFlash(tr("TIMER · TYPE MINUTES, 1 TO 1440"), alert = true)
+                    showFlash(tr(R.string.timer_type_minutes_1_to_1440), alert = true)
                     return false
                 }
                 val intent = Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
                     .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
                     .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
                 val ends = java.time.LocalTime.now().plusSeconds(seconds.toLong())
-                clockIntent(intent, tr("TIMER SET · {0} · ENDS {1}", Commands.timerWords(seconds), Commands.alarmText(ends, layout.value.clock24h)))
+                clockIntent(intent, tr(R.string.timer_set_0_ends_1, Commands.timerWords(seconds), Commands.alarmText(ends, layout.value.clock24h)))
             }
             is Command.Alarm -> {
                 val at = cmd.time ?: run {
-                    showFlash(tr("ALARM · TYPE A TIME LIKE 7:30 AM"), alert = true)
+                    showFlash(tr(R.string.alarm_type_a_time_like_7_30_am), alert = true)
                     return false
                 }
                 val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
@@ -586,7 +588,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, at.minute)
                     .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
                 val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
-                clockIntent(intent, tr("ALARM SET · {0} · RINGS IN {1}", Commands.alarmText(at, layout.value.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
+                clockIntent(intent, tr(R.string.alarm_set_0_rings_in_1, Commands.alarmText(at, layout.value.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
             }
         }
     }
@@ -609,7 +611,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 closeDrawer()
             }
         } else {
-            showFlash(tr("NO CLOCK APP COULD SET IT"), alert = true)
+            showFlash(tr(R.string.no_clock_app_could_set_it), alert = true)
         }
         return ok
     }
@@ -666,10 +668,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val name = withContext(Dispatchers.IO) { dev.console.launcher.athan.Athan.import(ctx, uri, fajr) }
             if (name == null) {
-                showFlash(tr("COULDN'T READ THAT FILE (MAX 40 MB)"), alert = true)
+                showFlash(tr(R.string.couldn_t_read_that_file_max_40_mb), alert = true)
             } else {
                 updatePrayer { if (fajr) it.copy(fajrName = name) else it.copy(athanName = name) }
-                showFlash(tr("SAVED · {0}", name.uppercase()))
+                showFlash(tr(R.string.saved_0, name.uppercase()))
             }
         }
     }
@@ -726,7 +728,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             delay(2_500) // after home has drawn and settled
             if (onboarding || prefs.safeBoolean("long_press", false)) return@launch
             prefs.edit().putBoolean("long_press", true).apply()
-            showFlash(tr("Tip: long-press an app or a tab for more. Every gesture is listed in [SYS] → GENERAL."), neutral = true, holdMs = 7_000)
+            showFlash(tr(R.string.tip_long_press_an_app_or_a_tab_for_more_ever), neutral = true, holdMs = 7_000)
         }
     }
 
@@ -745,9 +747,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val ok = nums.size == 2 && console.prayer.setCoordinates(nums[0], nums[1])
         if (ok) {
             coordPrompt = null
-            showFlash(tr("LOCATION SET · {0} · PRAYER TIMES AND WEATHER", prayer.value.placeLabel))
+            showFlash(tr(R.string.location_set_0_prayer_times_and_weather, prayer.value.placeLabel))
         } else {
-            showFlash(tr("ENTER LATITUDE, LONGITUDE · e.g. 30.04, 31.24"), alert = true)
+            showFlash(tr(R.string.enter_latitude_longitude_e_g_30_04_31_24), alert = true)
         }
     }
 
@@ -760,18 +762,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (on) {
             viewModelScope.launch {
                 console.prayer.autoLocate(force = true)
-                showFlash(tr("LOCATION · AUTO · {0}", prayer.value.placeLabel))
+                showFlash(tr(R.string.location_auto_0, prayer.value.placeLabel))
             }
         } else {
-            showFlash(tr("PRAYER TIMES AND WEATHER STAY ON {0} · [AUTO] TO FOLLOW YOU AGAIN", prayer.value.placeLabel), holdMs = 4_000)
+            showFlash(tr(R.string.prayer_times_and_weather_stay_on_0_auto_to_f, prayer.value.placeLabel), holdMs = 4_000)
         }
     }
 
     fun locate() {
-        showFlash(tr("LOCATING…"), holdMs = 20_000, neutral = true)
+        showFlash(tr(R.string.locating), holdMs = 20_000, neutral = true)
         viewModelScope.launch {
             val ok = console.prayer.locate()
-            showFlash(if (ok) tr("LOCATION SET · {0} · PRAYER TIMES AND WEATHER", prayer.value.placeLabel) else tr("NO LOCATION FIX — USING {0}", prayer.value.placeLabel), alert = !ok)
+            showFlash(if (ok) tr(R.string.location_set_0_prayer_times_and_weather, prayer.value.placeLabel) else tr(R.string.no_location_fix_using_0, prayer.value.placeLabel), alert = !ok)
         }
     }
 
@@ -789,10 +791,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             showFlash(
                 when {
-                    done == null -> tr("EXPORT FAILED")
-                    done.skipped > 0 -> tr("EXPORTED · LAYOUT, PRAYER · ATHAN TOO BIG, LEFT OUT")
-                    done.athan > 0 -> tr("EXPORTED · LAYOUT, PRAYER, ATHAN")
-                    else -> tr("EXPORTED · LAYOUT, PRAYER")
+                    done == null -> tr(R.string.export_failed)
+                    done.skipped > 0 -> tr(R.string.exported_layout_prayer_athan_too_big_left_ou)
+                    done.athan > 0 -> tr(R.string.exported_layout_prayer_athan)
+                    else -> tr(R.string.exported_layout_prayer)
                 },
                 alert = done == null || done.skipped > 0,
             )
@@ -838,9 +840,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             showFlash(
                 when {
-                    !ok -> tr("IMPORT FAILED: NOT A CONSOLE LAYOUT")
-                    settings -> tr("IMPORTED · LAYOUT, PRAYER, ATHAN")
-                    else -> tr("LAYOUT IMPORTED")
+                    !ok -> tr(R.string.import_failed_not_a_console_layout)
+                    settings -> tr(R.string.imported_layout_prayer_athan)
+                    else -> tr(R.string.layout_imported)
                 },
                 alert = !ok,
             )
@@ -852,7 +854,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun restore(backup: BackupFile) {
         viewModelScope.launch {
             val ok = store.restore(backup).isSuccess
-            showFlash(if (ok) tr("RESTORED {0}", backup.label) else tr("RESTORE FAILED"), alert = !ok)
+            showFlash(if (ok) tr(R.string.restored_0, backup.label) else tr(R.string.restore_failed), alert = !ok)
         }
     }
 
@@ -861,7 +863,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             icons.clearAll()
             repo.requestRefresh()
         }
-        showFlash(tr("ICON CACHE REBUILDING"))
+        showFlash(tr(R.string.icon_cache_rebuilding))
     }
 
     suspend fun iconCacheBytes(): Long = withContext(Dispatchers.IO) { icons.diskBytes() }
@@ -893,8 +895,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     init {
         when (val from = store.recoveredFrom) {
             null -> Unit
-            "" -> showFlash(tr("LAYOUT COULD NOT BE READ · STARTED FRESH"), alert = true, holdMs = 8_000)
-            else -> showFlash(tr("LAYOUT RECOVERED FROM BACKUP · {0}", from), alert = true, holdMs = 8_000)
+            "" -> showFlash(tr(R.string.layout_could_not_be_read_started_fresh), alert = true, holdMs = 8_000)
+            else -> showFlash(tr(R.string.layout_recovered_from_backup_0, from), alert = true, holdMs = 8_000)
         }
         store.recoveredFrom = null // said once
         if (!onboarding) longPressTipOnce()

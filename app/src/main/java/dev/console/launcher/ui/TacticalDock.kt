@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,7 +114,7 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            onLongClickLabel = tr("Tab options"),
+                            onLongClickLabel = tr(R.string.tab_options),
                             onClick = {
                                 if (!isSelected) {
                                     haptics.context()
@@ -154,17 +156,17 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
                     }
                     ConsoleMenu(expanded = menu, onDismiss = { menu = false }) {
                         MenuHeader(tab.name + " · " + dev.console.launcher.i18n.Words.rows(tab.rows) + " · " + dev.console.launcher.i18n.Words.slots(tab.size))
-                        MenuItem(tr("RENAME")) { menu = false; vm.beginRename(tab) }
-                        if (tab.rows < ROWS_MAX) MenuItem(tr("ADD ROW (+4)")) { haptics.tap(); vm.setRows(tab, tab.rows + 1) }
-                        if (tab.rows > ROWS_MIN) MenuItem(tr("REMOVE ROW (−4)"), Palette.Dim) { haptics.tap(); vm.setRows(tab, tab.rows - 1) }
+                        MenuItem(tr(R.string.rename)) { menu = false; vm.beginRename(tab) }
+                        if (tab.rows < ROWS_MAX) MenuItem(tr(R.string.add_row_4)) { haptics.tap(); vm.setRows(tab, tab.rows + 1) }
+                        if (tab.rows > ROWS_MIN) MenuItem(tr(R.string.remove_row_4), Palette.Dim) { haptics.tap(); vm.setRows(tab, tab.rows - 1) }
                         // Named by where the tab goes on screen: in Arabic the first tab is on the right.
-                        if (i > 0) MenuItem(tr(if (rtl) "MOVE RIGHT" else "MOVE LEFT")) { haptics.tap(); menu = false; vm.moveTab(tab, -1) }
-                        if (i < tabs.lastIndex) MenuItem(tr(if (rtl) "MOVE LEFT" else "MOVE RIGHT")) { haptics.tap(); menu = false; vm.moveTab(tab, +1) }
+                        if (i > 0) MenuItem(tr(if (rtl) R.string.move_right else R.string.move_left)) { haptics.tap(); menu = false; vm.moveTab(tab, -1) }
+                        if (i < tabs.lastIndex) MenuItem(tr(if (rtl) R.string.move_left else R.string.move_right)) { haptics.tap(); menu = false; vm.moveTab(tab, +1) }
                         if (tabs.size > 1) {
                             if (!confirmDelete) {
-                                MenuItem(tr("DELETE TAB"), Palette.Alert) { haptics.reject(); confirmDelete = true }
+                                MenuItem(tr(R.string.delete_tab), Palette.Alert) { haptics.reject(); confirmDelete = true }
                             } else {
-                                MenuItem(tr("TAP AGAIN TO DELETE {0}", tab.name), Palette.Alert) {
+                                MenuItem(tr(R.string.tap_again_to_delete_0, tab.name), Palette.Alert) {
                                     menu = false
                                     haptics.confirm()
                                     vm.deleteTab(tab)
@@ -304,7 +306,7 @@ fun TacticalDock(
         if (slots.all { it == null } && moveFrom == null) {
             val type = LocalType.current
             FitText(
-                listOf(tr("Tap + to pin an app")),
+                listOf(tr(R.string.tap_to_pin_an_app)),
                 type.tileLabel.copy(color = Palette.Dim, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 Modifier.fillMaxWidth(),
                 maxLines = 2,
@@ -351,11 +353,11 @@ private fun DockTile(
             .pressIn(pressed)
             .semantics(mergeDescendants = true) {
                 // The name the tile shows (a renamed app reads as its new name).
-                contentDescription = if (app != null) label.ifBlank { app.label } else tr("Empty slot, pin an app")
+                contentDescription = if (app != null) label.ifBlank { app.label } else tr(R.string.empty_slot_pin_an_app)
                 role = Role.Button
                 if (app != null && !moveActive) {
                     customActions = listOf(
-                        androidx.compose.ui.semantics.CustomAccessibilityAction(tr("Move, rename and app info")) {
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(tr(R.string.move_rename_and_app_info)) {
                             menu = true
                             true
                         },

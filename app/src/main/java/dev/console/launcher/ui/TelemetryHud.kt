@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,17 +153,17 @@ fun TelemetryHud(
             }
         } else if ("status" !in hidden && full) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HudText(tr("CONSOLE"), style = type.header)
+                HudText(tr(R.string.console), style = type.header)
                 Spacer(Modifier.width(8.dp))
                 StatusLamp(on = network?.validated == true)
                 Spacer(Modifier.width(6.dp))
-                HudText(if (network?.validated == true) tr("LIVE") else tr("OFFLINE"), style = type.readoutLabel)
+                HudText(if (network?.validated == true) tr(R.string.live) else tr(R.string.offline), style = type.readoutLabel)
                 Spacer(Modifier.weight(1f))
                 rememberNextAlarm()?.let { NextAlarmCell(it) }
             }
             Spacer(Modifier.height(8.dp))
         }
-        Box(Modifier.fillMaxWidth().tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }) {
+        Box(Modifier.fillMaxWidth().tapCell(bordered = false, label = tr(R.string.open_alarms)) { SystemShortcuts.alarms(ctx) }) {
             Clock(
                 hijri = if (prayer.showHijri) prayer.hijriAdjust else null,
                 showCalendar = "calendar" !in hidden,
@@ -173,7 +175,7 @@ fun TelemetryHud(
             Rule()
             Spacer(Modifier.height(gap))
             Column(
-                Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr("Hide sunrise and night details") else tr("Show sunrise and night details")) { peek = !peek },
+                Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr(R.string.hide_sunrise_and_night_details) else tr(R.string.show_sunrise_and_night_details)) { peek = !peek },
             ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, big = big, onSetLocation = onSetLocation) }
         }
         val cells = listOf("power", "storage", "network").filter { it !in hidden }
@@ -219,10 +221,10 @@ private fun NextAlarmCell(time: LocalDateTime) {
     val type = LocalType.current
     val text = if (UiPrefs.clock24h) time.format(HourMin) else time.format(HourMin12) + " " + tr(time.format(AmPm).uppercase(Locale.US))
     Row(
-        Modifier.heightIn(min = 48.dp).tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
+        Modifier.heightIn(min = 48.dp).tapCell(bordered = false, label = tr(R.string.open_alarms)) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HudText(tr("ALARM"), style = type.readoutLabel)
+        HudText(tr(R.string.alarm), style = type.readoutLabel)
         Spacer(Modifier.width(6.dp))
         HudText(text, style = type.readoutLabel.copy(color = Palette.Text))
     }
@@ -257,38 +259,38 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
     val down = n == null || n.kind == NetKind.NONE
     StripRow {
         if ("power" in cells) StripCell(
-            tr("PWR"),
+            tr(R.string.pwr),
             b?.let { "${(it.percent * countUp).toInt()}%" } ?: "--",
             if (low) Palette.Alert else Palette.Phosphor,
             extra = when {
-                b?.held == true -> tr("PLUGGED IN")
+                b?.held == true -> tr(R.string.plugged_in)
                 b?.charging != true -> null
-                b.full -> tr("FULL")
-                else -> tr("CHARGING")
+                b.full -> tr(R.string.full)
+                else -> tr(R.string.charging)
             },
             // When CHARGING doesn't fit (large text, a narrow phone) an arrow says it instead
             // of a cut-off "CHAR…".
             short = if (b?.charging == true && !b.full && !b.held) "↑" else null,
-            label = tr("Open battery usage"),
+            label = tr(R.string.open_battery_usage),
         ) { SystemShortcuts.battery(ctx) }
         if ("storage" in cells) StripCell(
-            tr("FREE"),
+            tr(R.string.free),
             s?.let { gb(it.freeGb * countUp) } ?: "--",
             if (s?.low == true) Palette.Alert else Palette.Phosphor,
-            label = tr("Open storage settings"),
+            label = tr(R.string.open_storage_settings),
         ) { SystemShortcuts.storage(ctx) }
         if ("network" in cells) StripCell(
-            tr("NET"),
-            if (down) tr("NO LINK") else tr(n!!.kind.label),
+            tr(R.string.net),
+            if (down) tr(R.string.no_link) else tr(n!!.kind.label),
             if (down) Palette.Alert else Palette.Phosphor,
-            extra = if (!down && n!!.vpn && n.kind != NetKind.VPN) tr("VPN") else null,
-            label = tr("Open internet settings"),
+            extra = if (!down && n!!.vpn && n.kind != NetKind.VPN) tr(R.string.vpn) else null,
+            label = tr(R.string.open_internet_settings),
         ) { SystemShortcuts.internet(ctx) }
     }
     val tags = buildList {
-        if (low) add(TagKind.ALERT to tr("BATTERY LOW"))
-        if (s?.low == true) add(TagKind.ALERT to tr("STORAGE NEARLY FULL"))
-        if ("network" in cells && !down && n?.validated != true) add(TagKind.CAUTION to tr("CONNECTED, BUT NO INTERNET"))
+        if (low) add(TagKind.ALERT to tr(R.string.battery_low))
+        if (s?.low == true) add(TagKind.ALERT to tr(R.string.storage_nearly_full))
+        if ("network" in cells && !down && n?.validated != true) add(TagKind.CAUTION to tr(R.string.connected_but_no_internet))
     }
     tags.forEach { (kind, text) ->
         Spacer(Modifier.height(4.dp))
@@ -418,7 +420,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
             }
             HudText(
                 if (hijriText.isNotEmpty()) hijriText
-                else tr("WK {0} · D{1}", "%02d".format(Locale.US, now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)), "%03d".format(Locale.US, now.dayOfYear)),
+                else tr(R.string.wk_0_d_1, "%02d".format(Locale.US, now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)), "%03d".format(Locale.US, now.dayOfYear)),
                 style = type.readoutLabel,
             )
         }
@@ -426,7 +428,7 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
 }
 
 /** "41 GB": whole gigabytes read at a glance; under 10 GB one decimal, where it matters. */
-private fun gb(v: Float): String = tr("{0} GB", if (v >= 10f) "%.0f".format(Locale.US, v) else "%.1f".format(Locale.US, v))
+private fun gb(v: Float): String = tr(R.string.s_0_gb, if (v >= 10f) "%.0f".format(Locale.US, v) else "%.1f".format(Locale.US, v))
 
 /** 10-segment bar gauge. */
 @Composable

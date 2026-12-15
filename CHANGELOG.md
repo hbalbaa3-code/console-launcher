@@ -3,6 +3,24 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-NEXT (15 Dec 2026)
+
+Nothing on screen changes in this build; it moves where Console's words are kept.
+
+- **The words live in Android's language files.** English is in `res/values/strings.xml` and
+  Arabic in `res/values-ar/strings.xml`, each written in its own language, under one name per
+  line. The Arabic dictionary in the code (`Arabic.kt`, keyed by the English) is gone, and so are
+  the Arabic counting words written into the code: counts ("دقيقتين", "٥ دقائق", "3 DAYS") are
+  Android plurals with Arabic's own forms for one, two, 3–10 and 11–99.
+- Console still picks its own language (and the prayer widget's), whatever the phone's language
+  is: both files are read directly in the language asked for.
+- The language names (العربية, ENGLISH), the hijri "هـ", the athan notification's AM/PM and the
+  sky words moved out of the code into the same files.
+- Nine lines no screen showed were removed (only parts of longer lines matched them).
+- Tests: a new test checks that every line is in both files with the same `{0}` fill-ins, that
+  the code asks for no line that isn't there, and that no line is left unused; JVM tests read
+  the same files the app is built from.
+
 ## build-172 (15 Dec 2026)
 
 From a review of Console as if it had just been bought.

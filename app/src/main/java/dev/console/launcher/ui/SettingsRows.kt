@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import dev.console.launcher.data.AlertMode
 import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
@@ -93,16 +95,16 @@ internal fun textSizeName(scale: Float): String = when {
 /** A two-way setting: [ON | OFF], the current one lit. */
 @Composable
 internal fun OnOff(on: Boolean, set: (Boolean) -> Unit) =
-    Segmented(listOf("on" to tr("ON"), "off" to tr("OFF")), if (on) "on" else "off", { set(it == "on") })
+    Segmented(listOf("on" to tr(R.string.on), "off" to tr(R.string.off)), if (on) "on" else "off", { set(it == "on") })
 
 /** The four athan choices, in order of how much they do. */
 /**
  * A preset's name. English keeps MINIMAL / CONSOLE; Arabic has its own names, kept apart from
  * the app's name (CONSOLE).
  */
-internal fun presetName(p: dev.console.launcher.data.HomePreset): String = if (!dev.console.launcher.i18n.I18n.isArabic) tr(p.label) else when (p) {
-    dev.console.launcher.data.HomePreset.MINIMAL -> tr("PRESET_MINIMAL")
-    dev.console.launcher.data.HomePreset.CONSOLE -> tr("PRESET_CONSOLE")
+internal fun presetName(p: dev.console.launcher.data.HomePreset): String = when (p) {
+    dev.console.launcher.data.HomePreset.MINIMAL -> tr(R.string.preset_minimal)
+    dev.console.launcher.data.HomePreset.CONSOLE -> tr(R.string.preset_console)
 }
 
 internal fun alertChoices() = ALERT_MODES.map { it to tr(it.uppercase(Locale.US)) }
@@ -139,7 +141,7 @@ internal fun Group(title: String, summary: String, open: Boolean, onToggle: () -
                 // The CI journeys open groups by this tag: the summary line changes when a group opens.
                 .testTag("group:$title")
                 .panel(border = if (open) Palette.Amber.copy(alpha = 0.45f) else Palette.Line)
-                .clickable(role = Role.Button, onClickLabel = if (open) tr("Collapse") else tr("Expand")) {
+                .clickable(role = Role.Button, onClickLabel = if (open) tr(R.string.collapse) else tr(R.string.expand)) {
                     haptics.tap()
                     onToggle()
                 }
@@ -302,25 +304,25 @@ internal fun Line(
 internal fun PlaceLine(vm: LauncherViewModel, prayer: dev.console.launcher.data.PrayerConfig, jump: String, askLocation: () -> Unit) {
     val canLocate = vm.hasLocationPermission()
     Line(
-        tr("LOCATION"),
+        tr(R.string.location),
         when {
-            !prayer.located && !prayer.autoLocate -> tr("NOT SET · USING CAIRO")
-            prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
-            prayer.autoLocate && !prayer.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
-            prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
-            else -> tr("FIXED · {0}", prayer.placeLabel)
+            !prayer.located && !prayer.autoLocate -> tr(R.string.not_set_using_cairo)
+            prayer.autoLocate && !canLocate -> tr(R.string.auto_needs_location_access)
+            prayer.autoLocate && !prayer.located -> tr(R.string.follows_you_cairo_until_the_first_location_c)
+            prayer.autoLocate -> tr(R.string.auto_0, prayer.placeLabel)
+            else -> tr(R.string.fixed_0, prayer.placeLabel)
         },
         ok = prayer.located && (!prayer.autoLocate || canLocate),
         needsYou = (!prayer.located && !prayer.autoLocate) || (prayer.autoLocate && !canLocate),
         jump = jump,
     ) {
         if (prayer.autoLocate && !canLocate) {
-            BracketButton(tr("ALLOW"), onClick = askLocation, color = Palette.Amber)
+            BracketButton(tr(R.string.allow), onClick = askLocation, color = Palette.Amber)
         } else if (prayer.autoLocate) {
-            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setAutoLocate(false) })
+            BracketButton(tr(R.string.keep_this_place), onClick = { vm.setAutoLocate(false) })
         } else {
-            BracketButton(tr("AUTO"), onClick = { if (canLocate) vm.setAutoLocate(true) else askLocation() }, color = Palette.Amber)
+            BracketButton(tr(R.string.auto), onClick = { if (canLocate) vm.setAutoLocate(true) else askLocation() }, color = Palette.Amber)
         }
-        BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
+        BracketButton(tr(R.string.enter), onClick = vm::openCoordPrompt)
     }
 }

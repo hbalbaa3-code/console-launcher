@@ -1,5 +1,7 @@
 package dev.console.launcher.data
 
+import dev.console.launcher.R
+
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
@@ -266,7 +268,7 @@ object Hijri {
         val d = h.get(ChronoField.DAY_OF_MONTH)
         val m = h.get(ChronoField.MONTH_OF_YEAR)
         val y = h.get(ChronoField.YEAR)
-        val text = "$d " + dev.console.launcher.i18n.trAs(arabic, MONTHS[m - 1]) + " $y" + if (arabic) " هـ" else ""
+        val text = dev.console.launcher.i18n.trAs(arabic, R.string.hijri_date, d, dev.console.launcher.i18n.trAs(arabic, MONTHS[m - 1]), y)
         dev.console.launcher.i18n.Script.digits(text, arabicDigits)
     }.getOrDefault("")
 }
@@ -366,7 +368,7 @@ object Geo {
 
     /** How a saved place is named: its place name, else its coordinates; Cairo before any. */
     fun placeLabel(located: Boolean, place: String?, lat: Double, lng: Double): String =
-        if (!located) dev.console.launcher.i18n.tr("CAIRO") else place ?: coordLabel(lat, lng)
+        if (!located) dev.console.launcher.i18n.tr(R.string.cairo) else place ?: coordLabel(lat, lng)
 
     fun coordLabel(lat: Double, lng: Double): String =
         "%.2f%s %.2f%s".format(Locale.US, abs(lat), if (lat >= 0) "N" else "S", abs(lng), if (lng >= 0) "E" else "W")

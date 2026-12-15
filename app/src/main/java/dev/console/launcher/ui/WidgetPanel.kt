@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import android.appwidget.AppWidgetHostView
 import android.os.Build
 import android.os.Bundle
@@ -79,28 +81,28 @@ fun WidgetPanel(vm: LauncherViewModel, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxWidth().panel().padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("WIDGET"), style = type.header)
+            BasicText(tr(R.string.widget), style = type.header)
             Spacer(Modifier.width(8.dp))
             BasicText(
-                if (info == null) tr("OFFLINE") else tr("{0}DP", state.heightDp),
+                if (info == null) tr(R.string.offline) else tr(R.string.s_0_dp, state.heightDp),
                 style = type.readoutLabel.copy(color = if (info == null) Palette.Alert else Palette.Faint),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Box {
-                BracketButton(tr("ADJUST"), onClick = { menu = true })
+                BracketButton(tr(R.string.adjust), onClick = { menu = true })
                 ConsoleMenu(expanded = menu, onDismiss = { menu = false }) {
-                    WidgetMenuItem(tr("TALLER")) { menu = false; slot.resize(+20) }
-                    WidgetMenuItem(tr("SHORTER")) { menu = false; slot.resize(-20) }
-                    WidgetMenuItem(tr("REPLACE")) { menu = false; vm.openWidgetPicker() }
-                    WidgetMenuItem(tr("REMOVE"), alert = true) { menu = false; slot.remove() }
+                    WidgetMenuItem(tr(R.string.taller)) { menu = false; slot.resize(+20) }
+                    WidgetMenuItem(tr(R.string.shorter)) { menu = false; slot.resize(-20) }
+                    WidgetMenuItem(tr(R.string.replace)) { menu = false; vm.openWidgetPicker() }
+                    WidgetMenuItem(tr(R.string.remove), alert = true) { menu = false; slot.remove() }
                 }
             }
         }
         if (info == null) {
             BasicText(
-                tr("THIS WIDGET'S APP WAS REMOVED OR UPDATED · [ADJUST] → REPLACE"),
+                tr(R.string.this_widget_s_app_was_removed_or_updated_adj),
                 style = type.monoSmall.copy(color = Palette.Alert),
                 modifier = Modifier.padding(vertical = 6.dp),
             )
@@ -199,16 +201,16 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
-            .pane(tr("Add a widget"))
+            .pane(tr(R.string.add_a_widget))
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding(),
     ) {
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp + Space.s * 2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(tr("SYS / WIDGET"), style = type.header.copy(color = Palette.Amber))
+            BasicText(tr(R.string.sys_widget), style = type.header.copy(color = Palette.Amber))
             Spacer(Modifier.weight(1f))
-            BracketButton(tr("CLOSE"), onClick = vm::closeWidgetPicker)
+            BracketButton(tr(R.string.close), onClick = vm::closeWidgetPicker)
         }
         Row(
             Modifier
@@ -231,7 +233,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     Box {
-                        if (filter.isEmpty()) BasicText(tr("filter widgets… (e.g. prayer)"), style = type.mono.copy(color = Palette.Faint))
+                        if (filter.isEmpty()) BasicText(tr(R.string.filter_widgets_e_g_prayer), style = type.mono.copy(color = Palette.Faint))
                         inner()
                     }
                 },
@@ -239,7 +241,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
         }
         BasicText(
             when {
-                all == null -> tr("SCANNING PROVIDERS…")
+                all == null -> tr(R.string.scanning_providers)
                 else -> dev.console.launcher.i18n.Words.widgets(shown.size)
             },
             style = type.readoutLabel,
@@ -260,7 +262,7 @@ private fun WidgetPickerContent(vm: LauncherViewModel) {
                 ) {
                     BasicText(choice.appLabel, style = type.listLabel)
                     BasicText(
-                        tr("{0} · {1}×{2}DP", choice.widgetLabel.ifEmpty { tr("WIDGET") }.uppercase(), choice.minWidthDp, choice.minHeightDp),
+                        tr(R.string.s_0_1_2_dp, choice.widgetLabel.ifEmpty { tr(R.string.widget) }.uppercase(), choice.minWidthDp, choice.minHeightDp),
                         style = type.readoutLabel.copy(color = Palette.Dim),
                     )
                 }

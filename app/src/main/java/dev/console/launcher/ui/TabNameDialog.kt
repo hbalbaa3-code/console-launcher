@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,12 +50,12 @@ import dev.console.launcher.i18n.tr
 fun TabNameDialog(edit: TabEdit, onDone: (String) -> Unit, onCancel: () -> Unit) {
     PromptDialog(
         key = edit,
-        title = if (edit.tabId == null) tr("NEW TAB") else tr("RENAME TAB"),
+        title = if (edit.tabId == null) tr(R.string.new_tab) else tr(R.string.rename_tab),
         initial = edit.initial,
-        placeholder = tr("e.g. WORK"),
+        placeholder = tr(R.string.e_g_work),
         maxLength = TAB_NAME_MAX,
         uppercase = true,
-        confirm = if (edit.tabId == null) tr("ADD") else tr("SAVE"),
+        confirm = if (edit.tabId == null) tr(R.string.add) else tr(R.string.save),
         onDone = onDone,
         onCancel = onCancel,
     )
@@ -64,15 +66,15 @@ fun TabNameDialog(edit: TabEdit, onDone: (String) -> Unit, onCancel: () -> Unit)
 fun LabelDialog(app: dev.console.launcher.data.AppEntry, current: String, onDone: (String) -> Unit, onCancel: () -> Unit) {
     PromptDialog(
         key = app.key,
-        title = tr("RENAME LABEL"),
+        title = tr(R.string.rename_label),
         initial = current,
         placeholder = app.label.uppercase(),
         maxLength = dev.console.launcher.data.LABEL_MAX,
         uppercase = true,
-        confirm = tr("SAVE"),
+        confirm = tr(R.string.save),
         onDone = onDone,
         onCancel = onCancel,
-        hint = tr("Shown on the dock only. Clear it to use the app's own name."),
+        hint = tr(R.string.shown_on_the_dock_only_clear_it_to_use_the_a),
         allowBlank = true,
     )
 }
@@ -170,7 +172,7 @@ fun PromptDialog(
             Spacer(Modifier.height(6.dp))
             Row {
                 Spacer(Modifier.weight(1f))
-                BracketButton(tr("CANCEL"), onClick = onCancel)
+                BracketButton(tr(R.string.cancel), onClick = onCancel)
                 BracketButton(confirm, onClick = save, color = if (canSave) Palette.Amber else Palette.Faint)
             }
         }

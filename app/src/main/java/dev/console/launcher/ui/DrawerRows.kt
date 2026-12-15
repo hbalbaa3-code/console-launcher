@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
@@ -182,7 +184,7 @@ internal fun PrefixPill(prefix: String, onClick: () -> Unit) {
         style = type.chip.copy(color = if (pressed) Palette.Amber else Palette.Dim),
         modifier = Modifier
             .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = tr("Insert {0}", prefix), onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = tr(R.string.insert_0, prefix), onClick = onClick)
             .wrapContentSize()
             .padding(horizontal = 4.dp),
     )
@@ -216,10 +218,10 @@ internal fun CommandRow(cmd: Command, onRun: () -> Unit) {
         when (cmd) {
             is Command.Calc -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(tr("CALC"), style = type.readoutLabel)
+                    BasicText(tr(R.string.calc), style = type.readoutLabel)
                     Spacer(Modifier.weight(1f))
                     // The key named in words: a drawn ↵ read as a speck.
-                    if (ready) BasicText(tr("TAP OR ENTER TO COPY"), style = type.readoutLabel)
+                    if (ready) BasicText(tr(R.string.tap_or_enter_to_copy), style = type.readoutLabel)
                 }
                 Spacer(Modifier.height(2.dp))
                 BasicText(uiDigits(cmd.expr.ifEmpty { "…" }), style = type.monoSmall)
@@ -234,81 +236,81 @@ internal fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 )
             }
             is Command.Web -> {
-                BasicText(tr("WEB SEARCH · ENTER TO OPEN"), style = type.readoutLabel)
+                BasicText(tr(R.string.web_search_enter_to_open), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
-                BasicText(cmd.query.ifEmpty { tr("type a query…") }, style = type.mono.copy(color = if (ready) Palette.Text else Palette.Faint), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(cmd.query.ifEmpty { tr(R.string.type_a_query) }, style = type.mono.copy(color = if (ready) Palette.Text else Palette.Faint), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             is Command.Call -> {}
             is Command.Note -> {
-                BasicText(tr("NOTE TO SCRATCHPAD · ENTER TO LOG"), style = type.readoutLabel)
+                BasicText(tr(R.string.note_to_scratchpad_enter_to_log), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 BasicText(
-                    if (ready) "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.US)) + "] " + cmd.text else tr("type a thought…"),
+                    if (ready) "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.US)) + "] " + cmd.text else tr(R.string.type_a_thought),
                     style = type.mono.copy(color = if (ready) Palette.Text else Palette.Faint),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             is Command.Timer -> {
-                BasicText(tr("TIMER · CLOCK APP · ENTER TO START"), style = type.readoutLabel)
+                BasicText(tr(R.string.timer_clock_app_enter_to_start), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 when {
                     // Read at a glance, at the size of a calculator answer: "10 MIN · ENDS 18:15".
                     cmd.seconds != null -> BigPreview(
                         tr(
-                            "{0} · ENDS {1}",
+                            R.string.s_0_ends_1,
                             Commands.timerWords(cmd.seconds),
                             Commands.alarmText(java.time.LocalTime.now().plusSeconds(cmd.seconds.toLong()), UiPrefs.clock24h),
                         ),
                     )
                     // Grey while the text can still become a length; a ▲ tag once it can't.
                     cmd.typed.isEmpty() || Commands.couldBeMinutes(cmd.typed) -> BasicText(
-                        if (cmd.typed.isEmpty()) tr("type minutes… timer 10") else tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5"),
+                        if (cmd.typed.isEmpty()) tr(R.string.type_minutes_timer_10) else tr(R.string.minutes_1_to_1440_timer_10_timer_1_5),
                         style = type.mono.copy(color = Palette.Faint),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    else -> Tag(tr("MINUTES, 1 TO 1440 · timer 10, timer 1.5"))
+                    else -> Tag(tr(R.string.minutes_1_to_1440_timer_10_timer_1_5))
                 }
             }
             is Command.Alarm -> {
-                BasicText(tr("ALARM · CLOCK APP · ENTER TO SET"), style = type.readoutLabel)
+                BasicText(tr(R.string.alarm_clock_app_enter_to_set), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 val at = cmd.time
                 when {
                     // "07:30 · IN 13 H 25 MIN", in the 12 or 24-hour setting.
                     at != null -> {
                         val (h, m) = Commands.untilAlarm(java.time.LocalTime.now(), at)
-                        BigPreview(tr("{0} · IN {1}", Commands.alarmText(at, UiPrefs.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
+                        BigPreview(tr(R.string.s_0_in_1_2, Commands.alarmText(at, UiPrefs.clock24h), dev.console.launcher.i18n.Words.span(h * 60 + m)))
                     }
                     cmd.typed.isEmpty() || Commands.couldBeTime(cmd.typed) -> BasicText(
-                        if (cmd.typed.isEmpty()) tr("type a time… alarm 7:30 am") else tr("KEEP TYPING · 7:30 am, 7 pm or 19:30"),
+                        if (cmd.typed.isEmpty()) tr(R.string.type_a_time_alarm_7_30_am) else tr(R.string.keep_typing_7_30_am_7_pm_or_19_30),
                         style = type.mono.copy(color = Palette.Faint),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    else -> Tag(tr("NOT A TIME · 7:30 am, 7 pm or 19:30"))
+                    else -> Tag(tr(R.string.not_a_time_7_30_am_7_pm_or_19_30))
                 }
             }
             is Command.Help -> {
                 if (cmd.unknown != null) {
-                    BasicText(tr("UNKNOWN COMMAND :{0}", cmd.unknown), style = type.readoutLabel.copy(color = Palette.Alert))
+                    BasicText(tr(R.string.unknown_command_0, cmd.unknown), style = type.readoutLabel.copy(color = Palette.Alert))
                     Spacer(Modifier.height(4.dp))
                 }
-                BasicText(tr("COMMANDS"), style = type.readoutLabel)
+                BasicText(tr(R.string.commands), style = type.readoutLabel)
                 Spacer(Modifier.height(4.dp))
                 listOf(
-                    tr("= 2*(3+4)") to tr("Work it out, then tap to copy the answer"),
-                    tr(":c 12%5") to tr("Here % means the remainder"),
-                    tr("5k mi to km") to tr("Convert length, weight, temperature, data and more"),
-                    tr(":w query") to tr("Search the web"),
-                    tr(":t text") to tr("Add a note with the time to the scratchpad"),
-                    tr("2500+14%") to tr("No = needed, and % and VAT work too"),
-                    tr("0100 123") to tr("Type a number to see whose it is"),
-                    tr("bluetooth") to tr("Open a setting by its name"),
-                    tr("call ahmed") to tr("Call a contact or a number"),
-                    tr("timer 10") to tr("Start a timer in the Clock app"),
-                    tr("alarm 7:30 am") to tr("Set an alarm in the Clock app"),
+                    tr("= 2*(3+4)") to tr(R.string.work_it_out_then_tap_to_copy_the_answer),
+                    tr(R.string.c_12_5) to tr(R.string.here_means_the_remainder),
+                    tr(R.string.s_5k_mi_to_km) to tr(R.string.convert_length_weight_temperature_data_and_m),
+                    tr(R.string.w_query) to tr(R.string.search_the_web),
+                    tr(R.string.t_text) to tr(R.string.add_a_note_with_the_time_to_the_scratchpad),
+                    tr("2500+14%") to tr(R.string.no_needed_and_and_vat_work_too),
+                    tr("0100 123") to tr(R.string.type_a_number_to_see_whose_it_is),
+                    tr(R.string.bluetooth_2) to tr(R.string.open_a_setting_by_its_name),
+                    tr(R.string.call_ahmed) to tr(R.string.call_a_contact_or_a_number),
+                    tr(R.string.timer_10) to tr(R.string.start_a_timer_in_the_clock_app),
+                    tr(R.string.alarm_7_30_am) to tr(R.string.set_an_alarm_in_the_clock_app),
                 ).forEach { (k, v) ->
                     // The command over a short line: no fixed key column to overflow.
                     Column(Modifier.padding(vertical = 4.dp)) {
@@ -408,7 +410,7 @@ private fun EnterKey(inverse: Boolean = false) {
         modifier = Modifier
             .background(if (inverse) Palette.OnTag else Palette.Amber, Shapes.Tile)
             .padding(horizontal = 6.dp, vertical = 1.dp)
-            .semantics { contentDescription = tr("Enter runs this") },
+            .semantics { contentDescription = tr(R.string.enter_runs_this) },
     )
 }
 

@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedVisibility
@@ -294,7 +296,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
         Modifier
             .fillMaxSize()
             .blockTouchesBelow()
-            .pane(tr("Search apps and commands"))
+            .pane(tr(R.string.search_apps_and_commands))
             .background(Palette.Canvas)
             .systemBarsPadding()
             .imePadding()
@@ -323,11 +325,11 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                     val t = callCmd.target
                     when {
                         t.isEmpty() -> item(key = "call:hint") {
-                            ActionRow(glyph = "☎", label = tr("type a name or a number…"), tag = tr("CALL"), enterTarget = false, onClick = {})
+                            ActionRow(glyph = "☎", label = tr(R.string.type_a_name_or_a_number), tag = tr(R.string.call), enterTarget = false, onClick = {})
                         }
                         Calls.isNumber(t) -> {
                             item(key = "call:number") {
-                                ActionRow(glyph = "☎", label = tr("CALL {0}", t), tag = tr("PHONE"), enterTarget = true, onClick = { call(t) })
+                                ActionRow(glyph = "☎", label = tr(R.string.call_0, t), tag = tr(R.string.phone), enterTarget = true, onClick = { call(t) })
                             }
                             itemsIndexed(callMatches, key = { i, c -> "call:n:$i:" + c.number }) { _, c ->
                                 ActionRow(glyph = "☎", label = c.name + " · " + c.number, tag = c.label.uppercase(), enterTarget = false, onClick = { call(c.number) })
@@ -336,14 +338,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         !canReadContacts -> item(key = "call:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO CALL PEOPLE BY NAME · THEY STAY ON THE PHONE"),
-                                tag = tr("ALLOW"),
+                                label = tr(R.string.allow_contacts_to_call_people_by_name_they_s),
+                                tag = tr(R.string.allow),
                                 enterTarget = true,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
                             )
                         }
                         callMatches.isEmpty() -> item(key = "call:none") {
-                            ActionRow(glyph = "☎", label = tr("NO CONTACT MATCHES “{0}”", t), tag = tr("CALL"), enterTarget = false, onClick = {})
+                            ActionRow(glyph = "☎", label = tr(R.string.no_contact_matches_0, t), tag = tr(R.string.call), enterTarget = false, onClick = {})
                         }
                         else -> itemsIndexed(callMatches, key = { i, c -> "call:$i:" + c.number }) { i, c ->
                             ActionRow(
@@ -355,13 +357,13 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                             )
                         }
                     }
-                    item(key = "h:call") { GroupHeader(tr("CALL"), callMatches.size.takeIf { it > 0 }) }
+                    item(key = "h:call") { GroupHeader(tr(R.string.call), callMatches.size.takeIf { it > 0 }) }
                 } else if (command != null) {
                     item(key = "cmd") { CommandRow(command, onRun = { run(command) }) }
                 }
                 if (numberQuery != null) {
                     item(key = "num:dial") {
-                        ActionRow(glyph = "#", label = tr("DIAL {0}", numberQuery), tag = tr("DIALER"), enterTarget = enter == EnterTarget.DIAL, onClick = { dial(numberQuery) })
+                        ActionRow(glyph = "#", label = tr(R.string.dial_0, numberQuery), tag = tr(R.string.dialer), enterTarget = enter == EnterTarget.DIAL, onClick = { dial(numberQuery) })
                     }
                     itemsIndexed(numberMatches, key = { i, c -> "num:$i:" + c.number }) { _, c ->
                         ActionRow(glyph = "☎", label = c.name + " · " + c.number, tag = c.label.uppercase(), enterTarget = false, onClick = { call(c.number) })
@@ -370,21 +372,21 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         item(key = "num:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO PUT NAMES TO NUMBERS · THEY STAY ON THE PHONE"),
-                                tag = tr("ALLOW"),
+                                label = tr(R.string.allow_contacts_to_put_names_to_numbers_they),
+                                tag = tr(R.string.allow),
                                 enterTarget = false,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
                             )
                         }
                     }
-                    item(key = "h:number") { GroupHeader(tr("CONTACTS"), numberMatches.size.takeIf { it > 0 }) }
+                    item(key = "h:number") { GroupHeader(tr(R.string.contacts), numberMatches.size.takeIf { it > 0 }) }
                 }
                 val withRecents = recents.isNotEmpty() && pick == null
                 if (withRecents) {
                     items(recents, key = { "recent:" + it.key }) { app ->
                         DrawerRow(app = app, enterTarget = false, vm = vm, onActivate = { bounds -> activate(app, bounds) })
                     }
-                    item(key = "h:recent") { GroupHeader(tr("RECENT")) }
+                    item(key = "h:recent") { GroupHeader(tr(R.string.recent)) }
                 }
                 // Browsing reads A to Z downwards, so it's emitted Z first; a search keeps the
                 // best match nearest the prompt.
@@ -397,14 +399,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         onActivate = { bounds -> activate(app, bounds) },
                     )
                 }
-                if (withRecents) item(key = "h:all") { GroupHeader(tr("ALL APPS"), results.size) }
-                else if (query.isNotEmpty() && results.isNotEmpty()) item(key = "h:apps") { GroupHeader(tr("APPS"), results.size) }
+                if (withRecents) item(key = "h:all") { GroupHeader(tr(R.string.all_apps), results.size) }
+                else if (query.isNotEmpty() && results.isNotEmpty()) item(key = "h:apps") { GroupHeader(tr(R.string.apps), results.size) }
                 if (actions.isNotEmpty() || webQuery != null) {
                     itemsIndexed(actions, key = { _, a -> "act:" + a.id }) { i, a ->
                         ActionRow(
                             glyph = "⚙",
                             label = tr(a.label),
-                            tag = if (a.id.startsWith("console")) tr("CONSOLE") else tr("SETTINGS"),
+                            tag = if (a.id.startsWith("console")) tr(R.string.console) else tr(R.string.settings),
                             enterTarget = i == 0 && enter == EnterTarget.ACTION,
                             onClick = { runAction(a) },
                         )
@@ -413,14 +415,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         item(key = "act:web") {
                             ActionRow(
                                 glyph = "⌕",
-                                label = tr("SEARCH THE WEB FOR “{0}”", webQuery),
-                                tag = tr("WEB"),
+                                label = tr(R.string.search_the_web_for_0, webQuery),
+                                tag = tr(R.string.web),
                                 enterTarget = enter == EnterTarget.WEB,
                                 onClick = { run(Command.Web(webQuery)) },
                             )
                         }
                     }
-                    item(key = "h:actions") { GroupHeader(tr("ACTIONS")) }
+                    item(key = "h:actions") { GroupHeader(tr(R.string.actions)) }
                 }
             }
             if (showRail) {
@@ -458,9 +460,9 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(
                 when {
-                    pick != null -> tr("ASSIGN → {0}/{1}", layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
-                    command != null -> tr("COMMAND")
-                    else -> tr("INDEX")
+                    pick != null -> tr(R.string.assign_0_1, layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
+                    command != null -> tr(R.string.command)
+                    else -> tr(R.string.index)
                 },
                 style = type.header.copy(color = if (pick != null || command != null) Palette.Amber else Palette.Dim),
             )
@@ -474,9 +476,9 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
                 BasicText(
                     when {
-                        numberQuery != null && results.isEmpty() -> tr("NUMBER · ENTER OPENS THE DIALER")
-                        none -> tr("NO APP · ENTER SEARCHES THE WEB")
-                        results.isEmpty() && query.isNotEmpty() -> tr("NO APP")
+                        numberQuery != null && results.isEmpty() -> tr(R.string.number_enter_opens_the_dialer)
+                        none -> tr(R.string.no_app_enter_searches_the_web)
+                        results.isEmpty() && query.isNotEmpty() -> tr(R.string.no_app)
                         else -> uiDigits("${results.size}/${index.apps.size}")
                     },
                     style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
@@ -516,14 +518,14 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                     Box {
                         if (query.isEmpty()) {
                             // The same words as the bar on home.
-                            FitText(listOf(tr("Search apps or commands"), tr("Search")), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
+                            FitText(listOf(tr(R.string.search_apps_or_commands), tr(R.string.search_2)), style = type.value.copy(color = Palette.Faint, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), maxLines = 1)
                         }
                         inner()
                     }
                 },
             )
             if (query.isNotEmpty()) {
-                BracketButton(tr("CLR"), onClick = { vm.updateQuery("") })
+                BracketButton(tr(R.string.clr), onClick = { vm.updateQuery("") })
             } else {
                 listOf("=", ":w", ":t").forEach { prefix ->
                     PrefixPill(prefix) {
@@ -534,7 +536,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                     }
                 }
             }
-            BracketButton(tr("ESC"), onClick = vm::closeDrawer)
+            BracketButton(tr(R.string.esc), onClick = vm::closeDrawer)
         }
 
     }

@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -212,7 +214,7 @@ fun BootOverlay(lines: List<BootLine>, version: String, onDone: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 48.dp),
     ) {
         Column {
-            BasicText(tr("CONSOLE {0}", version), style = type.header.copy(color = Palette.Amber))
+            BasicText(tr(R.string.console_0, version), style = type.header.copy(color = Palette.Amber))
             BasicText((android.os.Build.MANUFACTURER + " · " + android.os.Build.MODEL).uppercase(java.util.Locale.ROOT), style = type.readoutLabel)
             Spacer(Modifier.height(18.dp))
             lines.take(shown.coerceAtMost(lines.size)).forEach { line ->
@@ -227,7 +229,7 @@ fun BootOverlay(lines: List<BootLine>, version: String, onDone: () -> Unit) {
             }
             if (shown > lines.size) {
                 Spacer(Modifier.height(10.dp))
-                BasicText(tr("READY") + if (cursor) "_" else " ", style = type.mono.copy(color = Palette.Phosphor))
+                BasicText(tr(R.string.ready) + if (cursor) "_" else " ", style = type.mono.copy(color = Palette.Phosphor))
             }
         }
     }

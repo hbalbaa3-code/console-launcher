@@ -191,7 +191,7 @@ class AthanService : Service() {
             .setOngoing(true)
             .setContentIntent(stop)
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, tr("STOP"), stop).build())
+            .addAction(Notification.Action.Builder(null, tr(R.string.stop), stop).build())
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
     }
