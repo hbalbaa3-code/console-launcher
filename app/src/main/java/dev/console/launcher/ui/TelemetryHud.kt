@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.data.AlertMode
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -420,7 +421,7 @@ internal fun PrayerStrip(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Alerts are on but Android only allows inexact alarms: say so where the times are.
     val inexact = remember(millis, cfg.alerts) {
-        cfg.alerts.any { it != "off" } && !dev.console.launcher.athan.Athan.canExact(ctx)
+        cfg.alerts.any { it != AlertMode.OFF } && !dev.console.launcher.athan.Athan.canExact(ctx)
     }
     fun timeOf(at: LocalDateTime) = Script.prayerTime(at.format(if (cfg.use24h) HM else HM12))
     fun ampm(at: LocalDateTime) = if (cfg.use24h) "" else trAs(ar, at.format(AMPM).uppercase(Locale.US))
@@ -459,7 +460,7 @@ internal fun PrayerStrip(
                 next.at,
             )
         }
-        val alertWaves = when (cfg.alertFor(recent?.first ?: next.prayer)) { "athan" -> 2; "beep" -> 1; else -> 0 }
+        val alertWaves = when (cfg.alertFor(recent?.first ?: next.prayer)) { AlertMode.ATHAN -> 2; AlertMode.BEEP -> 1; else -> 0 }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -538,7 +539,7 @@ internal fun PrayerStrip(
         listOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f).firstOrNull { k ->
             Prayer.entries.all { pr ->
                 val w = measurer.measure(Script.prayer(pr), nameStyle.copy(fontSize = nameStyle.fontSize * k), maxLines = 1, softWrap = false).size.width
-                w + (if (cfg.alertFor(pr) == "athan" || cfg.alertFor(pr) == "beep") markPx else 0f) <= colPx
+                w + (if (cfg.alertFor(pr) == AlertMode.ATHAN || cfg.alertFor(pr) == AlertMode.BEEP) markPx else 0f) <= colPx
             }
         } ?: 0.66f
     }
@@ -563,7 +564,7 @@ internal fun PrayerStrip(
                     )
                     // A sound alert is set for this prayer: a small speaker (two waves for the
                     // athan, one for a beep). Not a music note: the athan is not music.
-                    val waves = when (cfg.alertFor(pr)) { "athan" -> 2; "beep" -> 1; else -> 0 }
+                    val waves = when (cfg.alertFor(pr)) { AlertMode.ATHAN -> 2; AlertMode.BEEP -> 1; else -> 0 }
                     if (waves > 0) {
                         Spacer(Modifier.width(3.dp))
                         SoundMark(waves, if (isNext) Palette.Text else Palette.Faint, 8.dp)

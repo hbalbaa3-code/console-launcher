@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.data.AlertMode
 import dev.console.launcher.ui.theme.Space
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
@@ -329,24 +330,24 @@ private fun PrayerStep(vm: LauncherViewModel) {
                     BasicText(tr("ATHAN"), style = type.mono)
                     BasicText(
                         when (all) {
-                            "athan" -> tr("FULL ATHAN · BUILT IN, FAJR HAS ITS OWN")
-                            "notify" -> tr("NOTIFICATION ONLY")
-                            "off" -> tr("OFF")
+                            AlertMode.ATHAN -> tr("FULL ATHAN · BUILT IN, FAJR HAS ITS OWN")
+                            AlertMode.NOTIFY -> tr("NOTIFICATION ONLY")
+                            AlertMode.OFF -> tr("OFF")
                             else -> tr("MIXED · SEE [SYS] → ATHAN")
                         },
-                        style = type.readoutLabel.copy(color = if (all == "off") Palette.Dim else Palette.Phosphor),
+                        style = type.readoutLabel.copy(color = if (all == AlertMode.OFF) Palette.Dim else Palette.Phosphor),
                     )
                 }
-                listOf("off" to tr("OFF"), "notify" to tr("NOTIFY"), "athan" to tr("ATHAN")).forEach { (m, l) ->
+                listOf(AlertMode.OFF to tr("OFF"), AlertMode.NOTIFY to tr("NOTIFY"), AlertMode.ATHAN to tr("ATHAN")).forEach { (m, l) ->
                     BracketButton(l, onClick = {
                         vm.updatePrayer { it.copy(alerts = List(5) { m }) }
-                        if (m != "off" && !dev.console.launcher.athan.Athan.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
+                        if (m != AlertMode.OFF && !dev.console.launcher.athan.Athan.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
                             notify.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }, color = if (all == m) Palette.Amber else Palette.Dim)
                 }
             }
-            if (all != null && all != "off" && !dev.console.launcher.athan.Athan.canExact(ctx)) {
+            if (all != null && all != AlertMode.OFF && !dev.console.launcher.athan.Athan.canExact(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(tr("ALLOW EXACT ALARMS SO IT PLAYS ON THE MINUTE"), style = type.readoutLabel.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
                     BracketButton(tr("ALLOW"), onClick = {
@@ -382,7 +383,7 @@ private fun LookStep(vm: LauncherViewModel) {
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 14.dp, vertical = 14.dp)) {
         BasicText(tr("LOOK · {0}", tr(Look.label(layout.look))), style = type.mono)
         Spacer(Modifier.height(Space.s))
-        Segmented(listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")), layout.look, vm::setLook)
+        Segmented(listOf(Look.TELEMETRY.key to tr("TELEMETRY"), Look.INK_AUTO to tr("INK"), Look.PAPER.key to tr("PAPER"), Look.NIGHT.key to tr("NIGHT")), layout.look, vm::setLook)
         // No colour on an INK page, so nothing to pick.
         if (!inkLook) {
             Spacer(Modifier.height(6.dp))

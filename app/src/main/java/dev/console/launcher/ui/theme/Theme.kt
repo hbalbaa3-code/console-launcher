@@ -289,6 +289,9 @@ val LocalType = staticCompositionLocalOf<ConsoleType> { error("ConsoleTheme miss
 
 @Composable
 fun ConsoleTheme(textScale: Float, accent: String = "amber", look: String = "telemetry", nightDim: Boolean = false, content: @Composable () -> Unit) {
+    // The palette is set here, before anything below reads it in this pass, so the first frame
+    // is already in the right look. (Setting it from an effect would show one frame of the old
+    // look at every start.) Each write is skipped when nothing changed.
     if (Palette.nightDim != nightDim) Palette.nightDim = nightDim
     val a = Accent.of(accent)
     if (Palette.accent != a) Palette.accent = a

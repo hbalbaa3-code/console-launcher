@@ -1,5 +1,6 @@
 package dev.console.launcher.athan
 
+import dev.console.launcher.data.AlertMode
 import androidx.compose.ui.graphics.toArgb
 import android.Manifest
 import android.app.AlarmManager
@@ -83,6 +84,7 @@ object Athan {
 
     // ---- Recordings --------------------------------------------------------------------
 
+    /** Where the user's own recording is kept (empty or missing = the built-in one plays). */
     fun file(ctx: Context, fajr: Boolean): File = File(File(ctx.filesDir, "athan"), if (fajr) "fajr" else "athan")
 
     /** Where an athan comes from: the user's own file, or one built into the app. */
@@ -93,6 +95,8 @@ object Athan {
 
     /** How long a recorded athan takes to rise from [FADE_FLOOR] to full volume. */
     const val FADE_MS = 4_000L
+
+    /** The share of full volume the athan starts at. */
     const val FADE_FLOOR = 0.12f
 
     /**
@@ -169,12 +173,12 @@ object Athan {
         now: LocalDateTime = LocalDateTime.now(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): Pair<Prayer, LocalDateTime>? {
-        if (c.alerts.all { it == "off" }) return null
+        if (c.alerts.all { it == AlertMode.OFF }) return null
         val after = now.plusSeconds(5)
         for (d in 0L..2L) {
             val day = PrayerCalc.day(now.toLocalDate().plusDays(d), c.lat, c.lng, c.params, zone)
             val hit = Prayer.entries
-                .filter { c.alertFor(it) != "off" }
+                .filter { c.alertFor(it) != AlertMode.OFF }
                 .mapNotNull { p -> day.times[p]?.let { p to it } }
                 .filter { it.second.isAfter(after) }
                 .minByOrNull { it.second }
@@ -228,15 +232,15 @@ object Athan {
         val stale = atMillis > 0 && now - atMillis > STALE_MS
         if (atMillis > 0) AthanLog.add(ctx, AthanLog.Kind.FIRED, p, AthanLog.lateness(atMillis, now))
         when {
-            mode == "off" -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "ALERT TURNED OFF")
+            mode == AlertMode.OFF -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "ALERT TURNED OFF")
             stale -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "TOO LATE TO PLAY (OVER ${STALE_MS / 60_000} MIN)")
         }
-        if (mode != "off" && !stale) alert(ctx, p, mode, c, atMillis)
+        if (mode != AlertMode.OFF && !stale) alert(ctx, p, mode, c, atMillis)
         schedule(ctx, c)
     }
 
     private fun alert(ctx: Context, p: Prayer, mode: String, c: PrayerConfig, atMillis: Long) {
-        if (mode == "notify") {
+        if (mode == AlertMode.NOTIFY) {
             notice(ctx, p, withSound = true, atMillis, c.use24h)
             AthanLog.add(ctx, AthanLog.Kind.NOTICE, p, "NOTIFICATION" + if (canNotify(ctx)) "" else " (BLOCKED: NOTIFICATIONS OFF)")
             return

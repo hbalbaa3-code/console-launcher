@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.data.AlertMode
 import dev.console.launcher.data.PrayerStore
 import dev.console.launcher.data.WeatherPlaceStore
 import dev.console.launcher.data.Weather
@@ -50,7 +51,7 @@ class AtmosCoordinator(
             // Prayer times' place (when it follows the phone): a notable move gets a notice.
             // Skipped when prayer times are hidden and no alert is on: nothing uses the place.
             val pc = prayer.config.value
-            val prayerInUse = pc.enabled || pc.alerts.any { it != "off" }
+            val prayerInUse = pc.enabled || pc.alerts.any { it != AlertMode.OFF }
             val moved = if (prayerInUse) runCatching { prayer.autoLocate() }.getOrNull() else null
             if (moved != null) dev.console.launcher.Trail.log("prayer place moved %.0f km".format(java.util.Locale.US, moved.km.coerceAtMost(99_999.0)))
             if (moved?.notable == true) flash(tr("LOCATION · {0} · PRAYER TIMES UPDATED", moved.label), false, 5_000)

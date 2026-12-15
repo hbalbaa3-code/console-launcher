@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
         val app = getSharedPreferences("app", MODE_PRIVATE)
         if (!app.getBoolean("inkAutoMigrated", false)) {
             app.edit().putBoolean("inkAutoMigrated", true).apply()
-            if (vm.layout.value.look == "paper") vm.setLook(dev.console.launcher.ui.theme.Look.INK_AUTO)
+            if (vm.layout.value.look == dev.console.launcher.ui.theme.Look.PAPER.key) vm.setLook(dev.console.launcher.ui.theme.Look.INK_AUTO)
         }
         applyLook(drawnLook(vm.layout.value.look, vm.prayer.value))
         pendingWidget = savedInstanceState?.getInt(STATE_PENDING_WIDGET, -1) ?: -1
@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
 
     /** INK · PAPER is a light page with dark status/navigation icons; the other looks are black. */
     private fun applyLook(look: String) {
-        val paper = look == "paper"
+        val paper = look == dev.console.launcher.ui.theme.Look.PAPER.key
         val style = if (paper) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (paper) 0xFFF3F1EA.toInt() else Color.BLACK))

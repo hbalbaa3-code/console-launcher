@@ -288,7 +288,7 @@ data class PrayerConfig(
     val showHijri: Boolean = true,
     val hijriAdjust: Int = 0,
     /** Alert per prayer, Fajr..Isha: "off", "notify", "beep" or "athan". */
-    val alerts: List<String> = List(5) { "off" },
+    val alerts: List<String> = List(5) { AlertMode.OFF },
     /** Display names of the imported recordings; the files live in filesDir/athan/. */
     val athanName: String? = null,
     val fajrName: String? = null,
@@ -302,7 +302,7 @@ data class PrayerConfig(
     /** Place name for [lat]/[lng] from the phone's geocoder ("NASR CITY · CAIRO"), if known. */
     val place: String? = null,
 ) {
-    fun alertFor(p: Prayer): String = alerts.getOrElse(p.ordinal) { "off" }
+    fun alertFor(p: Prayer): String = alerts.getOrElse(p.ordinal) { AlertMode.OFF }
 
     val resolvedMethod: PrayerMethod
         get() = PrayerMethod.of(method) ?: PrayerMethod.forZone(ZoneId.systemDefault().id)
@@ -322,7 +322,15 @@ data class PrayerConfig(
     }
 }
 
-val ALERT_MODES = listOf("off", "notify", "beep", "athan")
+/** What sounds at a prayer. Saved as these words, so they never change. */
+object AlertMode {
+    const val OFF = "off"
+    const val NOTIFY = "notify"
+    const val BEEP = "beep"
+    const val ATHAN = "athan"
+}
+
+val ALERT_MODES = listOf(AlertMode.OFF, AlertMode.NOTIFY, AlertMode.BEEP, AlertMode.ATHAN)
 
 /** Distances and place labels for AUTO location (pure, unit-tested). */
 object Geo {
@@ -496,7 +504,7 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
                 showHijri = prefs.safeBoolean("hijri", true),
                 hijriAdjust = prefs.safeInt("hijriAdjust", 0),
                 alerts = (prefs.safeString("alerts", null) ?: "off,off,off,off,off").split(',')
-                    .map { it.trim().takeIf { m -> m in ALERT_MODES } ?: "off" }.let { (it + List(5) { "off" }).take(5) },
+                    .map { it.trim().takeIf { m -> m in ALERT_MODES } ?: AlertMode.OFF }.let { (it + List(5) { AlertMode.OFF }).take(5) },
                 athanName = prefs.safeString("athanName", null),
                 fajrName = prefs.safeString("fajrName", null),
                 respectSilent = prefs.safeBoolean("respectSilent", true),

@@ -1,5 +1,6 @@
 package dev.console.launcher.ui
 
+import dev.console.launcher.data.AlertMode
 import dev.console.launcher.ui.theme.Space
 import androidx.core.net.toUri
 import androidx.compose.ui.semantics.contentDescription
@@ -341,7 +342,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             val lookOpen = "look" in openGroups
             // Closed, a group says how it is set: "TELEMETRY · AMBER · ×1.15".
             val lookNow = listOfNotNull(
-                tr(mapOf("telemetry" to "TELEMETRY", "ink" to "INK", "paper" to "PAPER", "night" to "NIGHT")[layout.look] ?: "TELEMETRY"),
+                tr(mapOf(Look.TELEMETRY.key to "TELEMETRY", Look.INK_AUTO to "INK", Look.PAPER.key to "PAPER", Look.NIGHT.key to "NIGHT")[layout.look] ?: "TELEMETRY"),
                 if (inkLook) null else tr(Accent.of(layout.accent).label),
                 tr(textSizeName(layout.textScale)),
             ).joinToString(" · ")
@@ -361,7 +362,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         Segmented(listOf("auto" to tr("AUTO"), "en" to "EN", "ar" to "ع"), pv, { Script.set(ctx, Script.Item.PRAYER, it) })
                     }
                     Line(tr("LOOK"), tr(Look.label(layout.look)), ok = true, valueColorDim = true, jump = "look") {
-                        Segmented(listOf("telemetry" to tr("TELEMETRY"), "ink" to tr("INK"), "paper" to tr("PAPER"), "night" to tr("NIGHT")), layout.look, vm::setLook)
+                        Segmented(listOf(Look.TELEMETRY.key to tr("TELEMETRY"), Look.INK_AUTO to tr("INK"), Look.PAPER.key to tr("PAPER"), Look.NIGHT.key to tr("NIGHT")), layout.look, vm::setLook)
                     }
                     // The INK looks have no colour: no accent to pick, and their own icon choices.
                     if (!inkLook) {
@@ -458,7 +459,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 tr("PRAYER & ATHAN"),
                 if (prayerOpen) tr("TIMES · LOCATION · ALERTS · RECORDINGS")
                 // The switch only hides the times; alerts still sound, so say so.
-                else if (!prayer.enabled) (if (prayer.alerts.any { it != "off" }) tr("HIDDEN · ATHAN ON") else tr("HIDDEN"))
+                else if (!prayer.enabled) (if (prayer.alerts.any { it != AlertMode.OFF }) tr("HIDDEN · ATHAN ON") else tr("HIDDEN"))
                 else (if (prayer.located) prayer.placeLabel + " · " else "") + tr(prayer.resolvedMethod.label),
                 open = prayerOpen, onToggle = { openGroups = openGroups.toggle("prayer") }) {
                 Section(tr("PRAYER")) {
@@ -556,14 +557,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 }
 
                 Section(tr("ATHAN")) {
-                    val anySound = prayer.alerts.any { it == "beep" || it == "athan" }
-                    val anyAlert = prayer.alerts.any { it != "off" }
+                    val anySound = prayer.alerts.any { it == AlertMode.BEEP || it == AlertMode.ATHAN }
+                    val anyAlert = prayer.alerts.any { it != AlertMode.OFF }
                     Prayer.entries.forEach { p ->
                         val mode = prayer.alertFor(p)
                         val detail = when (mode) {
-                            "notify" -> tr("NOTIFICATION · PHONE'S SOUND")
-                            "beep" -> tr("BEEP · PIP PIP PEEP")
-                            "athan" -> when {
+                            AlertMode.NOTIFY -> tr("NOTIFICATION · PHONE'S SOUND")
+                            AlertMode.BEEP -> tr("BEEP · PIP PIP PEEP")
+                            AlertMode.ATHAN -> when {
                                 p == Prayer.FAJR && prayer.fajrName != null -> tr("FULL ATHAN · YOUR FAJR RECORDING")
                                 p == Prayer.FAJR -> tr("FULL ATHAN · BUILT-IN FAJR ATHAN")
                                 prayer.athanName != null -> tr("FULL ATHAN · YOUR RECORDING")
@@ -586,7 +587,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         ok = true, valueColorDim = prayer.athanName == null,
                     ) {
                         BracketButton(if (previewTag == "regular") "■" else "▶", onClick = {
-                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.DHUHR, "athan", "regular")
+                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.DHUHR, AlertMode.ATHAN, "regular")
                         }, description = tr("Preview athan"))
                         BracketButton(tr("OWN FILE"), onClick = { athanPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
                         if (prayer.athanName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = false) }, color = Palette.Dim, description = tr("Back to the built-in athan"))
@@ -597,14 +598,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         ok = true, valueColorDim = prayer.fajrName == null,
                     ) {
                         BracketButton(if (previewTag == "fajr") "■" else "▶", onClick = {
-                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.FAJR, "athan", "fajr")
+                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.FAJR, AlertMode.ATHAN, "fajr")
                         }, description = tr("Preview Fajr athan"))
                         BracketButton(tr("OWN FILE"), onClick = { fajrPicker.launch(arrayOf("audio/*")) }, color = Palette.Dim)
                         if (prayer.fajrName != null) BracketButton("×", onClick = { vm.removeAthan(fajr = true) }, color = Palette.Dim, description = tr("Back to the built-in Fajr athan"))
                     }
                     Line(tr("BEEP"), tr("BUILT IN · TAP TO HEAR"), ok = true, valueColorDim = true) {
                         BracketButton(if (previewTag == "beep") "■" else "▶", onClick = {
-                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.ASR, "beep", "beep")
+                            if (playing != null) vm.stopAthan() else vm.previewAthan(Prayer.ASR, AlertMode.BEEP, "beep")
                         })
                     }
                     Line(

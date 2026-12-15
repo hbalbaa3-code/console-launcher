@@ -1,5 +1,6 @@
 package dev.console.launcher.athan
 
+import dev.console.launcher.data.AlertMode
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -41,7 +42,7 @@ class AthanService : Service() {
             return START_NOT_STICKY
         }
         val prayer = Prayer.entries.getOrNull(intent.getIntExtra(Athan.EXTRA_PRAYER, -1)) ?: Prayer.DHUHR
-        val mode = intent.getStringExtra(Athan.EXTRA_MODE) ?: "beep"
+        val mode = intent.getStringExtra(Athan.EXTRA_MODE) ?: AlertMode.BEEP
 
         try {
             Athan.ensureChannels(this)
@@ -59,7 +60,7 @@ class AthanService : Service() {
         release()
         Athan.setPlaying(prayer, intent.getStringExtra(Athan.EXTRA_TAG))
         requestFocus()
-        val rec = if (mode == "athan") Athan.recordingFor(this, prayer) else null
+        val rec = if (mode == AlertMode.ATHAN) Athan.recordingFor(this, prayer) else null
         val preview = intent.getStringExtra(Athan.EXTRA_TAG) != null
         // The 10-minute cap is set first: playBeep() then replaces it with its own short stop,
         // so a beep (or a recording that falls back to one) ends the service, its notice and
@@ -69,7 +70,7 @@ class AthanService : Service() {
         if (rec != null && playRecording(rec)) {
             if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, "ATHAN")
         } else {
-            if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, if (mode == "athan") "BEEP (RECORDING COULD NOT PLAY)" else "BEEP")
+            if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, if (mode == AlertMode.ATHAN) "BEEP (RECORDING COULD NOT PLAY)" else "BEEP")
             playBeep()
         }
         return START_NOT_STICKY
