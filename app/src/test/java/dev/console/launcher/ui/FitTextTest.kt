@@ -48,4 +48,12 @@ class FitTextTest {
         assertEquals(0.84f, f.scale, 0.001f)
         assertEquals(Int.MAX_VALUE, f.lines)
     }
+
+    @Test fun `a tip wraps before it gives way to the short prompt`() {
+        val f = pickFit(listOf("LONG-PRESS AN APP FOR MORE", "SEARCH"), 140f, 2, 0.84f, measure, { t, s -> lines(t, s, 140f) }, wrapFirst = true)
+        assertEquals("LONG-PRESS AN APP FOR MORE", f.text)
+        assertEquals(2, f.lines)
+        val g = pickFit(listOf("LONG-PRESS AN APP FOR MORE", "SEARCH"), 70f, 2, 0.84f, measure, { t, s -> lines(t, s, 70f) }, wrapFirst = true)
+        assertEquals("SEARCH", g.text)
+    }
 }

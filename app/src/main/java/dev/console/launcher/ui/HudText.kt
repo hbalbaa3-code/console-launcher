@@ -59,11 +59,18 @@ internal fun pickFit(
     minScale: Float,
     measure: (String, Float) -> Pair<Float, Float>,
     linesAt: (String, Float) -> Int,
+    /** Wrap the first wording before falling back to a shorter one (a tip says more). */
+    wrapFirst: Boolean = false,
 ): Fit {
     val scales = buildList {
         add(1f)
         var s = 0.92f
         while (s >= minScale - 0.001f) { add(s); s -= 0.08f }
+    }
+    if (wrapFirst && options.size > 1) {
+        val first = pickFit(options.take(1), maxWidth, maxLines, minScale, measure, linesAt)
+        if (first.lines != Int.MAX_VALUE) return first
+        return pickFit(options.drop(1), maxWidth, maxLines, minScale, measure, linesAt)
     }
     // One line, each wording, from full size down.
     for (o in options) for (s in scales) if (measure(o, s).first <= maxWidth) return Fit(o, s, 1)
@@ -89,6 +96,7 @@ internal fun FitText(
     maxLines: Int = 2,
     minScale: Float = 0.84f,
     digits: Boolean = true,
+    wrapFirst: Boolean = false,
 ) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val shown = if (digits) options.map(::uiDigits) else options
@@ -100,7 +108,7 @@ internal fun FitText(
         }
         val byHeight = if (constraints.hasBoundedHeight && lineH > 0f) (constraints.maxHeight / lineH).toInt().coerceAtLeast(1) else maxLines
         val allowed = minOf(maxLines, byHeight)
-        val fit = androidx.compose.runtime.remember(shown, style, maxW, allowed, minScale) {
+        val fit = androidx.compose.runtime.remember(shown, style, maxW, allowed, minScale, wrapFirst) {
             if (maxW == androidx.compose.ui.unit.Constraints.Infinity) Fit(shown.first(), 1f, 1)
             else {
                 fun at(s: Float) = style.copy(fontSize = style.fontSize * s, lineHeight = if (style.lineHeight.isSp) style.lineHeight * s else style.lineHeight)
@@ -113,6 +121,7 @@ internal fun FitText(
                         whole to word
                     },
                     linesAt = { t, s -> measurer.measure(t, at(s), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW)).lineCount },
+                    wrapFirst = wrapFirst,
                 )
             }
         }

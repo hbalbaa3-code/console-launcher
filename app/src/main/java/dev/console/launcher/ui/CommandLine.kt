@@ -94,7 +94,17 @@ fun CommandLine(
                 // what the bar can do.
                 BlinkCursor()
                 Spacer(Modifier.width(8.dp))
-                FitText(listOf(rotatingHint()), type.mono.copy(color = Palette.Dim), Modifier.weight(1f, fill = false), maxLines = 2, minScale = 0.8f, digits = false)
+                // A tip takes two lines at most, a little smaller if it must; one that still won't fit
+                // gives way to the plain prompt.
+                FitText(
+                    listOf(rotatingHint(), tr("Search apps or commands")),
+                    type.mono.copy(color = Palette.Dim),
+                    Modifier.weight(1f, fill = false),
+                    maxLines = 2,
+                    minScale = 0.76f,
+                    digits = false,
+                    wrapFirst = true,
+                )
             }
         }
         val undo = flash?.undo
