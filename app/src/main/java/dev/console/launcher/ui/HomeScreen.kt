@@ -95,7 +95,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     ) {
         Box(Modifier.fillMaxSize().background(Palette.Canvas).dotGrid()) {
             // While a full-screen panel covers home, TalkBack shouldn't wander onto it underneath.
-            val covered = vm.drawerOpen || vm.settingsOpen || vm.widgetPickerOpen || vm.onboarding
+            val covered = vm.drawerOpen || vm.settingsOpen || vm.widgetPickerOpen || vm.qiblaOpen || vm.onboarding
             Column(
                 Modifier
                     .fillMaxSize()
@@ -285,6 +285,7 @@ fun HomeScreen(vm: LauncherViewModel) {
             SearchDrawer(vm = vm, index = index, layout = layout)
             SettingsPanel(vm = vm, index = index)
             WidgetPicker(vm = vm)
+            QiblaPanel(vm = vm)
             if (vm.onboarding) Onboarding(vm)
             vm.tabEdit?.let { edit -> TabNameDialog(edit, onDone = vm::commitTabEdit, onCancel = vm::cancelTabEdit) }
             vm.labelEdit?.let { app ->

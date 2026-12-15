@@ -35,6 +35,8 @@ object SystemActions {
         SysAction("vpn", "VPN", listOf("vpn")),
         SysAction("alarms", "ALARMS", listOf("alarm", "alarms", "منبه")),
         SysAction("about", "ABOUT PHONE", listOf("about phone", "device info", "android version", "حول الهاتف")),
+        // Console's own compass screen, not an Android setting.
+        SysAction("qibla", "QIBLA · COMPASS", listOf("qibla", "kibla", "qiblah", "قبلة", "القبلة", "اتجاه القبلة")),
         SysAction("console", "CONSOLE SETTINGS", listOf("console", "sys", "launcher settings", "اعدادات المشغل")),
         SysAction("all", "ALL SETTINGS", listOf("android settings", "phone settings", "system settings", "اعدادات الهاتف")),
         // Console's own settings: "console:<group>:<row>" opens [SYS] at that row.

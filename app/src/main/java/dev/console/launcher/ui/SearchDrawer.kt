@@ -197,7 +197,8 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
     fun runAction(a: SysAction) {
         haptics.confirm()
         if (a.id.startsWith("console:")) a.id.split(':').let { (_, group, row) -> vm.openSettingsAt(group, row) }
-        else if (a.id == "console") vm.openSettings() else {
+        else if (a.id == "console") vm.openSettings()
+        else if (a.id == "qibla") vm.openQibla() else {
             dev.console.launcher.ui.SystemShortcuts.open(ctx, a.id)
             vm.closeDrawerSoon()
         }

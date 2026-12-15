@@ -30,6 +30,12 @@ class SystemActionsTest {
         assertTrue(ids("settings").contains("console"))
     }
 
+    @Test fun `qibla opens from English or Arabic`() {
+        assertTrue(ids("qibla").contains("qibla"))
+        assertTrue(ids("قبلة").contains("qibla"))
+        assertTrue(ids("اتجاه القبلة").contains("qibla"))
+    }
+
     @Test fun `ambiguous prefixes list several, capped at three`() {
         val dat = ids("dat")
         assertTrue(dat.containsAll(listOf("data", "date")))

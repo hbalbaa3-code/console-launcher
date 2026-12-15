@@ -11,8 +11,12 @@ val playApplicationId = "com.consolelauncher.app"
 
 android {
     namespace = "dev.console.launcher"
-    // Compiled against Android 17 (the newer AndroidX needs it); the app still targets 36.
-    compileSdk = 37
+    // Compiled against Android 17.1 (the newer AndroidX needs it); the app still targets 36.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk = 29

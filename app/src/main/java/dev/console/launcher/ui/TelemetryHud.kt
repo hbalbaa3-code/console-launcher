@@ -651,6 +651,11 @@ internal fun PrayerStrip(
                 (if (cfg.asrFactor == 2) " · " + tr("HANAFI") else ""),
             style = type.readoutLabel,
         )
+        val qibla = remember(cfg.lat, cfg.lng) {
+            kotlin.math.round(dev.console.launcher.data.Qibla.bearing(cfg.lat, cfg.lng)).toInt().toString() to
+                dev.console.launcher.data.Qibla.roundedKm(dev.console.launcher.data.Qibla.distanceKm(cfg.lat, cfg.lng)).toString()
+        }
+        HudText(tr("QIBLA {0}° FROM NORTH · {1} KM · SEARCH QIBLA FOR THE COMPASS", qibla.first, qibla.second), style = type.readoutLabel)
         val adjusted = Prayer.entries.zip(cfg.offsets).filter { it.second != 0 }
         HudText(
             if (adjusted.isEmpty()) tr("CALCULATED ON THE PHONE · NO MINUTE ADJUSTMENTS")

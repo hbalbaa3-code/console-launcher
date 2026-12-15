@@ -138,6 +138,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private set
     var widgetPickerOpen by mutableStateOf(false)
         private set
+    var qiblaOpen by mutableStateOf(false)
+        private set
     var tabEdit by mutableStateOf<TabEdit?>(null)
         private set
     /** Which place the coordinate prompt sets: "prayer" or "weather"; null = closed. */
@@ -262,6 +264,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         widgetPickerOpen = false
     }
 
+    /** The qibla compass: a full screen over home, opened from search. */
+    fun openQibla() {
+        dev.console.launcher.Trail.log("qibla opened")
+        closeDrawer()
+        qiblaOpen = true
+    }
+
+    fun closeQibla() {
+        qiblaOpen = false
+    }
+
     /** Back never leaves the launcher; it only unwinds overlays. */
     fun onBack() {
         when {
@@ -269,6 +282,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             expanded != null -> expanded = null
             tabEdit != null -> tabEdit = null
             widgetPickerOpen -> widgetPickerOpen = false
+            qiblaOpen -> qiblaOpen = false
             settingsOpen -> settingsOpen = false
             drawerOpen -> closeDrawer()
             moveFrom != null -> moveFrom = null
@@ -288,6 +302,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         expanded = null
         settingsOpen = false
         widgetPickerOpen = false
+        qiblaOpen = false
         moveFrom = null
         homeResets++
     }
