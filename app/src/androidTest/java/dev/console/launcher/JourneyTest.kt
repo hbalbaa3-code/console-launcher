@@ -397,10 +397,6 @@ class JourneyTest {
                 robot.shot("r-ar-settings-0")
                 for (i in 1..9) { swipeSettings(1); robot.shot("r-ar-settings-$i") }
             }
-            step("ar-setup") {
-                for (s in 0..4) { robot.ui { vm.onboarding = true; vm.updateOnboardingStep(s) }; robot.shot("r-ar-setup-$s") }
-                robot.ui { vm.onboarding = false }
-            }
             step("ar-text13") { robot.ui { vm.setTextScale(1.3f) }; robot.shot("r-ar-text13-home"); robot.ui { vm.setTextScale(1f) } }
             step("ar-font13") {
                 sh("settings put system font_scale 1.3"); Thread.sleep(2500)
@@ -416,13 +412,9 @@ class JourneyTest {
                 robot.shot("r-ar-night-home")
             }
             robot.ui { I18n.set(ctx, "en") }
-            step("en-setup") {
-                for (s in 0..4) { robot.ui { vm.onboarding = true; vm.updateOnboardingStep(s) }; robot.shot("r-en-setup-$s") }
-                robot.ui { vm.onboarding = false }
-            }
         } finally {
             sh("settings put system font_scale 1.0")
-            robot.ui { I18n.set(ctx, "en"); vm.setTextScale(1f); vm.setLook("telemetry"); vm.onboarding = false }
+            robot.ui { I18n.set(ctx, "en"); vm.setTextScale(1f); vm.setLook("telemetry") }
             robot.ui { vm.updatePrayer { origPrayer } }
             runCatching { home() }
         }
