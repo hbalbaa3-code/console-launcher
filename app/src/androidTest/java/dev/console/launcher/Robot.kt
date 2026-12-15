@@ -80,16 +80,16 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
      * stopped by a line limit), as "text" strings. Empty means nothing is cut.
      */
     fun cutTexts(): List<String> {
+        val key = androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+        val nodes = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(key), useUnmergedTree = true)
+            .fetchSemanticsNodes(atLeastOneRootRequired = false)
         val found = mutableListOf<String>()
-        rule.runOnUiThread {
-            rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-                .fetchSemanticsNodes(atLeastOneRootRequired = false)
-                .forEach { n ->
-                    val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    val key = androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
-                    if (key in n.config) n.config[key].action?.invoke(out)
-                    out.firstOrNull()?.let { r -> if (r.hasVisualOverflow) found += r.layoutInput.text.text }
-                }
+        rule.runOnIdle {
+            nodes.forEach { n ->
+                val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                if (key in n.config) n.config[key].action?.invoke(out)
+                out.firstOrNull()?.let { r -> if (r.hasVisualOverflow) found += r.layoutInput.text.text }
+            }
         }
         return found.distinct()
     }
