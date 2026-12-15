@@ -56,7 +56,7 @@ change as done once a release with `console.apk` exists for it.
 ## Tests
 
 JVM unit tests live in `app/src/test` (JUnit 4, test-only) and run in CI before anything is
-published (`testPersonalReleaseUnitTest`). A failing test fails the build: no release. The
+published (`testPersonalDebugUnitTest`). A failing test fails the build: no release. The
 "Test summary" step posts a notice annotation with counts. Covered: search ranking suite,
 calculator/units, prayer times vs published timetables, athan next-alert choice, layout
 file format. Add a test with any change to that logic.

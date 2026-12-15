@@ -79,7 +79,7 @@ jobs:
           source ci/signing.sh
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalRelease $PLAY lintPersonalRelease -PbuildNumber="$BUILD_NUMBER" 2>&1 | tee build.log
+          ./gradlew --no-daemon testPersonalDebugUnitTest assemblePersonalRelease $PLAY lintPersonalRelease -PbuildNumber="$BUILD_NUMBER" 2>&1 | tee build.log
 
       # Surface compiler/Gradle errors as one annotation so they're readable without the raw log.
       - name: Report build errors

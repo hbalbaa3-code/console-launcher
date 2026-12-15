@@ -469,6 +469,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setScratchMath(on: Boolean) = store.setScratchMath(on)
 
+    fun setQuietStatus(on: Boolean) = store.setQuietStatus(on)
+
     fun setSectionHidden(section: dev.console.launcher.data.HomeSection, hide: Boolean) = store.setSectionHidden(section.key, hide)
 
     fun applyPreset(p: dev.console.launcher.data.HomePreset) = store.applyPreset(p)

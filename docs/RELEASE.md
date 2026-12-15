@@ -9,7 +9,7 @@ time. Pushes queue rather than cancel each other.
 | Step | What it does | Blocks the release? |
 |---|---|---|
 | Fetch fonts | JetBrains Mono, Space Grotesk and IBM Plex Sans Arabic (OFL) from a pinned google/fonts commit, cut to static weights | **Yes** (a release never ships with system fonts) |
-| `testPersonalReleaseUnitTest` | JVM unit tests | **Yes** |
+| `testPersonalDebugUnitTest` | JVM unit tests | **Yes** |
 | `assemblePersonalRelease`, `bundlePlayRelease` | Signed APK and AAB (R8 + resource shrinking; `lintVital` fatal checks) | **Yes** |
 | `lintPersonalRelease` | Full lint (`abortOnError`); counts and the top issues appear as a "Lint" notice | **Yes** |
 | Report build errors | Compiler errors and failing tests go into an `::error` annotation | — |

@@ -113,6 +113,11 @@ fun TelemetryHud(
     modifier: Modifier = Modifier,
     /** [dev.console.launcher.data.HomeSection] keys not to show. */
     hidden: Set<String> = emptySet(),
+    /**
+     * Battery, free space and network only when they need you, and no CONSOLE · LIVE line (the
+     * phone's own status bar already says it is online). The next alarm still shows.
+     */
+    quiet: Boolean = false,
     /** How much room home gave the HUD ([HomeFit]): FULL, COMPACT (no status line), MINI. */
     size: HomeFit.Hud = HomeFit.Hud.FULL,
     /** Asks for the phone's location in place (the not-located banner's [SET]). */
@@ -134,7 +139,16 @@ fun TelemetryHud(
             .lightSweep()
             .padding(horizontal = 14.dp, vertical = if (mini) 8.dp else 12.dp),
     ) {
-        if ("status" !in hidden && full) {
+        if ("status" !in hidden && full && quiet) {
+            val alarm = rememberNextAlarm()
+            if (alarm != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    NextAlarmCell(alarm)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        } else if ("status" !in hidden && full) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HudText(tr("CONSOLE"), style = type.header)
                 Spacer(Modifier.width(8.dp))
@@ -142,7 +156,7 @@ fun TelemetryHud(
                 Spacer(Modifier.width(6.dp))
                 HudText(if (network?.validated == true) tr("LIVE") else tr("OFFLINE"), style = type.readoutLabel)
                 Spacer(Modifier.weight(1f))
-                NextAlarm()
+                rememberNextAlarm()?.let { NextAlarmCell(it) }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -162,6 +176,7 @@ fun TelemetryHud(
             ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, big = big, onSetLocation = onSetLocation) }
         }
         val cells = listOf("power", "storage", "network").filter { it !in hidden }
+            .let { if (quiet) it.filter { c -> statusNeedsYou(c, battery, storage, network) } else it }
         if (cells.isNotEmpty()) {
             Spacer(Modifier.height(if (mini) 2.dp else gap / 2))
             Rule()
@@ -180,17 +195,27 @@ internal fun Rule() {
  * The phone's next alarm ("ALARM 07:30"), read from Android, so an alarm set from the
  * console bar shows on home. Nothing when no alarm is set. Tap opens the Clock app.
  */
+/**
+ * The phone's next alarm when it is within a day, read from Android once a minute, so an alarm
+ * set from the console bar shows on home. Null when none is set (or it is further away).
+ */
 @Composable
-private fun NextAlarm() {
+private fun rememberNextAlarm(): LocalDateTime? {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val millis by rememberTicker(60_000)
+    return remember(millis) {
+        val at = runCatching { ctx.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime }.getOrNull()
+        // More than a day away isn't "the next alarm" anyone is waiting on tonight.
+        if (at == null || at - millis > 24L * 3600_000L) null
+        else LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
+    }
+}
+
+/** "ALARM 07:30". Tap opens the Clock app. */
+@Composable
+private fun NextAlarmCell(time: LocalDateTime) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val type = LocalType.current
-    val millis by rememberTicker(60_000)
-    val at = remember(millis) {
-        runCatching { ctx.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime }.getOrNull()
-    } ?: return
-    val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
-    // More than a day away isn't "the next alarm" anyone is waiting on tonight.
-    if (at - millis > 24L * 3600_000L) return
     val text = if (UiPrefs.clock24h) time.format(HourMin) else time.format(HourMin12) + " " + tr(time.format(AmPm).uppercase(Locale.US))
     Row(
         Modifier.heightIn(min = 48.dp).tapCell(bordered = false, label = tr("Open alarms")) { SystemShortcuts.alarms(ctx) }.padding(vertical = 4.dp),
@@ -203,6 +228,21 @@ private fun NextAlarm() {
 }
 
 /**
+ * Whether a status [cell] ("power", "storage", "network") needs you, so the quiet status line
+ * shows it: a low battery that isn't charging, nearly full storage, no network, or a network
+ * with no internet. A reading not in yet needs nothing.
+ */
+internal fun statusNeedsYou(cell: String, b: BatteryReading?, s: StorageReading?, n: NetReading?): Boolean = when (cell) {
+    "power" -> b != null && b.percent <= LOW_BATTERY && !b.charging
+    "storage" -> s?.low == true
+    "network" -> n != null && (n.kind == NetKind.NONE || !n.validated)
+    else -> false
+}
+
+/** At or below this the battery is low (red, and shown on the quiet status line). */
+internal const val LOW_BATTERY = 15
+
+/**
  * Power, free space and network on one line: they change slowly and matter less than the
  * prayer, so they no longer get three framed cells with bars. Each third is still a button
  * (battery usage, storage, internet settings). Problems show as tags on the line below.
@@ -212,7 +252,7 @@ private fun SystemStrip(b: BatteryReading?, s: StorageReading?, n: NetReading?, 
     val countUp = readCountUp()
     val type = LocalType.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val low = b != null && b.percent <= 15 && !b.charging
+    val low = b != null && b.percent <= LOW_BATTERY && !b.charging
     val down = n == null || n.kind == NetKind.NONE
     StripRow {
         if ("power" in cells) StripCell(

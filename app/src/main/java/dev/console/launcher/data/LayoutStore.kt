@@ -83,6 +83,11 @@ data class LayoutState(
     val hidden: Set<String> = emptySet(),
     /** Short dock labels the user set (RENAME LABEL), by app key; the app's own name otherwise. */
     val labels: Map<String, String> = emptyMap(),
+    /**
+     * Battery, free space and network show on home only when they need you (low, nearly full,
+     * no internet); off shows them all the time, as before 0.1.160.
+     */
+    val quietStatus: Boolean = true,
 ) {
     val active: Tab get() = tabs.firstOrNull { it.id == activeId } ?: tabs.first()
 
@@ -196,6 +201,8 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     fun setHaptics(on: Boolean) = commit(backup = false) { it.copy(haptics = on) }
 
     fun setScratchMath(on: Boolean) = commit(backup = false) { it.copy(scratchMath = on) }
+
+    fun setQuietStatus(on: Boolean) = commit(backup = false) { it.copy(quietStatus = on) }
 
     fun setSectionHidden(section: String, hide: Boolean) = commit(backup = true) {
         it.copy(hidden = if (hide) it.hidden + section else it.hidden - section)
@@ -420,6 +427,7 @@ internal object LayoutCodec {
         put("scratchMath", s.scratchMath)
         put("hidden", JSONArray().apply { s.hidden.sorted().forEach { put(it) } })
         put("labels", JSONObject().apply { s.labels.forEach { (k, v) -> put(k, v) } })
+        put("quietStatus", s.quietStatus)
         put("frecency", JSONObject().apply { s.frecency.forEach { (k, v) -> put(k, JSONArray().put(v.first).put(v.second)) } })
     }
 
@@ -482,6 +490,7 @@ internal object LayoutCodec {
                 // "memory" was the RAM cell until 0.1.33; free space took its place.
                 (0 until a.length()).mapNotNull { i -> a.optString(i).let { if (it == "memory") "storage" else it }.takeIf { k -> k in HomeSection.keys } }.toSet()
             } ?: emptySet(),
+            quietStatus = o.optBoolean("quietStatus", true),
             labels = buildMap {
                 val l = o.optJSONObject("labels")
                 l?.keys()?.forEach { k -> l.optString(k).trim().take(LABEL_MAX).takeIf { it.isNotEmpty() }?.let { put(k, it) } }

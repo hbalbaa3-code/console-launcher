@@ -244,6 +244,17 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     ) {
                         OnOff(layout.scratchMath) { vm.setScratchMath(it) }
                     }
+                    Line(
+                        tr("BATTERY, SPACE, NETWORK"),
+                        if (layout.quietStatus) tr("ON HOME ONLY WHEN ONE NEEDS YOU") else tr("ALWAYS ON HOME"),
+                        ok = true, valueColorDim = true, jump = "quiet",
+                    ) {
+                        Segmented(
+                            listOf("quiet" to tr("WHEN NEEDED"), "always" to tr("ALWAYS")),
+                            if (layout.quietStatus) "quiet" else "always",
+                            { vm.setQuietStatus(it == "quiet") },
+                        )
+                    }
                     Line(tr("FREQUENT ROW"), if (layout.frequentRow) tr("4 MOST USED · FADES OVER A WEEK") else tr("OFF"), ok = layout.frequentRow, valueColorDim = true) {
                         OnOff(layout.frequentRow) { vm.setFrequentRow(it) }
                     }

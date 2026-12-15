@@ -88,8 +88,6 @@ android {
         // but don't). There are none today; keep it that way.
         abortOnError = true
         warningsAsErrors = false
-        xmlReport = true
-        htmlReport = false
         checkDependencies = false
     }
     testOptions {

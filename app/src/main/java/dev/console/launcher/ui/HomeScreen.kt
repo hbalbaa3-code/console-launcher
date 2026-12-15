@@ -159,7 +159,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // measured with: start again from full and step down afresh, or a level entered
                 // under the old look can't find its way back up (weather left squeezed).
                 val activeRows = layout.tabs.firstOrNull { it.id == layout.activeId }?.rows
-                androidx.compose.runtime.LaunchedEffect(layout.look, layout.textScale, layout.hidden, layout.frequentRow, activeRows, hasWidget) {
+                androidx.compose.runtime.LaunchedEffect(layout.look, layout.textScale, layout.hidden, layout.quietStatus, layout.frequentRow, activeRows, hasWidget) {
                     if (fitLevel != 0 || savings.isNotEmpty() || costs.isNotEmpty()) {
                         savings.clear()
                         costs.clear()
@@ -209,6 +209,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                         modifier = Modifier.reveal(0).onSizeChanged { hudH = it.height },
 
                         hidden = layout.hidden,
+                        quiet = layout.quietStatus,
                         size = HomeFit.hud(fitLevel),
                         onSetLocation = {
                             if (vm.hasLocationPermission()) vm.locate()
@@ -391,6 +392,7 @@ private fun LiveHud(
     prayer: PrayerConfig,
     modifier: Modifier,
     hidden: Set<String>,
+    quiet: Boolean,
     size: HomeFit.Hud,
     onSetLocation: () -> Unit,
 ) {
@@ -401,6 +403,7 @@ private fun LiveHud(
         prayer = prayer,
         modifier = modifier,
         hidden = hidden,
+        quiet = quiet,
         size = size,
         onSetLocation = onSetLocation,
     )
