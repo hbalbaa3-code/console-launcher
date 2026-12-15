@@ -311,13 +311,16 @@ app/src/main/java/dev/console/launcher/
   data/WidgetSlot.kt       AppWidgetHost
   i18n/I18n.kt, Arabic.kt  tr() and the Arabic dictionary (exact English keys, {0} placeholders)
   ui/HomeScreen.kt         Layout of the home zones and gestures
-  ui/TelemetryHud.kt       Clock, readouts, gauges, prayer bar, tappable cells
+  ui/TelemetryHud.kt       Clock, readouts, gauges, tappable cells
+  ui/PrayerStrip.kt        The prayer strip on home
   ui/SystemShortcuts.kt    Battery / internet / alarm intents with fallbacks
-  ui/SearchDrawer.kt       Drawer, command row, prefix pills, auto-launch, A–Z rail
+  ui/SearchDrawer.kt       Drawer, search, auto-launch
+  ui/DrawerRows.kt         App, command and action rows, prefix pills, A–Z rail
   ui/TacticalDock.kt       Tabs and dock grid, move mode
   ui/FrequentRow.kt        Time-decayed 4-slot row
   ui/AppMenu.kt            Long-press menu with app shortcuts; ConsoleMenu panel for every menu
   ui/SettingsPanel.kt      [SYS]
+  ui/SettingsRows.kt       Settings groups, sections and lines
   ui/QiblaPanel.kt         Qibla compass screen (rotation sensor while open)
   ui/Components.kt         AppIcon + icon modes, bracket buttons, panels, launch animation helpers
   ui/Haptics.kt            Haptic vocabulary

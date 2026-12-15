@@ -31,6 +31,11 @@ From a review of Console as if it had just been bought.
   Compose BOM 2026.12, compiled against Android 17.1 (still targets Android 16). The Play bundle
   is built only when asked for. Arabic: 99 leftover lines removed; a test now catches leftover
   and doubled lines.
+- Code: a status message redraws only the prompt line; alert modes and looks are named
+  constants; the three biggest screens have their rows and the prayer strip in their own files;
+  new tests keep hidden apps, hand and the quiet status line across a restart, and robot runs
+  cover hide, hand, the quiet status line and the qibla screen. The Play store answers are
+  written out in `docs/PLAY-DECLARATIONS.md` (not sent).
 
 ## build-156 (15 Dec 2026)
 
