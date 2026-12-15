@@ -429,8 +429,8 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                     add(Triple(Gauge.WIND, tr("WIND"), Weather.fmt(w.windKmh) + " " + tr("KM/H") + " " + tr(Weather.compass(w.windFrom))))
                     add(Triple(Gauge.UV, tr("UV"), uvNowPeak(w, hourFmt)))
                     // The number and its unit stay together on one line, in that order.
-                    w.dust?.let { add(Triple(Gauge.DUST, tr("DUST"), "\u2066" + Weather.fmt(it) + "\u00A0µg/m³\u2069")) }
-                    w.pm10?.let { add(Triple(Gauge.PM10, tr("PM10"), "\u2066" + Weather.fmt(it) + "\u00A0µg/m³\u2069")) }
+                    w.dust?.let { add(Triple(Gauge.DUST, tr("DUST"), Weather.fmt(it) + "\u00A0µg/m³")) }
+                    w.pm10?.let { add(Triple(Gauge.PM10, tr("PM10"), Weather.fmt(it) + "\u00A0µg/m³")) }
                 }
                 var open by remember { mutableStateOf<Gauge?>(null) }
                 cells.chunked(2).forEach { pair ->

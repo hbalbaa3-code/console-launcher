@@ -264,7 +264,7 @@ class ConsoleType(fonts: ConsoleFonts, val scale: Float, private val arabic: Boo
     private fun track(v: Float) = if (arabic) 0.sp else (v * k).sp
 
     // ---- the scale ----
-    val display = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (44f * k).sp, letterSpacing = (-0.5f * k).sp, color = Palette.Text)
+    val display = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (44f * k).sp, letterSpacing = if (arabic) 0.sp else (-0.5f * k).sp, color = Palette.Text)
     val title = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (24f * k).sp, color = Palette.Text)
     val value = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Medium, fontSize = (16f * k).sp, color = Palette.Phosphor)
     val body = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (14f * k).sp, color = Palette.Text, lineHeight = (19f * k).sp)
