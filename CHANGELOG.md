@@ -3,7 +3,7 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
-## build-NEXT (15 Dec 2026)
+## build-176 (15 Dec 2026)
 
 Nothing on screen changes in this build; it moves where Console's words are kept.
 
