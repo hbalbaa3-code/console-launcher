@@ -129,6 +129,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real org.json for layout-file tests; the Android stub has no behaviour on the JVM.
     testImplementation("org.json:json:20261213")
+    // Android on the JVM for tests that need a real Context (saved layout, recovery).
+    testImplementation("org.robolectric:robolectric:4.18.1")
 
     // Test-only: on-device journeys (androidTest APK; never inside console.apk). The manifest
     // stub is debug-only and lets the Compose test rule start an empty activity.
