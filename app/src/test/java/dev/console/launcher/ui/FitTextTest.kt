@@ -20,7 +20,7 @@ class FitTextTest {
     }
 
     private fun fit(options: List<String>, w: Float, maxLines: Int = 2, min: Float = 0.84f) =
-        pickFit(options, w, maxLines, min, measure) { t, s -> lines(t, s, w) }
+        pickFit(options, w, maxLines, min, measure, linesAt = { t, s -> lines(t, s, w) })
 
     @Test fun `fits at full size on one line`() {
         assertEquals(Fit("CAIRO", 1f, 1), fit(listOf("CAIRO"), 100f))
