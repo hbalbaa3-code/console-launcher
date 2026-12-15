@@ -562,19 +562,21 @@ enum class HomeSection(val key: String, val label: String) {
  * Named bundles of the section toggles, not separate layouts: one home screen, three
  * starting points. Applying one never touches tabs, pins, scratchpad text or prayer settings.
  */
-enum class HomePreset(val key: String, val label: String, val hidden: Set<String>, val frequentRow: Boolean) {
+/**
+ * Two home layouts. A preset sets only which home sections show; the FREQUENT row is its own
+ * switch (POWER, the third preset, was everything plus that row, and went in Dec 2026).
+ */
+enum class HomePreset(val key: String, val label: String, val hidden: Set<String>) {
     /** Clock, date, dock and prompt; no telemetry, weather or scratchpad. */
-    MINIMAL("minimal", "MINIMAL", setOf("status", "power", "storage", "network", "weather", "scratchpad"), false),
+    MINIMAL("minimal", "MINIMAL", setOf("status", "power", "storage", "network", "weather", "scratchpad")),
     /** The signature telemetry console (the default). */
-    CONSOLE("console", "CONSOLE", emptySet(), false),
-    /** Everything, plus the FREQUENT row. */
-    POWER("power", "POWER", emptySet(), true);
+    CONSOLE("console", "CONSOLE", emptySet());
 
-    fun applyTo(s: LayoutState): LayoutState = s.copy(hidden = hidden, frequentRow = frequentRow)
+    fun applyTo(s: LayoutState): LayoutState = s.copy(hidden = hidden)
 
     companion object {
-        /** The preset the current settings equal, or null for a custom mix. */
-        fun matching(s: LayoutState): HomePreset? = entries.firstOrNull { it.hidden == s.hidden && it.frequentRow == s.frequentRow }
+        /** The preset whose sections the current layout shows, or null for a custom mix. */
+        fun matching(s: LayoutState): HomePreset? = entries.firstOrNull { it.hidden == s.hidden }
     }
 }
 

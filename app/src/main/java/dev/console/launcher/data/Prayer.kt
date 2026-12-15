@@ -413,6 +413,10 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
     private val _config = MutableStateFlow(read(prefs))
     val config: StateFlow<PrayerConfig> = _config.asStateFlow()
 
+    private val _checkedAt = MutableStateFlow(prefs.safeLong("checkedAt", 0L))
+    /** When a location fix last confirmed the place (ms; 0 = never), for the weather sheet. */
+    val checkedAt: StateFlow<Long> = _checkedAt.asStateFlow()
+
     /**
      * Read, change and save as one step: the location check (background) and a settings tap
      * (main thread) can both change the config, and neither may undo the other's change.
@@ -435,12 +439,17 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
 
     fun setAutoLocate(on: Boolean) = update { it.copy(autoLocate = on) }
 
-    /** Prayer times' own place (the weather keeps another, see [WeatherPlaceStore]). */
+    /** The one place: prayer times, the athan and the weather all use it. */
     private val tracker = PlaceTracker(
         locator, prefs, "fixAt",
         read = { _config.value.let { Spot(it.autoLocate, it.lat, it.lng, it.located, it.place) } },
         write = { lat, lng, name -> update { it.copy(lat = lat, lng = lng, located = true, place = name) } },
         label = { _config.value.placeLabel },
+        onChecked = {
+            val now = System.currentTimeMillis()
+            _checkedAt.value = now
+            prefs.edit().putLong("checkedAt", now).apply()
+        },
     )
 
     /**
@@ -449,6 +458,9 @@ class PrayerStore(context: Context, private val locator: Locator = Locator(conte
      * saves the new place (re-arming the athan) and is returned.
      */
     suspend fun autoLocate(force: Boolean = false): Moved? = tracker.autoLocate(force)
+
+    /** [UPDATE] on the weather: where the phone is right now (a fresh fix). */
+    suspend fun checkNow(): PlaceCheck = tracker.checkNow()
 
     fun hasLocationPermission(): Boolean = locator.hasPermission()
 

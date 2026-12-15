@@ -298,12 +298,11 @@ fun HomeScreen(vm: LauncherViewModel) {
                 )
             }
             vm.coordPrompt?.let { target ->
-                // One prompt for either place: prayer times' or the weather's.
-                val forWeather = target == "weather"
-                val (lat, lng, located) = if (forWeather) Triple(weatherPlace.lat, weatherPlace.lng, weatherPlace.located) else Triple(prayer.lat, prayer.lng, prayer.located)
+                // The one place, for prayer times and the weather.
+                val (lat, lng, located) = Triple(prayer.lat, prayer.lng, prayer.located)
                 PromptDialog(
                     key = "coords-$target",
-                    title = if (forWeather) tr("WEATHER LOCATION") else tr("PRAYER LOCATION"),
+                    title = tr("LOCATION"),
                     hint = tr("Latitude, longitude in decimal degrees. Find them by long-pressing your city in Google Maps."),
                     initial = if (located) "%.4f, %.4f".format(java.util.Locale.US, lat, lng) else "",
                     placeholder = "30.0444, 31.2357",

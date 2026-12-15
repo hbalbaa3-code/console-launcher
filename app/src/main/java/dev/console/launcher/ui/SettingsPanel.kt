@@ -101,18 +101,12 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     val widget by slot.state.collectAsStateWithLifecycle()
     val layout by vm.layout.collectAsStateWithLifecycle()
     val prayer by vm.prayer.collectAsStateWithLifecycle()
-    val weatherPlace by vm.weatherPlace.collectAsStateWithLifecycle()
-    // Which place asked for location access: prayer times' or the weather's.
-    var askingFor by remember { mutableStateOf("prayer") }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Both ways in ([ALLOW], [AUTO]) mean "follow the phone".
-        val forWeather = askingFor == "weather"
-        when {
-            granted && forWeather -> vm.setWeatherAuto(true)
-            granted -> vm.setAutoLocate(true)
-            else -> vm.showFlash(tr("LOCATION DENIED — USING {0}", if (forWeather) weatherPlace.placeLabel else prayer.placeLabel), alert = true)
-        }
+        if (granted) vm.setAutoLocate(true)
+        else vm.showFlash(tr("LOCATION DENIED — USING {0}", prayer.placeLabel), alert = true)
     }
+    val askLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 
     var isHome by remember { mutableStateOf(vm.isDefaultHome()) }
     var backups by remember { mutableStateOf<List<BackupFile>>(emptyList()) }
@@ -288,7 +282,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         )
                     }
                     BasicText(
-                        tr("Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. Power adds the frequent row. Tabs, pins and notes never change."),
+                        tr("Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. The frequent row has its own switch. Tabs, pins and notes never change."),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
@@ -400,8 +394,8 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                 tr("WEATHER"),
                 if (weatherOpen) tr("UPDATES · PLACE · PRIVACY")
                 else if ("weather" in layout.hidden) tr("HIDDEN")
-                else if (!weatherPlace.located && !weatherPlace.auto) tr("NOT SET · USING CAIRO")
-                else (if (weatherPlace.auto) tr("AUTO") else tr("FIXED")) + " · " + weatherPlace.placeLabel,
+                else if (!prayer.located && !prayer.autoLocate) tr("NOT SET · USING CAIRO")
+                else (if (prayer.autoLocate) tr("AUTO") else tr("FIXED")) + " · " + prayer.placeLabel,
                 open = weatherOpen, onToggle = { openGroups = openGroups.toggle("weather") },
             ) {
                 Section(tr("WEATHER")) {
@@ -416,37 +410,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("ATMOS"), status, ok = w != null && weather.error == null, valueColorDim = w == null) {
                         if ("weather" !in layout.hidden) BracketButton(tr("UPDATE"), onClick = vm::refreshWeather, color = Palette.Amber)
                     }
-                    // The weather's own place: follows the phone, or stays where it's set. Prayer
-                    // times keep theirs (PRAYER & ATHAN → LOCATION); neither moves the other.
-                    val canLocate = vm.hasLocationPermission()
-                    Line(
-                        tr("LOCATION"),
-                        when {
-                            !weatherPlace.located && !weatherPlace.auto -> tr("NOT SET · USING CAIRO")
-                            weatherPlace.auto && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
-                            weatherPlace.auto && !weatherPlace.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
-                            weatherPlace.auto -> tr("AUTO · {0}", weatherPlace.placeLabel)
-                            else -> tr("FIXED · {0}", weatherPlace.placeLabel)
-                        },
-                        ok = weatherPlace.located && (!weatherPlace.auto || canLocate),
-                        // Cairo until the first check is a normal start, not a fault: only a
-                        // missing permission needs you.
-                        needsYou = weatherPlace.auto && !canLocate,
-                        jump = "weatherplace",
-                    ) {
-                        if (weatherPlace.auto && !canLocate) {
-                            BracketButton(tr("ALLOW"), onClick = { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
-                        } else if (weatherPlace.auto) {
-                            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setWeatherAuto(false) })
-                        } else {
-                            BracketButton(tr("AUTO"), onClick = {
-                                if (canLocate) vm.setWeatherAuto(true) else { askingFor = "weather"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-                            }, color = Palette.Amber)
-                        }
-                        BracketButton(tr("ENTER"), onClick = vm::openWeatherCoordPrompt)
-                    }
+                    // The same place as prayer times (one place for both): the same row in both groups.
+                    PlaceLine(vm, prayer, jump = "weatherplace", askLocation = askLocation)
                     BasicText(
-                        tr("Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only the weather place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times keep their own place."),
+                        tr("Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only your place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times use the same place."),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
@@ -466,34 +433,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     Line(tr("SHOW ON HOME"), "", ok = prayer.enabled) {
                         OnOff(prayer.enabled) { vm.setPrayerEnabled(it) }
                     }
-                    // AUTO follows the phone (prayer times and weather); FIXED keeps one place.
-                    val canLocate = vm.hasLocationPermission()
-                    Line(
-                        tr("LOCATION"),
-                        when {
-                            !prayer.located && !prayer.autoLocate -> tr("NOT SET · USING CAIRO")
-                            prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
-                            prayer.autoLocate && !prayer.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
-                            prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
-                            else -> tr("FIXED · {0}", prayer.placeLabel)
-                        },
-                        ok = prayer.located && (!prayer.autoLocate || canLocate),
-                        needsYou = (!prayer.located && !prayer.autoLocate) || (prayer.autoLocate && !canLocate),
-                        jump = "location",
-                    ) {
-                        if (prayer.autoLocate && !canLocate) {
-                            BracketButton(tr("ALLOW"), onClick = { askingFor = "prayer"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, color = Palette.Amber)
-                        } else if (prayer.autoLocate) {
-                            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setAutoLocate(false) })
-                        } else {
-                            BracketButton(tr("AUTO"), onClick = {
-                                if (canLocate) vm.setAutoLocate(true) else { askingFor = "prayer"; locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-                            }, color = Palette.Amber)
-                        }
-                        BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
-                    }
+                    // AUTO follows the phone; FIXED keeps one place. The weather uses it too.
+                    PlaceLine(vm, prayer, jump = "location", askLocation = askLocation)
                     BasicText(
-                        tr("Auto checks your place while home is on screen, and prayer times and the athan follow you. The weather keeps its own place (the Weather group). Typing coordinates switches to fixed."),
+                        tr("Auto checks your place while home is on screen, and prayer times, the athan and the weather follow you. Typing coordinates switches to fixed."),
                         style = type.body.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )

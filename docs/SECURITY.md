@@ -32,7 +32,7 @@ all. The owner approved adding it for ATMOS, with these limits:
 
 - One HTTPS request to `api.open-meteo.com` (forecast) and one to `air-quality-api.open-meteo.com`
   (dust), every 30 minutes while home is on screen, or when `[UPDATE]` is tapped.
-- The only data sent is the weather's location (its own place since 0.1.63, AUTO by default), rounded to two decimals (about 1 km). No account,
+- The only data sent is the location prayer times use (one place for prayer times and the weather since Dec 2026, AUTO by default), rounded to two decimals (about 1 km). No account,
   no API key, no identifiers; the User-Agent is just "ConsoleLauncher".
 - Hiding WEATHER in Home Layout stops all requests.
 - Cleartext HTTP is not allowed (target SDK default).
@@ -50,8 +50,8 @@ tested on a phone:** revoke each permission while Console runs. See the release 
 
 | Data | Where | Leaves the phone? |
 |---|---|---|
-| Prayer location (latitude, longitude, from a coarse fix or typed in) and its place name | `SharedPreferences "prayer"` | No (prayer times are worked out on the phone). The place name comes from Android's own geocoder (a system service; on Samsung/Google phones it asks Google), given the point rounded to ~1 km, only when the location moves 3 km+ |
-| Weather location (its own place: latitude, longitude, place name, when last checked) | `SharedPreferences "weather_place"` | Rounded to ~1 km, to Open-Meteo for the weather. Place name as above |
+| Prayer location (latitude, longitude, from a coarse fix or typed in) and its place name | `SharedPreferences "prayer"` | The point, rounded to ~1 km, goes to Open-Meteo for the weather; prayer times are worked out on the phone. The place name comes from Android's own geocoder (a system service; on Samsung/Google phones it asks Google), given the point rounded to ~1 km, only when the location moves 3 km+ |
+| Weather location | None of its own since Dec 2026: the weather uses the prayer place (`SharedPreferences "prayer"`). The old `"weather_place"` file is deleted on start | — |
 | Last weather reading (raw forecast JSON) | `filesDir/weather.json` | No |
 | Installed-app list, icons | Memory, `cacheDir/icons` PNGs | No |
 | Launch counts, time-decayed scores (FREQUENT, ranking) | Layout JSON | No |

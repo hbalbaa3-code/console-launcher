@@ -135,7 +135,7 @@ location is set):
 | **GENERAL** | Language (Auto / English / العربية) · haptics · hand (left or right; app list on the thumb's side or the reading side) · gestures |
 | **HOME** | Default launcher / `[SET]` · Auto-launch · Frequent row · scratchpad maths · battery, space and network (when needed or always) · home layout presets and sections · hidden apps · widget |
 | **LOOK** | Look (Telemetry, Paper, Night, Ink) · accent (6 colours) · **Icons: MONO / COLOR / HIDDEN** · clock · text size · motion |
-| **WEATHER** | Updates · place (follows you, or fixed) · privacy |
+| **WEATHER** | Updates · place (the same one prayer times use: follows you, or fixed) · privacy |
 | **PRAYER & ATHAN** | Show in HUD · location (`[LOCATE]` one city-level fix, or enter coordinates) · method (Auto by time zone, Egyptian, Umm al-Qura, MWL, ISNA, Karachi, Dubai, Kuwait, Qatar, Singapore, Turkey, Algeria, Morocco, Jordan) · Asr · high-latitude rule · 12h/24h · ± minutes per prayer · Hijri ±2 days · per-prayer alert · recordings · silent-mode rule · exact timing · notifications · next alert |
 | **SYSTEM** | Export / import JSON · restore one of the last 10 backups · icon cache `[REBUILD]` · controls · diagnostics (search time, last crash) |
 
@@ -224,15 +224,15 @@ default home app are asked for again on the new phone. Cloud backup takes nothin
 ## Privacy and permissions
 
 No analytics, no accounts. The only network use is the weather: every 30 minutes while home is
-on screen (or when you tap `[UPD]`), Console asks Open-Meteo for the forecast at the weather's
-location rounded to about 1 km. No key, no account, nothing else sent. Hide WEATHER in
+on screen (or when you tap `[UPD]`), Console asks Open-Meteo for the forecast at your location (the
+one prayer times use) rounded to about 1 km. No key, no account, nothing else sent. Hide WEATHER in
 `[SYS] → HOME LAYOUT` and nothing is fetched. Web search still hands off to your browser.
 Permissions and why:
 
 | Permission | Why |
 |---|---|
 | Compass sensor (no permission) | The qibla screen, only while it is open |
-| Location (approximate, optional) | AUTO: checked while home is on screen, for prayer times and the weather (each has its own place); Cairo is used without it |
+| Location (approximate, optional) | AUTO: checked while home is on screen, for prayer times and the weather (one place for both); Cairo is used without it |
 | Internet | The weather only (Open-Meteo) |
 | Foreground service, boot | Play the athan, re-arm it after a reboot |
 | Contacts, phone (asked on first use) | "call X" and a typed number finding whose it is; calling directly |

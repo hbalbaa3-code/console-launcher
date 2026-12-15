@@ -2,7 +2,6 @@ package dev.console.launcher.ui
 
 import dev.console.launcher.data.AlertMode
 import dev.console.launcher.data.PrayerStore
-import dev.console.launcher.data.WeatherPlaceStore
 import dev.console.launcher.data.Weather
 import dev.console.launcher.data.WeatherState
 import dev.console.launcher.data.WeatherStore
@@ -19,12 +18,10 @@ import kotlinx.coroutines.launch
  * Weather and AUTO location for home, kept out of [LauncherViewModel]: the 30-minute refresh
  * loop while home is in view, [UPD], and a refresh whenever the weather's place changes (a
  * move, typed coordinates), so the reading always belongs to the place in the header. The
- * weather has its own place ([WeatherPlaceStore]); prayer times keep theirs, and the loop
- * checks both, but neither moves the other.
+ * weather and prayer times share one place ([PrayerStore]).
  */
 class AtmosCoordinator(
     private val weather: WeatherStore,
-    private val place: WeatherPlaceStore,
     private val prayer: PrayerStore,
     private val scope: CoroutineScope,
     /** False while WEATHER is hidden: nothing is fetched then. */
@@ -36,7 +33,7 @@ class AtmosCoordinator(
     init {
         // The place changed: refetch (WeatherStore skips it if the reading is already for here).
         scope.launch {
-            place.config.map { it.lat to it.lng }.distinctUntilChanged().drop(1).collect { (lat, lng) ->
+            prayer.config.map { it.lat to it.lng }.distinctUntilChanged().drop(1).collect { (lat, lng) ->
                 if (enabled()) weather.refresh(lat, lng)
             }
         }
@@ -48,18 +45,17 @@ class AtmosCoordinator(
      */
     suspend fun loop() {
         while (true) {
-            // Prayer times' place (when it follows the phone): a notable move gets a notice.
-            // Skipped when prayer times are hidden and no alert is on: nothing uses the place.
+            // The one place (when it follows the phone): a notable move gets a notice. Skipped
+            // when nothing uses it: prayer times hidden, no alert on and the weather hidden.
             val pc = prayer.config.value
             val prayerInUse = pc.enabled || pc.alerts.any { it != AlertMode.OFF }
-            val moved = if (prayerInUse) runCatching { prayer.autoLocate() }.getOrNull() else null
-            if (moved != null) dev.console.launcher.Trail.log("prayer place moved %.0f km".format(java.util.Locale.US, moved.km.coerceAtMost(99_999.0)))
-            if (moved?.notable == true) flash(tr("LOCATION · {0} · PRAYER TIMES UPDATED", moved.label), false, 5_000)
-            // The weather's own place (a second check a moment later reuses the same fix).
+            val moved = if (prayerInUse || enabled()) runCatching { prayer.autoLocate() }.getOrNull() else null
+            if (moved != null) dev.console.launcher.Trail.log("place moved %.0f km".format(java.util.Locale.US, moved.km.coerceAtMost(99_999.0)))
+            if (moved?.notable == true) {
+                flash(if (prayerInUse) tr("LOCATION · {0} · PRAYER TIMES UPDATED", moved.label) else tr("WEATHER LOCATION · {0}", moved.label), false, 5_000)
+            }
             if (enabled()) {
-                val wm = runCatching { place.autoLocate() }.getOrNull()
-                if (wm != null) dev.console.launcher.Trail.log("weather place moved %.0f km".format(java.util.Locale.US, wm.km.coerceAtMost(99_999.0)))
-                val p = place.config.value
+                val p = prayer.config.value
                 weather.refresh(p.lat, p.lng)
             }
             val data = weather.state.value.data
@@ -72,16 +68,16 @@ class AtmosCoordinator(
     }
 
     /**
-     * [UPDATE]: with the weather on AUTO, first find where the phone is now (a fresh fix; a
-     * move over ~1 km is taken), then fetch the weather for there, whatever the age of the
-     * last reading. Prayer times are not touched. On a fixed place it says so.
+     * [UPDATE]: with the place on AUTO, first find where the phone is now (a fresh fix; a
+     * move over ~1 km is taken, for prayer times too), then fetch the weather for there,
+     * whatever the age of the last reading. On a fixed place it says so.
      */
     fun refreshNow() {
         scope.launch {
-            val auto = place.config.value.auto
+            val auto = prayer.config.value.autoLocate
             if (auto) flash(tr("CHECKING LOCATION…"), false, 45_000)
-            val check = if (auto) runCatching { place.checkNow() }.getOrNull() else null
-            val p = place.config.value
+            val check = if (auto) runCatching { prayer.checkNow() }.getOrNull() else null
+            val p = prayer.config.value
             weather.refresh(p.lat, p.lng, force = true)
             val s = weather.state.value
             val moved = check?.moved

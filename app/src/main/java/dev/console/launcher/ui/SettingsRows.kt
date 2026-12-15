@@ -97,13 +97,12 @@ internal fun OnOff(on: Boolean, set: (Boolean) -> Unit) =
 
 /** The four athan choices, in order of how much they do. */
 /**
- * A preset's name. English keeps MINIMAL / CONSOLE / POWER; Arabic has its own three names, kept
- * apart from the app's name (CONSOLE) and the battery line (POWER).
+ * A preset's name. English keeps MINIMAL / CONSOLE; Arabic has its own names, kept apart from
+ * the app's name (CONSOLE).
  */
 internal fun presetName(p: dev.console.launcher.data.HomePreset): String = if (!dev.console.launcher.i18n.I18n.isArabic) tr(p.label) else when (p) {
     dev.console.launcher.data.HomePreset.MINIMAL -> tr("PRESET_MINIMAL")
     dev.console.launcher.data.HomePreset.CONSOLE -> tr("PRESET_CONSOLE")
-    dev.console.launcher.data.HomePreset.POWER -> tr("PRESET_POWER")
 }
 
 internal fun alertChoices() = ALERT_MODES.map { it to tr(it.uppercase(Locale.US)) }
@@ -292,5 +291,36 @@ internal fun Line(
                 }
             }
         }
+    }
+}
+
+/**
+ * The one place, for prayer times and the weather alike: AUTO follows the phone, KEEP THIS
+ * PLACE stops there, ENTER takes typed coordinates. Shown in PRAYER & ATHAN and in WEATHER.
+ */
+@Composable
+internal fun PlaceLine(vm: LauncherViewModel, prayer: dev.console.launcher.data.PrayerConfig, jump: String, askLocation: () -> Unit) {
+    val canLocate = vm.hasLocationPermission()
+    Line(
+        tr("LOCATION"),
+        when {
+            !prayer.located && !prayer.autoLocate -> tr("NOT SET · USING CAIRO")
+            prayer.autoLocate && !canLocate -> tr("AUTO · NEEDS LOCATION ACCESS")
+            prayer.autoLocate && !prayer.located -> tr("FOLLOWS YOU · CAIRO UNTIL THE FIRST LOCATION CHECK")
+            prayer.autoLocate -> tr("AUTO · {0}", prayer.placeLabel)
+            else -> tr("FIXED · {0}", prayer.placeLabel)
+        },
+        ok = prayer.located && (!prayer.autoLocate || canLocate),
+        needsYou = (!prayer.located && !prayer.autoLocate) || (prayer.autoLocate && !canLocate),
+        jump = jump,
+    ) {
+        if (prayer.autoLocate && !canLocate) {
+            BracketButton(tr("ALLOW"), onClick = askLocation, color = Palette.Amber)
+        } else if (prayer.autoLocate) {
+            BracketButton(tr("KEEP THIS PLACE"), onClick = { vm.setAutoLocate(false) })
+        } else {
+            BracketButton(tr("AUTO"), onClick = { if (canLocate) vm.setAutoLocate(true) else askLocation() }, color = Palette.Amber)
+        }
+        BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
     }
 }

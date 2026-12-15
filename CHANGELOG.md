@@ -24,8 +24,13 @@ From a review of Console as if it had just been bought.
 - **Moving to a new phone.** A phone-to-phone transfer (cable or the maker's transfer app) now
   brings Console's layout, hidden apps, scratchpad, prayer and weather settings and athan
   recordings. Cloud backup still takes nothing.
-- **Weather hours in your time.** When the weather place is in another time zone, its hours,
-  sunrise and sunset now show in the phone's time, like the clock and prayer times.
+- **One place for prayer times and the weather.** The weather no longer has a place of its own:
+  `LOCATION` (AUTO, KEEP THIS PLACE, ENTER) sets both, and shows in both `[SYS] → PRAYER & ATHAN`
+  and `[SYS] → WEATHER`. A weather place set on its own before is dropped.
+- **Two home presets.** `MINIMAL` and `CONSOLE`. `POWER` was `CONSOLE` plus the frequent row,
+  which keeps its own switch; a preset no longer changes it.
+- **Weather hours in your time.** When your place is in another time zone (a fixed place while
+  you travel), the weather's hours, sunrise and sunset show in the phone's time, like the clock.
 - **Faster first start.** A startup profile is installed with the app.
 - Toolchain: Gradle 9.9 (with a checked download), Android Gradle plugin 9.5, Kotlin 2.5,
   Compose BOM 2026.12, compiled against Android 17.1 (still targets Android 16). The Play bundle

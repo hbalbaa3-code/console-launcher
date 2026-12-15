@@ -225,11 +225,10 @@ class JourneyTest {
         home()
     }
 
-    /** The weather keeps its own place: fixing it never moves prayer times, and back again. */
+    /** Prayer times and the weather share one place: keeping it from WEATHER keeps both, and back again. */
     @Test fun j09b_weather_place() {
         home()
-        val prayerBefore = vm.prayer.value
-        // Only the WEATHER group open, so the one [KEEP THIS PLACE] on screen is the weather's.
+        // Only the WEATHER group open, so the one [KEEP THIS PLACE] on screen is in WEATHER.
         robot.ui { vm.sysGroups = setOf("weather"); vm.openSettings() }
         robot.waitFor("SYS / CONFIG")
         robot.waitFor("goes to open-meteo.com", substring = true)
@@ -237,15 +236,15 @@ class JourneyTest {
             robot.node("[KEEP THIS PLACE]").let { runCatching { it.performScrollTo() } }
             robot.shot("settings-weather-location")
             robot.tap("[KEEP THIS PLACE]")
-            assertFalse("weather fixed", vm.weatherPlace.value.auto)
             robot.shot("weather-kept")
         } else {
-            robot.ui { vm.setWeatherAuto(false) }
+            robot.ui { vm.setAutoLocate(false) }
         }
-        val prayerAfter = vm.prayer.value
-        assertTrue("prayer place untouched", prayerBefore.autoLocate == prayerAfter.autoLocate && prayerBefore.lat == prayerAfter.lat && prayerBefore.lng == prayerAfter.lng)
-        robot.ui { vm.setWeatherAuto(true) }
-        assertTrue("weather follows again", vm.weatherPlace.value.auto)
+        assertFalse("place fixed", vm.prayer.value.autoLocate)
+        assertFalse("weather fixed with it", vm.weatherPlace.value.auto)
+        assertTrue("same place", vm.weatherPlace.value.lat == vm.prayer.value.lat && vm.weatherPlace.value.lng == vm.prayer.value.lng)
+        robot.ui { vm.setAutoLocate(true) }
+        assertTrue("both follow again", vm.prayer.value.autoLocate && vm.weatherPlace.value.auto)
         // Back on AUTO it checks the location ("CHECKING LOCATION…" on the command line); the
         // emulator has no fix, so every provider times out (~40 s) before the prompt returns.
         // Settings covers home (and hides it from the screen reader, so the bar's tag too):

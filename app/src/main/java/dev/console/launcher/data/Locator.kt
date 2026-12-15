@@ -156,8 +156,8 @@ data class Moved(val label: String, val km: Double, val newCity: Boolean) {
 data class PlaceCheck(val auto: Boolean, val fix: Boolean, val moved: Moved?)
 
 /**
- * One saved place that can follow the phone (prayer times have one, the weather another; they
- * never move each other). [read] and [write] are the owner's view of the place; [onChecked]
+ * One saved place that can follow the phone (prayer times' place, which the weather also uses).
+ * [read] and [write] are the owner's view of the place; [onChecked]
  * hears when a fix confirmed it (same place or a move).
  */
 class PlaceTracker(

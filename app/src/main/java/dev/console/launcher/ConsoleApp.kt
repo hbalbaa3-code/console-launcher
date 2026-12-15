@@ -39,9 +39,6 @@ class ConsoleApp : Application() {
         private set
     lateinit var weather: dev.console.launcher.data.WeatherStore
         private set
-    /** Where the weather is for: its own place, separate from prayer times'. */
-    lateinit var weatherPlace: dev.console.launcher.data.WeatherPlaceStore
-        private set
 
     /** First-run setup is shown once, and never to installs that already had a layout. */
     var needsOnboarding = false
@@ -125,12 +122,13 @@ class ConsoleApp : Application() {
         val locator = dev.console.launcher.data.Locator(this)
         prayer = PrayerStore(this, locator)
         weather = dev.console.launcher.data.WeatherStore(this)
-        weatherPlace = dev.console.launcher.data.WeatherPlaceStore(this, locator, prayer.config.value)
         ready = true
         appScope.launch(kotlinx.coroutines.Dispatchers.Main) { apps.uninstalled.collect { (pkg, serial) -> layout.forgetUsage(pkg, serial) } }
         appScope.launch {
             // The lock layer was removed in 0.1.33; drop its old switch so nothing refers to it.
             runCatching { deleteSharedPreferences("lock") }
+            // The weather had its own place until Dec 2026; it now uses prayer times'.
+            runCatching { deleteSharedPreferences("weather_place") }
             // Keep the copy the athan reads before the first unlock after a reboot, and fold
             // in anything the athan logged while the phone was still locked.
             runCatching { prayer.writeBootCopy() }

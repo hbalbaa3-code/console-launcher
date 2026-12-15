@@ -66,12 +66,14 @@ class GeoTest {
         assertFalse(Geo.usableFallback(-5_000L, 100f)) // from the future: clock trouble
     }
 
-    @Test fun `the weather starts from the prayer place but follows the phone`() {
+    @Test fun `the weather uses the prayer place`() {
         val prayer = PrayerConfig(lat = 31.22, lng = 29.94, located = true, autoLocate = false, place = "EL RAML 2 · ALEXANDRIA")
-        val w = WeatherPlace.from(prayer)
-        assertTrue(w.auto) // even when prayer times are kept on one place
+        val w = WeatherPlace.from(prayer, checkedAt = 1234L)
+        assertFalse(w.auto) // kept on one place, like prayer times
+        assertTrue(WeatherPlace.from(prayer.copy(autoLocate = true)).auto)
+        assertEquals(31.22, w.lat, 0.0)
         assertEquals("EL RAML 2 · ALEXANDRIA", w.placeLabel)
-        assertEquals(0L, w.checkedAt)
+        assertEquals(1234L, w.checkedAt)
         assertEquals("CAIRO", WeatherPlace.from(PrayerConfig()).placeLabel)
         assertEquals("31.22N 29.94E", w.copy(place = null).placeLabel)
     }

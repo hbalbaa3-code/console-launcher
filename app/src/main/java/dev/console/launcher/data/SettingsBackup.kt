@@ -21,7 +21,6 @@ object SettingsBackup {
     const val MAX_IMPORT_BYTES = 2 * MAX_AUDIO_BYTES * 4 / 3 + 4L * 1024 * 1024
 
     private const val PRAYER = "prayer"
-    private const val WEATHER_PLACE = "weather_place"
 
     /** The type each known setting is saved as; anything else in an import is skipped. */
     private val PRAYER_TYPES = mapOf(
@@ -29,9 +28,6 @@ object SettingsBackup {
         "method" to "s", "asr" to "i", "highLat" to "s", "offsets" to "s", "hijri" to "b",
         "hijriAdjust" to "i", "alerts" to "s", "athanName" to "s", "fajrName" to "s",
         "respectSilent" to "b", "autoLocate" to "b", "place" to "s",
-    )
-    private val WEATHER_TYPES = mapOf(
-        "auto" to "b", "lat" to "f", "lng" to "f", "located" to "b", "place" to "s", "checkedAt" to "l",
     )
 
     /** What [export] wrote: which recordings went in. */
@@ -45,7 +41,6 @@ object SettingsBackup {
     fun export(ctx: Context, layout: JSONObject, out: OutputStream): Exported {
         val settings = JSONObject()
             .put(PRAYER, PrefsJson.dump(ctx.getSharedPreferences(PRAYER, Context.MODE_PRIVATE)))
-            .put(WEATHER_PLACE, PrefsJson.dump(ctx.getSharedPreferences(WEATHER_PLACE, Context.MODE_PRIVATE)))
         val w = out.bufferedWriter()
         w.write(layout.toString(2).trimEnd().removeSuffix("}").trimEnd())
         w.write(",\n  " + JSONObject.quote(KEY) + ": ")
@@ -78,7 +73,8 @@ object SettingsBackup {
     /** Writes the saved settings back. The stores re-read them afterwards. */
     fun restore(ctx: Context, o: JSONObject) {
         o.optJSONObject(PRAYER)?.let { PrefsJson.load(ctx.getSharedPreferences(PRAYER, Context.MODE_PRIVATE), it, PRAYER_TYPES) }
-        o.optJSONObject(WEATHER_PLACE)?.let { PrefsJson.load(ctx.getSharedPreferences(WEATHER_PLACE, Context.MODE_PRIVATE), it, WEATHER_TYPES) }
+        // Files from before Dec 2026 may also carry the weather's own place ("weather_place");
+        // the weather now uses prayer times' place, so that part is skipped.
         o.optJSONObject("athan")?.let { a ->
             for (fajr in listOf(true, false)) {
                 val data = a.optString(if (fajr) "fajr" else "regular").takeIf { it.isNotEmpty() } ?: continue

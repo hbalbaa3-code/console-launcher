@@ -117,9 +117,11 @@ class LayoutCodecTest {
         assertEquals(s.tabs, m.tabs)
         assertEquals("keep me", m.scratchpad)
         assertTrue("scratchpad" in m.hidden && "power" in m.hidden)
-        val p = HomePreset.POWER.applyTo(m)
-        assertTrue(p.hidden.isEmpty() && p.frequentRow)
-        assertEquals(null, HomePreset.matching(p.copy(hidden = setOf("storage")))) // custom mix
+        val c = HomePreset.CONSOLE.applyTo(m.copy(frequentRow = true))
+        assertTrue(c.hidden.isEmpty() && c.frequentRow) // a preset leaves the FREQUENT switch alone
+        assertEquals(HomePreset.CONSOLE, HomePreset.matching(c))
+        assertEquals(null, HomePreset.matching(c.copy(hidden = setOf("storage")))) // custom mix
+        assertEquals(2, HomePreset.entries.size)
         HomePreset.entries.forEach { pr -> assertTrue(pr.hidden.all { it in HomeSection.keys }) }
     }
 

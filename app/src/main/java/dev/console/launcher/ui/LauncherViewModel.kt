@@ -118,7 +118,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val weatherOn get() = "weather" !in layout.value.hidden
 
     /** Weather + AUTO location ([AtmosCoordinator]). */
-    private val atmos = AtmosCoordinator(console.weather, console.weatherPlace, console.prayer, viewModelScope, { weatherOn }) { text, alert, hold ->
+    private val atmos = AtmosCoordinator(console.weather, console.prayer, viewModelScope, { weatherOn }) { text, alert, hold ->
         showFlash(text, alert = alert, holdMs = hold)
     }
 
@@ -142,7 +142,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private set
     var tabEdit by mutableStateOf<TabEdit?>(null)
         private set
-    /** Which place the coordinate prompt sets: "prayer" or "weather"; null = closed. */
+    /** The coordinate prompt for the one place ("prayer"; prayer times and the weather share it); null = closed. */
     var coordPrompt by mutableStateOf<String?>(null)
         private set
     var onboarding by mutableStateOf(console.needsOnboarding)
@@ -152,8 +152,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val prayer: StateFlow<PrayerConfig> = console.prayer.config
 
-    /** Where the weather is for (its own place; see [dev.console.launcher.data.WeatherPlaceStore]). */
-    val weatherPlace: StateFlow<dev.console.launcher.data.WeatherPlace> = console.weatherPlace.config
+    /** Where the weather is for: prayer times' place, with when it was last checked. */
+    val weatherPlace: StateFlow<dev.console.launcher.data.WeatherPlace> =
+        kotlinx.coroutines.flow.combine(console.prayer.config, console.prayer.checkedAt) { c, t -> dev.console.launcher.data.WeatherPlace.from(c, t) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, dev.console.launcher.data.WeatherPlace.from(console.prayer.config.value, console.prayer.checkedAt.value))
 
     /** True until the cold-start boot sequence has played. */
     var bootPending by mutableStateOf(false)
@@ -732,26 +734,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         coordPrompt = "prayer"
     }
 
-    fun openWeatherCoordPrompt() {
-        coordPrompt = "weather"
-    }
-
     fun closeCoordPrompt() {
         coordPrompt = null
     }
 
-    /** "30.04, 31.24" or "30.04 31.24", for the place the prompt was opened for. */
+    /** "30.04, 31.24" or "30.04 31.24": the one place, for prayer times and the weather. */
     fun submitCoordinates(text: String) {
         val nums = Regex("-?\\d+(?:[.,]\\d+)?").findAll(text.replace("،", ","))
             .map { it.value.replace(',', '.').toDouble() }.toList()
-        val forWeather = coordPrompt == "weather"
-        val ok = nums.size == 2 && if (forWeather) console.weatherPlace.setCoordinates(nums[0], nums[1]) else console.prayer.setCoordinates(nums[0], nums[1])
+        val ok = nums.size == 2 && console.prayer.setCoordinates(nums[0], nums[1])
         if (ok) {
             coordPrompt = null
-            showFlash(
-                if (forWeather) tr("WEATHER LOCATION SET · {0}", weatherPlace.value.placeLabel)
-                else tr("PRAYER LOCATION SET · {0}", prayer.value.placeLabel),
-            )
+            showFlash(tr("LOCATION SET · {0} · PRAYER TIMES AND WEATHER", prayer.value.placeLabel))
         } else {
             showFlash(tr("ENTER LATITUDE, LONGITUDE · e.g. 30.04, 31.24"), alert = true)
         }
@@ -759,7 +753,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun hasLocationPermission(): Boolean = console.prayer.hasLocationPermission()
 
-    /** Prayer times: AUTO on follows the phone (checked now); off keeps the current place. */
+    /** The one place: AUTO on follows the phone (checked now); off keeps the current place. */
     fun setAutoLocate(on: Boolean) {
         console.prayer.setAutoLocate(on)
         dev.console.launcher.Trail.log("prayer place: " + if (on) "auto" else "kept")
@@ -769,23 +763,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 showFlash(tr("LOCATION · AUTO · {0}", prayer.value.placeLabel))
             }
         } else {
-            showFlash(tr("PRAYER TIMES STAY ON {0} · [AUTO] TO FOLLOW YOU AGAIN", prayer.value.placeLabel), holdMs = 4_000)
+            showFlash(tr("PRAYER TIMES AND WEATHER STAY ON {0} · [AUTO] TO FOLLOW YOU AGAIN", prayer.value.placeLabel), holdMs = 4_000)
         }
-    }
-
-    /** The weather: AUTO on follows the phone (checked and fetched now); off keeps this place. */
-    fun setWeatherAuto(on: Boolean) {
-        console.weatherPlace.setAuto(on)
-        dev.console.launcher.Trail.log("weather place: " + if (on) "auto" else "kept")
-        if (on) atmos.refreshNow()
-        else showFlash(tr("WEATHER STAYS ON {0} · [AUTO] TO FOLLOW YOU AGAIN", weatherPlace.value.placeLabel), holdMs = 4_000)
     }
 
     fun locate() {
         showFlash(tr("LOCATING…"), holdMs = 20_000, neutral = true)
         viewModelScope.launch {
             val ok = console.prayer.locate()
-            showFlash(if (ok) tr("PRAYER LOCATION SET · {0}", prayer.value.placeLabel) else tr("NO LOCATION FIX — USING {0}", prayer.value.placeLabel), alert = !ok)
+            showFlash(if (ok) tr("LOCATION SET · {0} · PRAYER TIMES AND WEATHER", prayer.value.placeLabel) else tr("NO LOCATION FIX — USING {0}", prayer.value.placeLabel), alert = !ok)
         }
     }
 
@@ -849,7 +835,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             } else false
             if (settings) {
                 console.prayer.reload()
-                console.weatherPlace.reload()
             }
             showFlash(
                 when {
