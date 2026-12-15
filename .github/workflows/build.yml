@@ -5,6 +5,11 @@ on:
     # main publishes a release; fix/** branches only build and test (nothing is published).
     branches: [main, 'fix/**']
   workflow_dispatch:
+    inputs:
+      play:
+        description: Also build the Google Play bundle (.aab)
+        type: boolean
+        default: false
 
 # Read-only by default. Only the publish job, on main, may write (to create the release).
 permissions:
@@ -35,15 +40,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-
-      - name: TEMP latest versions
-        run: |
-          for g in androidx/compose/compose-bom com/android/tools/build/gradle androidx/profileinstaller/profileinstaller androidx/core/core-ktx androidx/activity/activity-compose androidx/lifecycle/lifecycle-runtime-compose androidx/test/runner androidx/test/ext/junit androidx/test/uiautomator/uiautomator androidx/test/core androidx/compose/ui/ui-test-junit4; do
-            v=$(curl -sL "https://dl.google.com/dl/android/maven2/$g/maven-metadata.xml" | grep -oE '<version>[^<]+' | sed 's/<version>//' | grep -vE 'alpha|beta|rc|dev' | tail -4 | tr '\n' ' ')
-            echo "::notice title=$g::$v"
-          done
-          exit 1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # JetBrains Mono + Space Grotesk + IBM Plex Sans Arabic (SIL OFL) from a pinned google/fonts
       # commit, cut to static weights. A missing font fails the build: the look depends on them.
@@ -68,7 +65,9 @@ jobs:
       # never reach $GITHUB_ENV, so no later step or action's post-run can read them.
       - name: Build release APK
         env:
-          NEED: all
+          # The Play bundle (and its upload key) only when asked for: Play isn't in use yet.
+          NEED: ${{ inputs.play && 'all' || 'console' }}
+          PLAY: ${{ inputs.play && 'bundlePlayRelease' || '' }}
           SIGNING_TO_ENV: '0'
           CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
           CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
@@ -80,7 +79,7 @@ jobs:
           source ci/signing.sh
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalRelease bundlePlayRelease lintPersonalRelease -PbuildNumber="$BUILD_NUMBER" 2>&1 | tee build.log
+          ./gradlew --no-daemon testPersonalReleaseUnitTest assemblePersonalRelease $PLAY lintPersonalRelease -PbuildNumber="$BUILD_NUMBER" 2>&1 | tee build.log
 
       # Surface compiler/Gradle errors as one annotation so they're readable without the raw log.
       - name: Report build errors
@@ -142,11 +141,12 @@ jobs:
           PY
 
       - name: Keep the build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: console-build
           retention-days: 7
           if-no-files-found: error
+          # The .aab is there only when the run was asked for the Play bundle.
           path: |
             app/build/outputs/apk/personal/release/app-personal-release.apk
             app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -169,7 +169,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: console-build
           path: out
@@ -181,11 +181,14 @@ jobs:
         run: |
           TAG="build-$N"
           cp "$(find out -name app-personal-release.apk)" console.apk
-          cp "$(find out -name app-play-release.aab)" console-play.aab
+          FILES="console.apk console-mapping.txt"
+          AAB="$(find out -name app-play-release.aab)"
+          if [ -n "$AAB" ]; then cp "$AAB" console-play.aab; FILES="$FILES console-play.aab"; fi
           # R8's map, so a crash report from the phone ("LAST CRASH") can be read back.
           cp "$(find out -name mapping.txt)" console-mapping.txt
           MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
-          gh release create "$TAG" console.apk console-play.aab console-mapping.txt \
+          # shellcheck disable=SC2086
+          gh release create "$TAG" $FILES \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Console 0.1.$N" \
