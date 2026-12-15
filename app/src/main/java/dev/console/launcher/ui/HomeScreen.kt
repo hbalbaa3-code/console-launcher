@@ -292,7 +292,7 @@ fun HomeScreen(vm: LauncherViewModel) {
             vm.labelEdit?.let { app ->
                 LabelDialog(
                     app,
-                    current = vm.layout.value.labels[app.key].orEmpty(),
+                    current = layout.labels[app.key].orEmpty(),
                     onDone = { vm.setLabel(app, it) },
                     onCancel = { vm.labelEdit = null },
                 )
