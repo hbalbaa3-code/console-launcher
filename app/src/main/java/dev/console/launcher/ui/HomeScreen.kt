@@ -256,7 +256,8 @@ fun HomeScreen(vm: LauncherViewModel) {
                 )
                 Spacer(Modifier.height(10.dp))
                 CommandLine(
-                    flash = vm.flash,
+                    // Read inside the prompt only, so a status message redraws that line, not home.
+                    flashOf = { vm.flash },
                     moveActive = vm.moveFrom != null,
                     onOpen = { vm.openDrawer() },
                     onCancelMove = vm::cancelMove,

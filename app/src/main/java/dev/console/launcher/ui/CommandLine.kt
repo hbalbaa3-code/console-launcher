@@ -43,13 +43,14 @@ import dev.console.launcher.i18n.tr
  */
 @Composable
 fun CommandLine(
-    flash: Flash?,
+    flashOf: () -> Flash?,
     moveActive: Boolean,
     onOpen: () -> Unit,
     onCancelMove: () -> Unit,
     onSys: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val flash = flashOf()
     val type = LocalType.current
     val haptics = rememberHaptics()
     val interaction = remember { MutableInteractionSource() }
