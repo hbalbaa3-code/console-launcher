@@ -347,10 +347,24 @@ object Weather {
      * hour and run 36 ahead (enough for "tonight & tomorrow"); days start today. Throws on a
      * malformed forecast.
      */
-    fun parse(forecast: String, air: String?, fetchedAt: Long, lat: Double = Double.NaN, lng: Double = Double.NaN): WeatherData {
+    fun parse(
+        forecast: String,
+        air: String?,
+        fetchedAt: Long,
+        lat: Double = Double.NaN,
+        lng: Double = Double.NaN,
+        phoneZone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): WeatherData {
         val f = JSONObject(forecast)
         val c = f.getJSONObject("current")
-        val now = LocalDateTime.parse(c.getString("time"))
+        // Open-Meteo gives hours in the weather place's own time. Everything else on home (the
+        // clock, prayer times) is in the phone's time, so the hours, sunrise and sunset are
+        // moved to it; the days stay the place's own days.
+        val placeOffset = if (f.has("utc_offset_seconds")) java.time.ZoneOffset.ofTotalSeconds(f.optInt("utc_offset_seconds", 0)) else null
+        fun local(t: LocalDateTime): LocalDateTime =
+            if (placeOffset == null) t else t.toInstant(placeOffset).atZone(phoneZone).toLocalDateTime()
+        val placeNow = LocalDateTime.parse(c.getString("time"))
+        val now = local(placeNow)
         val h = f.getJSONObject("hourly")
         val ht = h.getJSONArray("time")
         val hourStart = now.withMinute(0).withSecond(0).withNano(0)
@@ -370,7 +384,7 @@ object Weather {
         }
         val hours = ArrayList<HourPoint>()
         for (i in 0 until ht.length()) {
-            val at = LocalDateTime.parse(ht.getString(i))
+            val at = local(LocalDateTime.parse(ht.getString(i)))
             if (at.isBefore(hourStart)) continue
             if (hours.size >= 36) break
             val temp = h.getJSONArray("temperature_2m").optDouble(i, Double.NaN)
@@ -402,10 +416,10 @@ object Weather {
                 code = d.getJSONArray("weather_code").optInt(i, 0),
                 rain = d.optJSONArray("precipitation_probability_max")?.optInt(i, 0) ?: 0,
                 uv = d.optJSONArray("uv_index_max")?.optDouble(i, 0.0)?.takeUnless { it.isNaN() } ?: 0.0,
-                sunrise = d.optJSONArray("sunrise")?.optString(i)?.takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
-                sunset = d.optJSONArray("sunset")?.optString(i)?.takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
+                sunrise = d.optJSONArray("sunrise")?.optString(i)?.takeIf { it.isNotEmpty() }?.let { local(LocalDateTime.parse(it)) },
+                sunset = d.optJSONArray("sunset")?.optString(i)?.takeIf { it.isNotEmpty() }?.let { local(LocalDateTime.parse(it)) },
             )
-        }.filter { !it.date.isBefore(now.toLocalDate()) }
+        }.filter { !it.date.isBefore(placeNow.toLocalDate()) }
         val aq = airJson?.optJSONObject("current")
         return WeatherData(
             fetchedAt = fetchedAt,

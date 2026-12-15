@@ -39,6 +39,20 @@ class WeatherTest {
         assertEquals("06:12", w.today!!.sunrise!!.toLocalTime().toString())
     }
 
+    @Test fun `hours and sun times come in the phone's time when the place is in another zone`() {
+        // The place is Dubai (UTC+4); the phone is on Cairo time (UTC+2).
+        val dubai = forecast().replaceFirst("{", "{\"utc_offset_seconds\":14400,")
+        val w = Weather.parse(dubai, null, 0L, phoneZone = java.time.ZoneId.of("Africa/Cairo"))
+        assertEquals("2026-11-09T03:30", w.now.toString())
+        assertEquals(3, w.hours.first().at.hour)
+        assertEquals("04:12", w.today!!.sunrise!!.toLocalTime().toString())
+        assertEquals("2026-11-09", w.days.first().date.toString()) // still the place's own days
+        // Same zone: nothing moves.
+        val same = Weather.parse(dubai, null, 0L, phoneZone = java.time.ZoneOffset.ofHours(4))
+        assertEquals("2026-11-09T05:30", same.now.toString())
+        assertEquals("06:12", same.today!!.sunrise!!.toLocalTime().toString())
+    }
+
     @Test fun `air quality is optional`() {
         val w = Weather.parse(forecast(), null, 0L)
         assertNull(w.dust)

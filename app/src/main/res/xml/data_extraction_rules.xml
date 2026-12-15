@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12+: allowBackup="false" only stops cloud backup; device-to-device transfer needs
-  explicit rules. Nothing of Console's leaves the phone this way (layout, scratchpad, prayer
-  location, recordings), including the device-protected copies the athan reads before
-  unlock. Moving to a new phone: [SYS] → LAYOUT → EXPORT.
+  Android 12+: allowBackup="false" only stops cloud backup; device-to-device transfer has its
+  own rules here.
+  Cloud backup: nothing of Console's leaves the phone.
+  Phone-to-phone transfer (a cable or the maker's transfer app, started by the owner): the
+  layout, hidden apps, scratchpad, prayer and weather settings and the athan recordings move
+  with it, so a new phone starts where the old one left off. Left behind: the home widget
+  (its id only means something on the old phone), the weather cache, the diagnostic trail and
+  crash note, and the athan log. Permissions and the default home app never move; Console asks
+  for them again on the new phone.
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -18,14 +23,11 @@
         <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
-        <exclude domain="device_root" path="." />
-        <exclude domain="device_file" path="." />
-        <exclude domain="device_database" path="." />
-        <exclude domain="device_sharedpref" path="." />
+        <exclude domain="sharedpref" path="widget.xml" />
+        <exclude domain="sharedpref" path="athan_log.xml" />
+        <exclude domain="device_sharedpref" path="athan_log.xml" />
+        <exclude domain="file" path="weather.json" />
+        <exclude domain="file" path="trail.txt" />
+        <exclude domain="file" path="last_crash.txt" />
     </device-transfer>
 </data-extraction-rules>

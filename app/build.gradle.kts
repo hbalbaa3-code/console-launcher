@@ -121,6 +121,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Writes the startup profile (src/main/baseline-prof.txt, plus the ones Compose ships) on
+    // the phone at first launch, so a sideloaded APK opens as fast as a Play install.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Test-only (never packaged in the APK): JVM unit tests run in CI.
     testImplementation("junit:junit:4.13.2")
