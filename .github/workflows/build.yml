@@ -37,6 +37,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
+      - name: TEMP latest versions
+        run: |
+          for g in androidx/compose/compose-bom com/android/tools/build/gradle androidx/profileinstaller/profileinstaller androidx/core/core-ktx androidx/activity/activity-compose androidx/lifecycle/lifecycle-runtime-compose androidx/test/runner androidx/test/ext/junit androidx/test/uiautomator/uiautomator androidx/test/core androidx/compose/ui/ui-test-junit4; do
+            v=$(curl -sL "https://dl.google.com/dl/android/maven2/$g/maven-metadata.xml" | grep -oE '<version>[^<]+' | sed 's/<version>//' | grep -vE 'alpha|beta|rc|dev' | tail -4 | tr '\n' ' ')
+            echo "::notice title=$g::$v"
+          done
+          exit 1
+
       # JetBrains Mono + Space Grotesk + IBM Plex Sans Arabic (SIL OFL) from a pinned google/fonts
       # commit, cut to static weights. A missing font fails the build: the look depends on them.
       - name: Fetch fonts
