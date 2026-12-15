@@ -42,7 +42,7 @@ class HomeFitTest {
         assertEquals(-2, HomeFit.grow(-2, spare = 500f, maxed = true, costs = emptyMap(), guess = guess, margin = m)) // floor
     }
 
-    @Test fun `weather comes first: no growing while it is still short`() {
+    @Test fun `weather comes first, no growing while it is still short`() {
         assertEquals(0, HomeFit.grow(0, spare = 200f, maxed = false, costs = emptyMap(), guess = guess, margin = m))
         assertEquals(0, HomeFit.grow(-1, spare = 10f, maxed = false, costs = emptyMap(), guess = guess, margin = m))
     }
