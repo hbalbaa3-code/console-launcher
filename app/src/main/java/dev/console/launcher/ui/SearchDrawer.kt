@@ -336,7 +336,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         !canReadContacts -> item(key = "call:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO CALL PEOPLE BY NAME"),
+                                label = tr("ALLOW CONTACTS TO CALL PEOPLE BY NAME · THEY STAY ON THE PHONE"),
                                 tag = tr("ALLOW"),
                                 enterTarget = true,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
@@ -370,7 +370,7 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                         item(key = "num:allow") {
                             ActionRow(
                                 glyph = "☎",
-                                label = tr("ALLOW CONTACTS TO PUT NAMES TO NUMBERS"),
+                                label = tr("ALLOW CONTACTS TO PUT NAMES TO NUMBERS · THEY STAY ON THE PHONE"),
                                 tag = tr("ALLOW"),
                                 enterTarget = false,
                                 onClick = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },

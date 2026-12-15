@@ -260,7 +260,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "SERVER" to "خطأ في الخادم",
     // 0.1.33
     "TYPE A NUMBER TO SEE WHOSE IT IS" to "اكتب رقمًا لتعرف صاحبه",
-    "ALLOW CONTACTS TO PUT NAMES TO NUMBERS" to "اسمح بالوصول إلى جهات الاتصال لتعرف أصحاب الأرقام",
+    "ALLOW CONTACTS TO PUT NAMES TO NUMBERS · THEY STAY ON THE PHONE" to "اسمح بالوصول إلى جهات الاتصال لتعرف أصحاب الأرقام · لا تغادر الهاتف",
     "Battery, free space and network, live." to "البطارية والمساحة المتاحة والشبكة، لحظة بلحظة.",
     "CALC" to "حساب",
     "CHARGING" to "يشحن",
@@ -293,7 +293,7 @@ internal val ARABIC: Map<String, String> = mapOf(
     "type a name or a number…" to "اكتب اسمًا أو رقمًا…",
     "CALL {0}" to "اتصال بـ {0}",
     "PHONE" to "هاتف",
-    "ALLOW CONTACTS TO CALL PEOPLE BY NAME" to "اسمح بالوصول إلى جهات الاتصال لتتصل بالاسم",
+    "ALLOW CONTACTS TO CALL PEOPLE BY NAME · THEY STAY ON THE PHONE" to "اسمح بالوصول إلى جهات الاتصال لتتصل بالاسم · لا تغادر الهاتف",
     "NO CONTACT MATCHES “{0}”" to "لا توجد جهة اتصال تطابق «{0}»",
     "NO PHONE APP" to "لا يوجد تطبيق هاتف",
     "SCRATCHPAD MATHS" to "الحساب في المسودة",
@@ -915,4 +915,5 @@ internal val ARABIC: Map<String, String> = mapOf(
     "THE COMPASS IS UNSURE. MOVE THE PHONE IN A FIGURE OF EIGHT, AWAY FROM METAL AND MAGNETS." to "البوصلة غير دقيقة الآن. حرِّك الهاتف في الهواء على شكل الرقم ٨، بعيدًا عن المعادن والمغناطيس.",
     "HOLD THE PHONE FLAT, AWAY FROM METAL AND MAGNETS." to "أمسك الهاتف مستويًا، بعيدًا عن المعادن والمغناطيس.",
     "QIBLA {0}° FROM NORTH · {1} KM · SEARCH QIBLA FOR THE COMPASS" to "القبلة {0}° من الشمال · {1} كم · ابحث عن «قبلة» لفتح البوصلة",
+    "USE MINE checks the phone's rough location (no GPS) while home is on screen, for prayer times and the weather. It stays on the phone; only the weather request carries it, rounded to about 1 km." to "يتحقق «موقعي» من موقع الهاتف التقريبي (دون GPS) أثناء ظهور الشاشة الرئيسية، لمواقيت الصلاة والطقس. يبقى الموقع على الهاتف، ولا يُرسَل إلا مع طلب الطقس، مقرّبًا إلى نحو كيلومتر.",
 )

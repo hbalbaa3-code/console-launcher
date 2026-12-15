@@ -269,6 +269,11 @@ private fun PrayerStep(vm: LauncherViewModel) {
                 }, color = if (prayer.located) Palette.Dim else Palette.Amber)
                 BracketButton(tr("ENTER"), onClick = vm::openCoordPrompt)
             }
+            BasicText(
+                tr("USE MINE checks the phone's rough location (no GPS) while home is on screen, for prayer times and the weather. It stays on the phone; only the weather request carries it, rounded to about 1 km."),
+                style = type.readoutLabel.copy(color = Palette.Dim),
+                modifier = Modifier.padding(top = 4.dp),
+            )
             Spacer(Modifier.height(6.dp))
             // Method and Asr are right for most people as they come (AUTO picks by country), so
             // they fold into one line; [CHANGE] opens a plain list instead of ‹ › through 15.
