@@ -300,7 +300,10 @@ class JourneyTest {
                     robot.ui { vm.closeSettings(); vm.openDrawer() }
                     robot.shot("fit-$at-search")
                     check("$at search")
-                    robot.ui { vm.closeDrawer() }
+                    robot.ui { vm.closeDrawer(); vm.openQibla() }
+                    robot.shot("fit-$at-qibla")
+                    check("$at qibla")
+                    robot.ui { vm.closeQibla() }
                 }
             }
         } finally {
@@ -347,5 +350,94 @@ class JourneyTest {
         device.pressHome()
         robot.waitForBar()
         robot.shot("after-churn")
+    }
+
+    /** Battery, space and network show on home only when they need you, or always when asked. */
+    @Test fun j13_quiet_status() {
+        home()
+        try {
+            robot.ui { vm.setQuietStatus(false) }
+            val shown = runCatching { robot.waitFor("PWR") }.isSuccess
+            robot.shot("status-always")
+            robot.ui { vm.setQuietStatus(true) }
+            rule.waitForIdle()
+            robot.shot("status-when-needed")
+            if (!shown) robot.note("  status line not on this home layout")
+            // The emulator's battery is full and charging, so PWR has nothing to say.
+            else assertFalse("PWR hidden when it needs nothing", robot.exists("PWR"))
+        } finally {
+            robot.ui { vm.setQuietStatus(true) }
+        }
+    }
+
+    /** A hidden app leaves the list, still opens by its full name, and comes back. */
+    @Test fun j14_hidden_apps() {
+        home()
+        val app = vm.index.value.apps.firstOrNull { it.label.equals("Clock", true) }
+            ?: vm.index.value.apps.first { it.label.length >= 5 }
+        robot.note("  hiding ${app.label}")
+        try {
+            robot.ui { vm.setAppHidden(app, true) }
+            assertTrue(vm.isHidden(app))
+            robot.tapBar()
+            rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            val field = rule.onNode(hasSetTextAction())
+            field.performTextInput(app.label.take(3))
+            rule.waitForIdle()
+            robot.shot("hidden-partial")
+            assertFalse("hidden app listed for a part of its name", robot.exists(app.label))
+            field.performTextClearance()
+            field.performTextInput(app.label)
+            robot.waitFor(app.label)
+            robot.shot("hidden-full-name")
+            robot.ui { vm.closeDrawer(); vm.openSettingsAt("home", "hiddenapps") }
+            robot.waitFor("HIDDEN APPS")
+            robot.shot("settings-hidden-apps")
+        } finally {
+            robot.ui { vm.setAppHidden(app, false) }
+            home()
+        }
+        assertFalse(vm.isHidden(app))
+    }
+
+    /** The letter strip and app names move to the hand that holds the phone. */
+    @Test fun j15_hand() {
+        home()
+        try {
+            for (hand in listOf("left", "right")) {
+                for (thumb in listOf(true, false)) {
+                    robot.ui { vm.setHand(hand); vm.setThumbList(thumb); vm.openDrawer() }
+                    rule.waitForIdle()
+                    robot.shot("hand-$hand-" + if (thumb) "thumb" else "reading")
+                    robot.ui { vm.closeDrawer() }
+                }
+            }
+            robot.ui { I18n.set(ctx, "ar"); vm.setHand("right"); vm.setThumbList(true); vm.openDrawer() }
+            rule.waitForIdle()
+            robot.shot("hand-right-thumb-arabic")
+        } finally {
+            robot.ui { vm.closeDrawer(); I18n.set(ctx, "en"); vm.setHand("right"); vm.setThumbList(true) }
+            home()
+        }
+    }
+
+    /** The qibla screen opens from search and closes with Back. */
+    @Test fun j16_qibla() {
+        home()
+        robot.tapBar()
+        rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasSetTextAction()).performTextInput("qibla")
+        robot.tap("QIBLA · COMPASS")
+        assertTrue("qibla open", vm.qiblaOpen)
+        robot.waitFor("FROM NORTH", substring = true)
+        Thread.sleep(800) // let the compass report once, if the emulator has one
+        robot.shot("qibla")
+        robot.ui { vm.onBack() }
+        assertFalse("Back closes it", vm.qiblaOpen)
+        robot.ui { I18n.set(ctx, "ar"); vm.openQibla() }
+        robot.waitFor("من الشمال", substring = true)
+        robot.shot("qibla-arabic")
+        robot.ui { vm.closeQibla(); I18n.set(ctx, "en") }
+        home()
     }
 }
