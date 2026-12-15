@@ -628,23 +628,23 @@ private fun Clock(hijri: Int?, showCalendar: Boolean = true, scale: Float = 1f) 
     val now = remember(millis) { LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()) }
     Row(verticalAlignment = Alignment.Bottom) {
         // The time is one left-to-right run in both languages (hours, minutes, then seconds),
-        // drawn as two texts on one baseline so the smaller seconds keep both digits in Arabic.
+        // drawn as two texts on one baseline. Neither is forced onto one line: Android
+        // measures Arabic digits a little short, and a forced line hid the last digit.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row {
                 val h24 = UiPrefs.clock24h
                 val ltr = androidx.compose.ui.text.style.TextDirection.Ltr
+                // Arabic digits come from the Arabic font, which drops the last digit when the
+                // letters are drawn tighter than they were made: no tightening for them.
+                val spacing = if (dev.console.launcher.i18n.I18n.isArabic) 0.sp else type.clock.letterSpacing
                 HudText(
                     now.format(if (h24) HourMin else HourMin12),
-                    style = type.clock.copy(fontSize = type.clock.fontSize * scale, textDirection = ltr),
-                    softWrap = false,
-                    maxLines = 1,
+                    style = type.clock.copy(fontSize = type.clock.fontSize * scale, textDirection = ltr, letterSpacing = spacing),
                     modifier = Modifier.alignByBaseline(),
                 )
                 HudText(
                     ":" + now.format(Sec) + if (!h24) " " + tr(now.format(AmPm).uppercase(Locale.US)) else "",
-                    style = type.clock.merge(type.clockSeconds).copy(fontSize = type.clockSeconds.fontSize * scale, textDirection = ltr),
-                    softWrap = false,
-                    maxLines = 1,
+                    style = type.clock.merge(type.clockSeconds).copy(fontSize = type.clockSeconds.fontSize * scale, textDirection = ltr, letterSpacing = spacing),
                     modifier = Modifier.alignByBaseline(),
                 )
             }

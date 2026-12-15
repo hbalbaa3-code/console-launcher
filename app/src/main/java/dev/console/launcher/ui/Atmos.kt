@@ -409,8 +409,6 @@ fun AtmosSheet(visible: Boolean, state: WeatherState, place: String, placeStatus
                         HudText(
                             Weather.fmt(w.temp) + "°",
                             style = type.display.copy(color = Palette.Phosphor),
-                            softWrap = false,
-                            maxLines = 1,
                         )
                         HudText(skyLabel(w.sky), style = type.chip.copy(color = Palette.Text))
                     }

@@ -76,8 +76,8 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
     }
 
     /**
-     * Every text on screen whose words don't fit where they are drawn (cut at the edge, or
-     * stopped by a line limit), as "text" strings. Empty means nothing is cut.
+     * Every text on screen whose words don't fit where they are drawn (cut at the edge, ended
+     * with "…", or stopped by a line limit). Empty means nothing is cut.
      */
     fun cutTexts(): List<String> {
         val key = androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
@@ -88,7 +88,14 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
             nodes.forEach { n ->
                 val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 if (key in n.config) n.config[key].action?.invoke(out)
-                out.firstOrNull()?.let { r -> if (r.hasVisualOverflow) found += r.layoutInput.text.text }
+                out.firstOrNull()?.let { r ->
+                    // Cut: lines dropped by a line limit, a line ending in "…", or one line
+                    // wider than the space the text was given.
+                    val mp = r.multiParagraph
+                    val ellipsis = (0 until r.lineCount).any { r.isLineEllipsized(it) }
+                    val tooWide = r.lineCount == 1 && mp.intrinsics.maxIntrinsicWidth > n.size.width + 2f
+                    if (mp.didExceedMaxLines || ellipsis || tooWide) found += r.layoutInput.text.text
+                }
             }
         }
         return found.distinct()

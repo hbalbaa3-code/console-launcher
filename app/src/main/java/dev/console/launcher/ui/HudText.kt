@@ -129,6 +129,8 @@ internal fun FitText(
             fontSize = style.fontSize * fit.scale,
             lineHeight = if (style.lineHeight.isSp) style.lineHeight * fit.scale else style.lineHeight,
         )
-        BasicText(fit.text, style = st, softWrap = fit.lines > 1, maxLines = if (fit.lines > 1) fit.lines.coerceAtMost(Int.MAX_VALUE) else 1)
+        // Always laid out at the full width (softWrap on): a forced single line is measured
+        // a little short for Arabic digits, which then lost their last character.
+        BasicText(fit.text, style = st, maxLines = fit.lines)
     }
 }
