@@ -901,7 +901,7 @@
     <string name="hold_the_phone_flat_away_from_metal_and_magn">HOLD THE PHONE FLAT, AWAY FROM METAL AND MAGNETS.</string>
     <string name="qibla_0_from_north_1_km_search_qibla_for_the">QIBLA {0}° FROM NORTH · {1} KM · SEARCH QIBLA FOR THE COMPASS</string>
     <string name="use_mine_checks_the_phone_s_rough_location_n">USE MINE checks the phone\'s rough location (no GPS) while home is on screen, for prayer times and the weather. It stays on the phone; only the weather request carries it, rounded to about 1 km.</string>
-    <string name="hijri_date">{0} {1} {2}</string>
+    <string name="hijri_day_month_year">{0} {1} {2}</string>
     <string name="span_hours_minutes">{0} {1}</string>
 
     <!-- Counts. {0} is the number. -->

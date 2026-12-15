@@ -891,7 +891,7 @@
     <string name="hold_the_phone_flat_away_from_metal_and_magn">أمسك الهاتف مستويًا، بعيدًا عن المعادن والمغناطيس.</string>
     <string name="qibla_0_from_north_1_km_search_qibla_for_the">القبلة {0}° من الشمال · {1} كم · ابحث عن «قبلة» لفتح البوصلة</string>
     <string name="use_mine_checks_the_phone_s_rough_location_n">يتحقق «موقعي» من موقع الهاتف التقريبي (دون GPS) أثناء ظهور الشاشة الرئيسية، لمواقيت الصلاة والطقس. يبقى الموقع على الهاتف، ولا يُرسَل إلا مع طلب الطقس، مقرّبًا إلى نحو كيلومتر.</string>
-    <string name="hijri_date">{0} {1} {2} هـ</string>
+    <string name="hijri_day_month_year">{0} {1} {2} هـ</string>
     <string name="span_hours_minutes">{0} و{1}</string>
 
     <!-- Counts. {0} is the number; one and two stand alone, as Arabic says them. -->

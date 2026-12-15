@@ -268,7 +268,7 @@ object Hijri {
         val d = h.get(ChronoField.DAY_OF_MONTH)
         val m = h.get(ChronoField.MONTH_OF_YEAR)
         val y = h.get(ChronoField.YEAR)
-        val text = dev.console.launcher.i18n.trAs(arabic, R.string.hijri_date, d, dev.console.launcher.i18n.trAs(arabic, MONTHS[m - 1]), y)
+        val text = dev.console.launcher.i18n.trAs(arabic, R.string.hijri_day_month_year, d, dev.console.launcher.i18n.trAs(arabic, MONTHS[m - 1]), y)
         dev.console.launcher.i18n.Script.digits(text, arabicDigits)
     }.getOrDefault("")
 }
