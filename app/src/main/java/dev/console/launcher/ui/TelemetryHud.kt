@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import dev.console.launcher.ui.theme.glow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,11 +138,20 @@ fun TelemetryHud(
     val countUp = rememberEntryProgressReader()
     var peek by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    // When the open prayer details are taller than the room home has (a short screen with big
+    // text), the panel scrolls, and opening them brings the details into view. It scrolls only
+    // then, so on a phone where everything fits, home's swipes stay exactly as they were.
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    val overflow = scroll.maxValue > 0
+    androidx.compose.runtime.LaunchedEffect(peek, overflow) {
+        if (peek && overflow) scroll.animateScrollTo(scroll.maxValue)
+    }
     Column(
         modifier
             .fillMaxWidth()
             .instrumentPanel()
             .lightSweep()
+            .verticalScroll(scroll, enabled = overflow)
             .padding(horizontal = 14.dp, vertical = if (mini) 8.dp else 12.dp),
     ) {
         if ("status" !in hidden && full && quiet) {
