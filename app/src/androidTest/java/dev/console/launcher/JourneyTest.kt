@@ -282,11 +282,6 @@ class JourneyTest {
             Thread.sleep(400)
             robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
         }
-        fun tapCard(at: String) = try { robot.tapTag("prayer-card") } catch (e: Throwable) {
-            robot.note("  NOT IDLE after tapping the prayer card ($at)")
-            robot.unsettled("dev-$at-unsettled")
-            throw e
-        }
         try {
             for (lang in listOf("en", "ar")) {
                 robot.ui { I18n.set(ctx, lang) }
@@ -461,11 +456,6 @@ class JourneyTest {
             rule.waitForIdle()
             Thread.sleep(400)
             robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
-        }
-        fun tapCard(at: String) = try { robot.tapTag("prayer-card") } catch (e: Throwable) {
-            robot.note("  NOT IDLE after tapping the prayer card ($at)")
-            robot.unsettled("dev-$at-unsettled")
-            throw e
         }
         try {
             for (lang in listOf("en", "ar")) {

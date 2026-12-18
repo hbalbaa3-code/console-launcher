@@ -118,6 +118,10 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
      */
     fun unsettled(name: String) {
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun changes() = androidx.compose.runtime.Recomposer.runningRecomposers.value.sumOf { it.changeCount }
+        val c0 = changes(); val h0 = dev.console.launcher.ui.CompassCount.redraws
+        Thread.sleep(2_000)
+        note("  in 2 s: ${changes() - c0} recompositions, ${dev.console.launcher.ui.CompassCount.redraws - h0} compass redraws")
         var last: Bitmap? = null
         repeat(8) { i ->
             val bmp = ui.takeScreenshot() ?: return@repeat

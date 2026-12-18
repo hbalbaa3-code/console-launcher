@@ -27,6 +27,9 @@ import kotlin.math.sin
  * What the compass reports: heading from true north (null before the first reading), whether
  * the magnetometer wants calibrating, and whether this phone has no compass at all.
  */
+/** How often the compass has asked for a redraw (read by the robot when a screen never settles). */
+internal object CompassCount { @Volatile var redraws = 0L }
+
 internal class Heading(val degrees: Double?, val unsure: Boolean, val noSensor: Boolean)
 
 /**
@@ -83,7 +86,7 @@ internal fun rememberHeading(lat: Double, lng: Double, active: Boolean = true): 
             val deg = Qibla.trueHeading(Math.toDegrees(atan2(sy, sx)), declination)
             val old = heading
             // Whole degrees are all the screen shows; skip the rest of the redraws.
-            if (old == null || kotlin.math.abs(Qibla.turn(old, deg)) >= 0.5) heading = deg
+            if (old == null || kotlin.math.abs(Qibla.turn(old, deg)) >= 0.5) { heading = deg; CompassCount.redraws++ }
         }
 
         fun azimuthFrom(rotation: FloatArray): Double {
