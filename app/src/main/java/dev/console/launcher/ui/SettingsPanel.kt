@@ -374,6 +374,10 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         Line(tr(R.string.icons), tr(layout.iconMode.uppercase(Locale.US)), ok = true, valueColorDim = true, jump = "icons") {
                             Segmented(listOf("mono" to tr(R.string.mono), "color" to tr(R.string.colour), "hidden" to tr(R.string.hidden)), layout.iconMode, vm::setIconMode)
                         }
+                        // Isha to Fajr: text and readouts step down, the accent stays (Palette.nightDim).
+                        Line(tr(R.string.night_dimming), if (layout.nightDim) tr(R.string.softer_from_isha_to_fajr) else tr(R.string.off), ok = layout.nightDim, valueColorDim = true) {
+                            OnOff(layout.nightDim) { vm.setNightDim(it) }
+                        }
                     } else {
                         Line(tr(R.string.icons), tr(when (layout.inkIconMode) { "mono" -> "GLYPH"; "hidden" -> "HIDDEN"; else -> "GREY" }), ok = true, valueColorDim = true, jump = "icons") {
                             Segmented(listOf("grey" to tr(R.string.grey), "mono" to tr(R.string.glyph), "hidden" to tr(R.string.hidden)), layout.inkIconMode, vm::setInkIconMode)

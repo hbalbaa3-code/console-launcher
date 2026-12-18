@@ -48,4 +48,37 @@ class ContrastTest {
             assertTrue("$a at night on a card is ${"%.2f".format(r)}", r >= 4.5)
         }
     }
+
+    /** NIGHT DIMMING: text and readouts step down, but every line still reads (4.5:1) wherever it sits. */
+    @Test fun nightTextStillReadsOnEverySurface() {
+        Palette.look = Look.TELEMETRY
+        Palette.nightDim = true
+        for (accent in Accent.entries) {
+            Palette.accent = accent
+            val wash = Palette.AmberWash.compositeOver(Palette.Card)
+            for ((role, c) in listOf("text" to Palette.Text, "phosphor" to Palette.Phosphor, "dim" to Palette.Dim, "faint" to Palette.Faint)) {
+                for ((name, bg) in listOf("canvas" to Palette.Canvas, "card" to Palette.Card, "raised" to Palette.CardRaised, "wash" to wash)) {
+                    val r = ratio(c, bg)
+                    assertTrue("night $role on $name with $accent is ${"%.2f".format(r)}", r >= 4.5)
+                }
+            }
+        }
+    }
+
+    /** At night the text is clearly softer than by day, still brighter than the grey labels; the accent stays as it is. */
+    @Test fun nightIsSofterButKeepsItsOrder() {
+        Palette.look = Look.TELEMETRY
+        Palette.accent = Accent.AMBER
+        Palette.nightDim = false
+        val dayText = lum(Palette.Text)
+        val dayPhosphor = lum(Palette.Phosphor)
+        val dayAmber = Palette.Amber
+        Palette.nightDim = true
+        assertTrue("night text should be well under day", lum(Palette.Text) < dayText * 0.65)
+        assertTrue("night phosphor should be well under day", lum(Palette.Phosphor) < dayPhosphor * 0.65)
+        assertTrue("text above dim at night", lum(Palette.Text) > lum(Palette.Dim))
+        assertTrue("dim above faint at night", lum(Palette.Dim) > lum(Palette.Faint))
+        assertTrue("amber unchanged at night", Palette.Amber == dayAmber)
+        assertTrue("OLED black stays", Palette.Canvas == Color.Black)
+    }
 }

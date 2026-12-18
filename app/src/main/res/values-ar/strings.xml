@@ -531,6 +531,8 @@
     <string name="minute_adjustments">تعديل الدقائق</string>
     <string name="morocco">المغرب</string>
     <string name="motion">الحركة</string>
+    <string name="night_dimming">تهدئة الشاشة ليلًا</string>
+    <string name="softer_from_isha_to_fajr">أهدأ من العشاء حتى الفجر</string>
     <string name="move">نقل</string>
     <string name="move_left">نقل يسارًا</string>
     <string name="move_right">نقل يمينًا</string>

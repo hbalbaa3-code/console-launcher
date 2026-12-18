@@ -90,6 +90,8 @@ data class LayoutState(
      * no internet); off shows them all the time, as before 0.1.160.
      */
     val quietStatus: Boolean = true,
+    /** TELEMETRY steps its text and readouts down from Isha to Fajr (the accent stays); on by default. */
+    val nightDim: Boolean = true,
     /**
      * App keys kept out of the app list, FREQUENT and the drawer's recent apps. Typing an app's
      * full name still finds it; pins in the dock stay.
@@ -214,6 +216,7 @@ class LayoutStore(context: Context, private val scope: CoroutineScope) {
     fun setScratchMath(on: Boolean) = commit(backup = false) { it.copy(scratchMath = on) }
 
     fun setQuietStatus(on: Boolean) = commit(backup = false) { it.copy(quietStatus = on) }
+    fun setNightDim(on: Boolean) = commit(backup = false) { it.copy(nightDim = on) }
 
     fun setHand(hand: String) = commit(backup = false) { it.copy(hand = if (hand == "left") "left" else "right") }
 
@@ -447,6 +450,7 @@ internal object LayoutCodec {
         put("hidden", JSONArray().apply { s.hidden.sorted().forEach { put(it) } })
         put("labels", JSONObject().apply { s.labels.forEach { (k, v) -> put(k, v) } })
         put("quietStatus", s.quietStatus)
+        put("nightDim", s.nightDim)
         put("hand", s.hand)
         put("thumbList", s.thumbList)
         put("hiddenApps", JSONArray().apply { s.hiddenApps.sorted().forEach { put(it) } })
@@ -513,6 +517,7 @@ internal object LayoutCodec {
                 (0 until a.length()).mapNotNull { i -> a.optString(i).let { if (it == "memory") "storage" else it }.takeIf { k -> k in HomeSection.keys } }.toSet()
             } ?: emptySet(),
             quietStatus = o.optBoolean("quietStatus", true),
+            nightDim = o.optBoolean("nightDim", true),
             hand = if (o.optString("hand") == "left") "left" else "right",
             thumbList = o.optBoolean("thumbList", true),
             hiddenApps = o.optJSONArray("hiddenApps")?.let { a ->

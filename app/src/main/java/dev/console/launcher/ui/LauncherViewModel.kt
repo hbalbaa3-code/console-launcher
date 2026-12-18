@@ -505,6 +505,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setScratchMath(on: Boolean) = store.setScratchMath(on)
 
     fun setQuietStatus(on: Boolean) = store.setQuietStatus(on)
+    fun setNightDim(on: Boolean) = store.setNightDim(on)
 
     fun setHand(hand: String) = store.setHand(hand)
 

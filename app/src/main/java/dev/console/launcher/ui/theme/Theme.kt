@@ -94,24 +94,29 @@ object Palette {
     val ink: Boolean get() = look.ink
 
     /**
-     * TELEMETRY at night (Isha to Fajr): text at about 80%, the accent and the readouts a step
-     * darker, no glow. The INK looks have their own night page.
+     * TELEMETRY at night (Isha to Fajr), when NIGHT DIMMING is on: white text and the phosphor
+     * readouts step down to roughly half their light (channels at about 70%), the grey labels
+     * only a little so they stay quieter than the text, no glow. The accent stays as it is:
+     * amber is what still needs you at night. Still OLED black, still no new hue.
+     *
+     * Why not lower: every step is held to 4.5:1 on the page, a card, a raised card and a
+     * selected row (ContrastTest). At night phosphor on a card is 5.5:1 and on a selected row
+     * 4.6:1; at 60% it would fall under 4.5:1 on cards. The selected-row wash is thinner at
+     * night too, so the dimmed labels on it still read. The INK looks have their own night page.
      */
     var nightDim by mutableStateOf(false)
     /** The robot's switch for the night look (null: go by Isha and Fajr). Never set by the app. */
     var forceNight by mutableStateOf<Boolean?>(null)
     val dimmed: Boolean get() = nightDim && look == Look.TELEMETRY
-    private fun night(c: Color): Color = if (dimmed) androidx.compose.ui.graphics.lerp(c, Color.Black, nightStep(c)) else c
+    /** Scales the sRGB channels (not an Oklab blend, which would darken far more than the step says). */
+    private fun night(c: Color, step: Float): Color =
+        if (dimmed) Color(c.red * (1f - step), c.green * (1f - step), c.blue * (1f - step), c.alpha) else c
 
-    /**
-     * SIGNAL red and VIOLET start darker: VIOLET steps down half as far, and SIGNAL (only
-     * 5.7:1 on a card to begin with) not at all, so both stay readable (4.5:1 on a card).
-     */
-    private fun nightStep(c: Color): Float = when (c) {
-        Accent.SIGNAL.color -> 0f
-        Accent.VIOLET.color -> 0.1f
-        else -> 0.2f
-    }
+    /** How far each role steps toward black at night (0 = unchanged). */
+    internal const val NIGHT_TEXT = 0.28f
+    internal const val NIGHT_PHOSPHOR = 0.30f
+    internal const val NIGHT_DIM = 0.12f
+    internal const val NIGHT_FAINT = 0.04f
 
     private fun pick(telemetry: Color, paper: Color, night: Color): Color = when (look) {
         Look.TELEMETRY -> telemetry
@@ -135,26 +140,29 @@ object Palette {
     val LineStrong: Color get() = pick(Color(0xFF636A7C), Color(0xFF55534E), Color(0xFF8A8882))
     /** The accent ("Amber" for historical reasons) follows the ACCENT setting; on an INK page it is the emphasis ink. */
     var accent by mutableStateOf(Accent.AMBER)
-    val Amber: Color get() = pick(night(accent.color), Color(0xFF000000), Color(0xFFFFFFFF))
+    val Amber: Color get() = pick(accent.color, Color(0xFF000000), Color(0xFFFFFFFF))
     /** Selected-row fill. The pale ICE accent washes lighter, so it gets less of it: grey labels stay at 4.5:1. */
-    val AmberWash: Color get() = pick(accent.color.copy(alpha = if (accent == Accent.ICE) 0.12f else 0.15f), Color(0x1F000000), Color(0x29FFFFFF))
+    val AmberWash: Color get() = pick(
+        accent.color.copy(alpha = if (accent == Accent.ICE) { if (dimmed) 0.08f else 0.12f } else { if (dimmed) 0.10f else 0.15f }),
+        Color(0x1F000000), Color(0x29FFFFFF),
+    )
     /**
      * Readout colour: phosphor green, or readout ink. When the accent itself is PHOSPHOR the
      * readings turn white, so "live reading" and "you can touch this" still look different.
      */
     val Phosphor: Color get() = pick(
-        night(if (accent == Accent.PHOSPHOR) Color(0xFFE4E6EB) else Color(0xFF00E676)),
+        if (accent == Accent.PHOSPHOR) night(Color(0xFFE4E6EB), NIGHT_TEXT) else night(Color(0xFF00E676), NIGHT_PHOSPHOR),
         Color(0xFF161616), Color(0xFFE9E7E0),
     )
     val PhosphorDim: Color get() = pick(Color(0xFF0E3B25), Color(0xFFCFCCC3), Color(0xFF2A2A2A))
-    val Text: Color get() = pick(night(Color(0xFFE4E6EB)), Color(0xFF161616), Color(0xFFE2E0D9))
-    val Dim: Color get() = pick(Color(0xFFA3A8B3), Color(0xFF3D3B37), Color(0xFFB8B6AF))
+    val Text: Color get() = pick(night(Color(0xFFE4E6EB), NIGHT_TEXT), Color(0xFF161616), Color(0xFFE2E0D9))
+    val Dim: Color get() = pick(night(Color(0xFFA3A8B3), NIGHT_DIM), Color(0xFF3D3B37), Color(0xFFB8B6AF))
     /**
      * Small labels (9sp readout labels). At least 4.5:1 on the page, on cards, raised cards
      * and the accent wash of a selected row, on every look (the accessibility minimum for
      * small text); still clearly quieter than [Dim].
      */
-    val Faint: Color get() = pick(Color(0xFF8D95A4), Color(0xFF55534D), Color(0xFFA09E97))
+    val Faint: Color get() = pick(night(Color(0xFF8D95A4), NIGHT_FAINT), Color(0xFF55534D), Color(0xFFA09E97))
     /** Red on the console; on an INK page alerts are ink too and read by weight and wording. */
     val Alert: Color get() = pick(Color(0xFFFF5F52), Color(0xFF000000), Color(0xFFFFFFFF))
     /**
