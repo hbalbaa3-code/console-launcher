@@ -443,4 +443,96 @@ class JourneyTest {
         robot.ui { vm.closeQibla(); I18n.set(ctx, "en") }
         home()
     }
+
+    /**
+     * This round's polish, in both languages and at three text sizes: the command tip on its own
+     * line, the prayer card's NOW state, night dimming, empty dock slots hidden until moving,
+     * grey icons on paper and at night, the one-line weather card, and the state segments.
+     */
+    @Test fun j17_polish() {
+        home()
+        val cut = mutableListOf<String>()
+        fun check(where: String) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+            robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
+        }
+        try {
+            for (lang in listOf("en", "ar")) {
+                robot.ui { I18n.set(ctx, lang) }
+                for (s in listOf(1f, 1.15f, 1.3f)) {
+                    val at = "$lang-$s"
+                    robot.ui { vm.setTextScale(s) }
+                    home()
+                    // The command tip under COMMAND (a long one: it must wrap, not run into the label).
+                    robot.tapBar()
+                    rule.waitUntil(8_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+                    rule.onNode(hasSetTextAction()).performTextInput("timer 10")
+                    robot.ui { vm.showFlash(ctx.getString(R.string.allow_exact_alarms_so_it_plays_on_the_minute) + " " + ctx.getString(R.string.softer_from_isha_to_fajr), holdMs = 20_000) }
+                    rule.waitForIdle()
+                    robot.shot("polish-$at-command-tip")
+                    check("$at command tip")
+                    robot.ui { vm.closeDrawer() }
+                    home()
+                    // The prayer card while Maghrib is NOW.
+                    robot.ui { dev.console.launcher.ui.PrayerNow.force = dev.console.launcher.data.Prayer.MAGHRIB }
+                    rule.waitForIdle()
+                    robot.shot("polish-$at-prayer-now")
+                    check("$at prayer now")
+                    robot.ui { dev.console.launcher.ui.PrayerNow.force = null }
+                }
+            }
+            robot.ui { vm.setTextScale(1f); I18n.set(ctx, "en") }
+            home()
+            // Empty dock slots: quiet at rest, shown while moving an app.
+            robot.shot("polish-dock-rest")
+            robot.ui { vm.startMove(0) }
+            rule.waitForIdle()
+            robot.shot("polish-dock-moving")
+            home()
+            // Night dimming (Isha to Fajr) and its setting under LOOK.
+            robot.ui { dev.console.launcher.ui.theme.Palette.forceNight = true }
+            rule.waitForIdle()
+            robot.shot("polish-night-home")
+            robot.ui { vm.openSettingsAt("look", "look") }
+            robot.waitFor("NIGHT DIMMING")
+            robot.node("NIGHT DIMMING").let { runCatching { it.performScrollTo() } }
+            robot.shot("polish-night-setting")
+            robot.ui { vm.closeSettings(); dev.console.launcher.ui.theme.Palette.forceNight = null }
+            home()
+            // Grey icons on the cream page and on black.
+            for (look in listOf("paper", "night")) {
+                robot.ui { vm.setLook(look) }
+                rule.waitForIdle()
+                Thread.sleep(600)
+                robot.shot("polish-icons-$look")
+            }
+            robot.ui { vm.setLook("telemetry") }
+            home()
+            // Segments for settings that pick a state: home sections, silent mode.
+            robot.ui { vm.sysGroups = setOf("home"); vm.openSettings() }
+            robot.waitFor("SYS / CONFIG")
+            robot.shot("polish-settings-home")
+            robot.ui { vm.closeSettings() }
+            home()
+            robot.ui { vm.sysGroups = setOf("prayer"); vm.openSettings() }
+            robot.waitFor("SYS / CONFIG")
+            robot.shot("polish-settings-prayer")
+            robot.ui { vm.closeSettings() }
+            home()
+            // The weather card on home: one advice line and a count (only with a reading).
+            if (runCatching { rule.waitUntil(30_000) { vm.weather.value.data != null } }.isSuccess) {
+                rule.waitForIdle()
+                robot.shot("polish-weather-home")
+            } else robot.note("  no weather reading on the emulator")
+        } finally {
+            robot.ui {
+                dev.console.launcher.ui.PrayerNow.force = null
+                dev.console.launcher.ui.theme.Palette.forceNight = null
+                vm.setLook("telemetry"); vm.setTextScale(1f); I18n.set(ctx, "en")
+            }
+            home()
+        }
+        assertTrue("cut text:\n" + cut.joinToString("\n"), cut.isEmpty())
+    }
 }
