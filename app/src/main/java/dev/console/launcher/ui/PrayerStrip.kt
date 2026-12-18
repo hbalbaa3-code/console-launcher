@@ -245,12 +245,24 @@ internal fun PrayerStrip(
         // MINI home: one line.
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(tr(R.string.prayer), style = type.readoutLabel)
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            // Steps down a size before it would be cut (small screens, big text).
             BasicText(
                 if (recent != null) Script.prayerPhrase(R.string.s_0_now, Script.prayer(recent.first))
                 else Script.prayerPhrase(R.string.s_0_in_1, Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
-                style = type.readoutLabel.copy(color = if (recent != null) Palette.Amber else if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
+                style = type.readoutLabel.copy(
+                    color = if (recent != null) Palette.Amber else if (soon) Palette.Caution else Palette.Phosphor,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                ),
                 maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = type.micro.fontSize,
+                    maxFontSize = type.readoutLabel.fontSize,
+                    stepSize = 0.5.sp,
+                ),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -272,12 +284,12 @@ internal fun PrayerStrip(
     val colPx = constraints.maxWidth / 5f - with(density) { 6.dp.toPx() }
     val markPx = with(density) { (8.dp * 1.4f + 3.dp).toPx() }
     val nameScale = remember(colPx, nameStyle, ar, cfg.alerts) {
-        listOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f).firstOrNull { k ->
+        listOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f, 0.6f, 0.55f, 0.5f).firstOrNull { k ->
             Prayer.entries.all { pr ->
                 val w = measurer.measure(Script.prayer(pr), nameStyle.copy(fontSize = nameStyle.fontSize * k), maxLines = 1, softWrap = false).size.width
                 w + (if (cfg.alertFor(pr) == AlertMode.ATHAN || cfg.alertFor(pr) == AlertMode.BEEP) markPx else 0f) <= colPx
             }
-        } ?: 0.66f
+        } ?: 0.5f
     }
     Row {
         Prayer.entries.forEach { pr ->
@@ -323,10 +335,12 @@ internal fun PrayerStrip(
                     style = type.readout.copy(color = if (isNext && Palette.ink) Palette.OnTag else color, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal),
                     maxLines = 1,
                     softWrap = false,
-                    // INK has no colour to set the next time apart: print it in reverse.
-                    modifier = if (isNext && Palette.ink) Modifier.background(Palette.Amber, Shapes.Tile).padding(horizontal = 3.dp) else Modifier,
+                    // INK has no colour to set the next time apart: print it in reverse. The end padding
+                    // keeps a gap to the next time, so on narrow screens with big text the times don't run together.
+                    modifier = Modifier.padding(end = 6.dp).then(if (isNext && Palette.ink) Modifier.background(Palette.Amber, Shapes.Tile).padding(horizontal = 3.dp) else Modifier),
+                    // Down to below the label size only when the screen is narrow and the text big.
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                        minFontSize = type.readoutLabel.fontSize,
+                        minFontSize = type.micro.fontSize * 0.85f,
                         maxFontSize = type.readout.fontSize,
                         stepSize = 0.5.sp,
                     ),
@@ -345,11 +359,12 @@ internal fun PrayerStrip(
         // One quiet line with its own [SET], which asks for the location right here.
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HudText(
-                "▲ " + tr(R.string.showing_cairo_times),
+            // Shrinks a little, then wraps, before it would lose words (small screens, big text).
+            FitText(
+                listOf("▲ " + tr(R.string.showing_cairo_times)),
                 style = type.readoutLabel.copy(color = Palette.Caution),
-                maxLines = 1,
                 modifier = Modifier.weight(1f),
+                maxLines = 2,
             )
             BracketButton(tr(R.string.use_mine), onClick = onSetLocation, color = Palette.Caution, description = tr(R.string.use_this_phone_s_location_for_prayer_times))
         }
@@ -366,7 +381,7 @@ internal fun PrayerStrip(
         Row {
             listOf(tr(R.string.sunrise) to sunrise, tr(R.string.last_third_of_the_night) to third).forEach { (label, at) ->
                 Column(Modifier.weight(1f)) {
-                    BasicText(label, style = type.readoutLabel, maxLines = 1)
+                    FitText(listOf(label), type.readoutLabel, maxLines = 2)
                     Row(verticalAlignment = Alignment.Bottom) {
                         BasicText(
                             timeOf(at),
@@ -388,11 +403,12 @@ internal fun PrayerStrip(
                 (if (cfg.asrFactor == 2) " · " + tr(R.string.hanafi) else ""),
             style = type.readoutLabel,
         )
-        val qibla = remember(cfg.lat, cfg.lng) {
-            kotlin.math.round(dev.console.launcher.data.Qibla.bearing(cfg.lat, cfg.lng)).toInt().toString() to
-                dev.console.launcher.data.Qibla.roundedKm(dev.console.launcher.data.Qibla.distanceKm(cfg.lat, cfg.lng)).toString()
-        }
-        HudText(tr(R.string.qibla_0_from_north_1_km_search_qibla_for_the, qibla.first, qibla.second), style = type.readoutLabel)
+        // The qibla with a live compass: runs only while this card is open.
+        Spacer(Modifier.height(8.dp))
+        Rule()
+        Spacer(Modifier.height(8.dp))
+        QiblaCard(cfg)
+        Spacer(Modifier.height(8.dp))
         val adjusted = Prayer.entries.zip(cfg.offsets).filter { it.second != 0 }
         HudText(
             if (adjusted.isEmpty()) tr(R.string.calculated_on_the_phone_no_minute_adjustment)

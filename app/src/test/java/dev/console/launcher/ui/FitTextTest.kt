@@ -45,8 +45,19 @@ class FitTextTest {
 
     @Test fun `one line only falls back to the smallest size, never a cut`() {
         val f = fit(listOf("VERYLONGWORD"), 60f, maxLines = 1)
-        assertEquals(0.84f, f.scale, 0.001f)
+        assertEquals(0.6f, f.scale, 0.01f)
         assertEquals(Int.MAX_VALUE, f.lines)
+    }
+
+    @Test fun `a single long word gets smaller still before it would break in the middle`() {
+        // MESSAGES: 80 px; at 0.8 still 64 px, too wide for 60, so it goes down to 0.74.
+        val f = fit(listOf("MESSAGES"), 60f, min = 0.8f)
+        assertEquals(1, f.lines)
+        assertEquals(0.74f, f.scale, 0.001f)
+    }
+
+    @Test fun `the rescue sizes never touch text that already fits`() {
+        assertEquals(Fit("SETTINGS", 1f, 1), fit(listOf("SETTINGS"), 80f, min = 0.8f))
     }
 
     @Test fun `a tip wraps before it gives way to the short prompt`() {

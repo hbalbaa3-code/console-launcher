@@ -41,6 +41,12 @@ object Qibla {
         return if (d == -180.0) 180.0 else d
     }
 
+    /**
+     * A compass reading turned from magnetic to true north: [declination] is how far magnetic
+     * north lies east of true north at the place (negative when west). 0 until 360.
+     */
+    fun trueHeading(magnetic: Double, declination: Double): Double = ((magnetic + declination) % 360.0 + 360.0) % 360.0
+
     /** Within this many degrees, the phone counts as facing the qibla. */
     const val FACING_DEGREES = 5.0
 

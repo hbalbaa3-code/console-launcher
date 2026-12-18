@@ -318,8 +318,8 @@
     <string name="open_alarms">Open alarms</string>
     <string name="open_battery_usage">Open battery usage</string>
     <string name="open_internet_settings">Open internet settings</string>
-    <string name="hide_sunrise_and_night_details">Hide sunrise and night details</string>
-    <string name="show_sunrise_and_night_details">Show sunrise and night details</string>
+    <string name="hide_sunrise_and_night_details">Hide sunrise, night and qibla details</string>
+    <string name="show_sunrise_and_night_details">Show sunrise, night and qibla details with the compass</string>
     <string name="search_apps_and_commands">Search apps and commands</string>
     <string name="accent_0">Accent {0}</string>
     <string name="clock">CLOCK</string>
@@ -899,7 +899,6 @@
     <string name="turn_right_0">TURN RIGHT {0}°</string>
     <string name="the_compass_is_unsure_move_the_phone_in_a_fi">THE COMPASS IS UNSURE. MOVE THE PHONE IN A FIGURE OF EIGHT, AWAY FROM METAL AND MAGNETS.</string>
     <string name="hold_the_phone_flat_away_from_metal_and_magn">HOLD THE PHONE FLAT, AWAY FROM METAL AND MAGNETS.</string>
-    <string name="qibla_0_from_north_1_km_search_qibla_for_the">QIBLA {0}° FROM NORTH · {1} KM · SEARCH QIBLA FOR THE COMPASS</string>
     <string name="use_mine_checks_the_phone_s_rough_location_n">USE MINE checks the phone\'s rough location (no GPS) while home is on screen, for prayer times and the weather. It stays on the phone; only the weather request carries it, rounded to about 1 km.</string>
     <string name="hijri_day_month_year">{0} {1} {2}</string>
     <string name="span_hours_minutes">{0} {1}</string>
@@ -941,4 +940,10 @@
         <item quantity="one">{0} SEARCH</item>
         <item quantity="other">{0} SEARCHES</item>
     </plurals>
+    <string name="compass_north_letter">N</string>
+    <string name="compass_unsure_short">COMPASS UNSURE · MOVE THE PHONE IN A FIGURE 8</string>
+    <string name="compass_hold_flat_short">HOLD IT FLAT, AWAY FROM METAL</string>
+    <string name="autostart">AUTOSTART</string>
+    <string name="allow_autostart_so_the_athan_comes_after_a_restart">THIS PHONE STOPS APPS WITHOUT AUTOSTART. ALLOW IT SO THE ATHAN STILL COMES AFTER A RESTART</string>
+    <string name="open">OPEN</string>
 </resources>

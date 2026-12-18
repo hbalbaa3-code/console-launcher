@@ -125,6 +125,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
     var exact by remember { mutableStateOf(Athan.canExact(ctx)) }
     var canNotify by remember { mutableStateOf(Athan.canNotify(ctx)) }
     var batteryRestricted by remember { mutableStateOf(dev.console.launcher.athan.AthanLog.batteryRestricted(ctx)) }
+    val autostartBrand = remember { dev.console.launcher.data.Oem.autostartBrand(android.os.Build.MANUFACTURER, android.os.Build.BRAND) }
     var athanLog by remember { mutableStateOf(dev.console.launcher.athan.AthanLog.read(ctx)) }
     val playing by Athan.playing.collectAsStateWithLifecycle()
     val previewTag by Athan.previewTag.collectAsStateWithLifecycle()
@@ -592,6 +593,14 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             ok = !batteryRestricted,
                         ) {
                             if (batteryRestricted) BracketButton(tr(R.string.fix), onClick = { openSetting(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri = true) }, color = Palette.Amber)
+                        }
+                        // Xiaomi, OPPO, vivo, Huawei and Honor stop apps without "autostart" on
+                        // top of Android's battery setting. There's no way to read that switch,
+                        // so the line only says where it is.
+                        autostartBrand?.let { brand ->
+                            Line(tr(R.string.autostart), tr(R.string.allow_autostart_so_the_athan_comes_after_a_restart), ok = true, valueColorDim = true) {
+                                BracketButton(tr(R.string.open), onClick = { SystemShortcuts.autostart(ctx, brand) }, color = Palette.Amber)
+                            }
                         }
                         val a = armed
                         Line(

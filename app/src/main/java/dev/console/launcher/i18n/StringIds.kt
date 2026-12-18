@@ -878,6 +878,5 @@ internal val STRING_IDS: IntArray = intArrayOf(
     R.string.turn_right_0,
     R.string.the_compass_is_unsure_move_the_phone_in_a_fi,
     R.string.hold_the_phone_flat_away_from_metal_and_magn,
-    R.string.qibla_0_from_north_1_km_search_qibla_for_the,
     R.string.use_mine_checks_the_phone_s_rough_location_n,
 )

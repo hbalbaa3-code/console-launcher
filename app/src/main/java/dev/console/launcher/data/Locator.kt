@@ -57,7 +57,7 @@ class Locator(context: Context) {
             .minByOrNull { ageMs(it) }
         if (known != null && ageMs(known) < maxKnownAgeMs) return known.also { trail("last known", it) }
         val asked = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= 30) {
+        run {
             // Coarse permission coarsens a GPS fix to the same block a network fix gives, so GPS
             // (20 s of radio, outdoors only) is asked only when nothing else can answer.
             val quick = listOf("fused", LocationManager.NETWORK_PROVIDER).filter(::enabled)
@@ -121,7 +121,7 @@ class Locator(context: Context) {
 
     @SuppressLint("MissingPermission")
     private suspend fun request(lm: LocationManager, provider: String, timeoutMs: Long): Location? =
-        if (Build.VERSION.SDK_INT < 30) null else withTimeoutOrNull(timeoutMs) {
+        if (Build.VERSION.SDK_INT < 30) requestOld(lm, provider, timeoutMs) else withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine<Location?> { cont ->
                 val executor = Executors.newSingleThreadExecutor()
                 val signal = android.os.CancellationSignal()
@@ -142,6 +142,30 @@ class Locator(context: Context) {
             }
         }
 }
+
+/**
+ * Android 10's way to ask for one fix (getCurrentLocation came in Android 11). Every listener
+ * method is written out: Android 10's interface has no defaults for them.
+ */
+@SuppressLint("MissingPermission")
+@Suppress("DEPRECATION")
+private suspend fun requestOld(lm: LocationManager, provider: String, timeoutMs: Long): Location? =
+    withTimeoutOrNull(timeoutMs) {
+        suspendCancellableCoroutine<Location?> { cont ->
+            val listener = object : android.location.LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    runCatching { lm.removeUpdates(this) }
+                    if (cont.isActive) cont.resume(location)
+                }
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+            }
+            cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
+            runCatching { lm.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper()) }
+                .onFailure { if (cont.isActive) cont.resume(null) }
+        }
+    }
 
 /** Where a saved place is: AUTO follows the phone, FIXED stays put. */
 data class Spot(val auto: Boolean, val lat: Double, val lng: Double, val located: Boolean, val place: String?)

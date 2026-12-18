@@ -157,6 +157,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val savings = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
                 val costs = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
                 var entered by remember { mutableStateOf<Pair<Int, Float>?>(null) }
+                val enteredAt = remember { HashMap<Int, Float>() }
                 // A new look, text size or set of panels changes every height the savings were
                 // measured with: start again from full and step down afresh, or a level entered
                 // under the old look can't find its way back up (weather left squeezed).
@@ -165,6 +166,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     if (fitLevel != 0 || savings.isNotEmpty() || costs.isNotEmpty()) {
                         savings.clear()
                         costs.clear()
+                        enteredAt.clear()
                         entered = null
                         fitLevel = 0
                     }
@@ -195,8 +197,9 @@ fun HomeScreen(vm: LauncherViewModel) {
                         entered = null
                     }
                     val n = HomeFit.step(fitLevel, offered, need, spare, maxed, savings, costs, guess, margin)
+                    HomeFit.settle(fitLevel, n, enteredAt, costs)
                     if (n > fitLevel && n > 0) entered = n to offered
-                    if (n < fitLevel && n < 0) entered = n to spare
+                    if (n < fitLevel && n < 0) { entered = n to spare; enteredAt[n] = spare }
                     if (n != fitLevel) fitLevel = n
                 }
                 Column(

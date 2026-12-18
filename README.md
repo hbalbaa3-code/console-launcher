@@ -175,7 +175,11 @@ update, and when the clock or time zone changes.
 ## Qibla
 
 Tap the prayer bar: the details show the qibla's direction (degrees from north) and distance
-to Makkah, worked out on the phone from the prayer location.
+to Makkah, worked out on the phone from the prayer location, with a small live compass: its
+arrow points to the qibla as you turn, measured from true north (the phone's compass reading
+corrected for your place's magnetic declination). The compass runs only while the details are
+open. When it is unsure, a short line asks for a figure of eight; a phone with no compass says
+so and keeps the degrees.
 
 Search `qibla`, `قبلة` or `اتجاه القبلة` for the compass screen. Hold the phone flat: an arrow
 points to the qibla, the line under it says how far to turn left or right, and the phone gives
@@ -231,7 +235,7 @@ Permissions and why:
 
 | Permission | Why |
 |---|---|
-| Compass sensor (no permission) | The qibla screen, only while it is open |
+| Compass sensor (no permission) | The qibla screen and the open prayer details, only while they are open |
 | Location (approximate, optional) | AUTO: checked while home is on screen, for prayer times and the weather (one place for both); Cairo is used without it |
 | Internet | The weather only (Open-Meteo) |
 | Foreground service, boot | Play the athan, re-arm it after a reboot |
@@ -301,6 +305,7 @@ app/src/main/java/dev/console/launcher/
   data/Search.kt           Normaliser (Arabic-aware) and ranking
   data/Commands.kt         = / :c calculator, implicit maths, % / VAT, :w, :t, call parsing
   data/Qibla.kt            Qibla bearing and distance, turn and facing
+  data/Oem.kt              Phone maker checks (which makers need autostart allowed)
   data/Prayer.kt           Prayer maths (praytimes.org method), methods, Hijri, prayer + alert settings
   data/Telemetry.kt        Battery / network callbacks, free-space reads while visible
   data/Weather.kt          ATMOS: Open-Meteo request, parsing, sky words, warnings, cache
@@ -323,6 +328,8 @@ app/src/main/java/dev/console/launcher/
   ui/SettingsPanel.kt      [SYS]
   ui/SettingsRows.kt       Settings groups, sections and lines
   ui/QiblaPanel.kt         Qibla compass screen (rotation sensor while open)
+  ui/QiblaCard.kt          Small live compass in the open prayer details
+  ui/CompassHeading.kt     Compass heading from the phone's sensors (true north, upright or flat)
   ui/Components.kt         AppIcon + icon modes, bracket buttons, panels, launch animation helpers
   ui/Haptics.kt            Haptic vocabulary
   ui/Motion.kt             MotionSpec, entrance, light sweep, boot readout

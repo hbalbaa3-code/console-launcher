@@ -365,8 +365,28 @@ fun Modifier.dashedBorder(color: Color, radius: Dp = 3.dp): Modifier = this.then
 fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val type = LocalType.current
     val haptics = rememberHaptics()
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Big text on a narrow phone: all the labels step down together (and the segments draw
+    // in closer) before the last one would be cut. At normal sizes nothing changes.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+    val maxW = constraints.maxWidth
+    val k = remember(options, maxW, type.chip, density) {
+        if (maxW == androidx.compose.ui.unit.Constraints.Infinity) 1f
+        else listOf(1f, 0.9f, 0.8f, 0.72f, 0.65f, 0.58f).firstOrNull { k ->
+            with(density) {
+                val pad = (if (k < 1f) 6.dp else 10.dp).roundToPx() * 2
+                val minSeg = 44.dp.roundToPx()
+                val labels = options.sumOf { (_, l) ->
+                    val tw = measurer.measure(l, type.chip.copy(fontSize = type.chip.fontSize * k), maxLines = 1, softWrap = false).size.width
+                    maxOf(minSeg, tw + pad)
+                }
+                labels + (options.size - 1) * 1.dp.roundToPx() + 12.dp.roundToPx() <= maxW
+            }
+        } ?: 0.58f
+    }
     androidx.compose.foundation.layout.Row(
-        modifier
+        Modifier
             .padding(end = 10.dp)
             .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
             .border(1.dp, Palette.LineStrong, dev.console.launcher.ui.theme.Shapes.Tile),
@@ -391,7 +411,7 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
                         }
                     }
                     .then(LocalRowLabel.current?.takeIf { it.isNotEmpty() }?.let { row -> Modifier.semantics { contentDescription = "$row: $label" } } ?: Modifier)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = if (k < 1f) 6.dp else 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
@@ -402,11 +422,13 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
                             on -> Palette.Amber
                             else -> Palette.Dim
                         },
+                        fontSize = type.chip.fontSize * k,
                     ),
                     maxLines = 1,
                 )
             }
         }
+    }
     }
 }
 

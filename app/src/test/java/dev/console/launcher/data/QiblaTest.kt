@@ -40,4 +40,14 @@ class QiblaTest {
         assertEquals(1290, Qibla.roundedKm(1287.2))
         assertEquals(10310, Qibla.roundedKm(10306.3))
     }
+
+    @Test
+    fun trueNorthAddsTheDeclination() {
+        // Alexandria: magnetic north about 5° east of true north, so a magnetic 130° is a true 135°.
+        assertEquals(135.0, Qibla.trueHeading(130.0, 5.0), 1e-9)
+        // West declination, and wrapping past 0° and 360°.
+        assertEquals(357.0, Qibla.trueHeading(2.0, -5.0), 1e-9)
+        assertEquals(3.0, Qibla.trueHeading(358.0, 5.0), 1e-9)
+        assertEquals(10.0, Qibla.trueHeading(-170.0, 180.0), 1e-9)
+    }
 }

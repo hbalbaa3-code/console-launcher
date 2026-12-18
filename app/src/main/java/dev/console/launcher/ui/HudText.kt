@@ -61,6 +61,8 @@ internal fun pickFit(
     linesAt: (String, Float) -> Int,
     /** Wrap the first wording before falling back to a shorter one (a tip says more). */
     wrapFirst: Boolean = false,
+    /** Allow the last-resort sizes below [minScale]; off while a tip is tried before its short prompt. */
+    rescueSizes: Boolean = true,
 ): Fit {
     val scales = buildList {
         add(1f)
@@ -68,7 +70,7 @@ internal fun pickFit(
         while (s >= minScale - 0.001f) { add(s); s -= 0.08f }
     }
     if (wrapFirst && options.size > 1) {
-        val first = pickFit(options.take(1), maxWidth, maxLines, minScale, measure, linesAt)
+        val first = pickFit(options.take(1), maxWidth, maxLines, minScale, measure, linesAt, rescueSizes = false)
         if (first.lines != Int.MAX_VALUE) return first
         return pickFit(options.drop(1), maxWidth, maxLines, minScale, measure, linesAt)
     }
@@ -79,8 +81,20 @@ internal fun pickFit(
         val (_, word) = measure(o, s)
         if (word <= maxWidth && linesAt(o, s) <= maxLines) return Fit(o, s, linesAt(o, s))
     }
+    // Last resort, before a word would break in the middle (big system text on a narrow phone):
+    // smaller still, down to 0.6, first on one line, then wrapped at spaces. Text that fitted
+    // above never gets here, so normal phones look the same.
+    val rescue = if (!rescueSizes) emptyList() else buildList {
+        var s = minScale - 0.06f
+        while (s >= 0.6f - 0.001f) { add(s); s -= 0.06f }
+    }
+    for (o in options) for (s in rescue) if (measure(o, s).first <= maxWidth) return Fit(o, s, 1)
+    if (maxLines > 1) for (o in options) for (s in rescue) {
+        val (_, word) = measure(o, s)
+        if (word <= maxWidth && linesAt(o, s) <= maxLines) return Fit(o, s, linesAt(o, s))
+    }
     val last = options.last()
-    return Fit(last, scales.last(), Int.MAX_VALUE)
+    return Fit(last, rescue.lastOrNull() ?: scales.last(), Int.MAX_VALUE)
 }
 
 /**
