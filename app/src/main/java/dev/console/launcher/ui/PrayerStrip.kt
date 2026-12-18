@@ -338,8 +338,9 @@ internal fun PrayerStrip(
                     // INK has no colour to set the next time apart: print it in reverse. The end padding
                     // keeps a gap to the next time, so on narrow screens with big text the times don't run together.
                     modifier = Modifier.padding(end = 6.dp).then(if (isNext && Palette.ink) Modifier.background(Palette.Amber, Shapes.Tile).padding(horizontal = 3.dp) else Modifier),
+                    // Down to below the label size only when the screen is narrow and the text big.
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                        minFontSize = type.readoutLabel.fontSize,
+                        minFontSize = type.micro.fontSize * 0.85f,
                         maxFontSize = type.readout.fontSize,
                         stepSize = 0.5.sp,
                     ),
