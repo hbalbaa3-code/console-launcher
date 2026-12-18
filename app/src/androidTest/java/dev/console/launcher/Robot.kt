@@ -120,8 +120,15 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun changes() = androidx.compose.runtime.Recomposer.runningRecomposers.value.sumOf { it.changeCount }
         val c0 = changes(); val h0 = dev.console.launcher.ui.CompassCount.redraws
+        // Which state keeps changing: every applied change, by what it holds now.
+        val seen = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        val handle = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { changed, _ ->
+            changed.forEach { val k = it.toString().replace(Regex("@[0-9a-f]+"), "").take(120); seen.merge(k, 1, Int::plus) }
+        }
         Thread.sleep(2_000)
+        handle.dispose()
         note("  in 2 s: ${changes() - c0} recompositions, ${dev.console.launcher.ui.CompassCount.redraws - h0} compass redraws")
+        seen.entries.sortedByDescending { it.value }.take(12).forEach { note("    ${it.value}× ${it.key}") }
         var last: Bitmap? = null
         repeat(8) { i ->
             val bmp = ui.takeScreenshot() ?: return@repeat
