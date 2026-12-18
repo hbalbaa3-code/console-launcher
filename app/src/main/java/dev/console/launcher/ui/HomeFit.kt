@@ -61,6 +61,16 @@ object HomeFit {
         return level
     }
 
+    /**
+     * After a step from [from] to [to]: a grown level that had to be left again is not tried
+     * again until there is more spare room than when it was entered ([enteredAt], spare px).
+     * Its measured cost can read as nothing when the weather gives up its hourly row to make
+     * the room, and home would then flip between the two levels on every frame.
+     */
+    fun settle(from: Int, to: Int, enteredAt: Map<Int, Float>, costs: MutableMap<Int, Float>) {
+        if (to > from && from < 0) enteredAt[from]?.let { costs[from] = maxOf(costs[from] ?: 0f, it + 1f) }
+    }
+
     /** Which loop runs: shrinking while ATMOS is short of room or home is stepped down. */
     fun step(level: Int, offered: Float, need: Float, spare: Float, maxed: Boolean, savings: Map<Int, Float>, costs: Map<Int, Float>, guess: (Int) -> Float, margin: Float): Int =
         if (level > 0 || (level == 0 && offered < need)) next(level, offered, need, savings, margin)

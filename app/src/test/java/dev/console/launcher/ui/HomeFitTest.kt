@@ -67,4 +67,33 @@ class HomeFitTest {
         assertEquals(true, HomeFit.tallDock(-2))
         assertEquals(false, HomeFit.tallDock(-1))
     }
+
+    @Test fun `does not flip between two grown levels when the weather pays for the bigger dock`() {
+        // A tall screen with the prayer card open: at -1 there are 64 px spare and the weather
+        // shows everything; the taller dock of -2 takes the weather's hourly row, so the spare
+        // stays at 64 (measured cost 0) but the weather is no longer complete.
+        fun world(level: Int) = if (level <= -2) 64f to false else 64f to true
+        var level = -1
+        var entered: Pair<Int, Float>? = null
+        val costs = HashMap<Int, Float>()
+        val enteredAt = HashMap<Int, Float>()
+        val seen = ArrayList<Int>()
+        repeat(20) {
+            val (spare, maxed) = world(level)
+            entered?.let { (l, before) -> if (level == l) costs[l] = (before - spare).coerceAtLeast(0f); entered = null }
+            val n = HomeFit.step(level, offered = 1000f, need = need, spare = spare, maxed = maxed, savings = emptyMap(), costs = costs, guess = { 40f }, margin = m)
+            HomeFit.settle(level, n, enteredAt, costs)
+            if (n < level && n < 0) { entered = n to spare; enteredAt[n] = spare }
+            level = n
+            seen += n
+        }
+        assertEquals(listOf(-1, -1, -1, -1, -1), seen.takeLast(5))
+    }
+
+    @Test fun `a level left once is tried again when there is more room`() {
+        val costs = HashMap<Int, Float>()
+        HomeFit.settle(from = -2, to = -1, enteredAt = mapOf(-2 to 64f), costs = costs)
+        assertEquals(-1, HomeFit.grow(-1, spare = 64f, maxed = true, costs = costs, guess = guess, margin = m))
+        assertEquals(-2, HomeFit.grow(-1, spare = 120f, maxed = true, costs = costs, guess = guess, margin = m))
+    }
 }
