@@ -17,9 +17,12 @@ stay as they are, and this build installs over Console like any other update.
   import error. Typing `darb` or `درب` in the drawer opens settings; `console` still works.
 - **Layout exports** are now saved as `darb-layout-DATE.json`. Files exported from Console
   still import.
-- **Kept on purpose:** the CONSOLE home preset and the "Industrial Telemetry Console" look keep
-  their names (they name a look, not the app). The package id, signing key and code names are
-  unchanged, so updates and old layout files keep working.
+- **The fuller home preset is now FULL** in English (MINIMAL / FULL). Next to "YOUR HOME APP"
+  the old CONSOLE read like the app's old name. Arabic already called it «قياسي». Your layout
+  doesn't change.
+- **Kept on purpose:** the "Industrial Telemetry Console" look keeps its name (it names a look,
+  not the app). The package id, signing key and code names are unchanged, so updates and old
+  layout files keep working.
 - **Releases** now carry `darb.apk` (was `console.apk`) and are titled "Darb 0.1.N".
 - **Store title** for later: "Darb Launcher" / «درب — شاشتك الرئيسية», in
   [docs/STORE-LISTING.md](docs/STORE-LISTING.md).

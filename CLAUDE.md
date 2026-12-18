@@ -3,8 +3,8 @@
 Darb (درب) is the app's name since build-198; it was Console before. Internal names (package
 `dev.console.launcher`, `console_*` string ids, `console:*` settings ids, the `console-layout`
 file format, CI secret names) keep "console" on purpose: renaming them would break updates or
-old files. User-facing text says Darb / درب; the CONSOLE home preset and the "Telemetry Console"
-look keep their names.
+old files. User-facing text says Darb / درب; the "Telemetry Console" look keeps its name, and the
+`HomePreset.CONSOLE` preset shows as FULL / قياسي.
 
 Personal Jetpack Compose home-screen launcher for the owner's Samsung Galaxy A56 (One UI,
 Android 15+). "Industrial Telemetry Console" look: OLED black, hairline panels, amber

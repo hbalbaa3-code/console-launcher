@@ -577,7 +577,7 @@ enum class HomePreset(val key: String, val label: String, val hidden: Set<String
     /** Clock, date, dock and prompt; no telemetry, weather or scratchpad. */
     MINIMAL("minimal", "MINIMAL", setOf("status", "power", "storage", "network", "weather", "scratchpad")),
     /** The signature telemetry console (the default). */
-    CONSOLE("console", "CONSOLE", emptySet());
+    CONSOLE("console", "FULL", emptySet());
 
     fun applyTo(s: LayoutState): LayoutState = s.copy(hidden = hidden)
 

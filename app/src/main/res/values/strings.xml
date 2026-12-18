@@ -800,7 +800,7 @@
     <string name="larger">LARGER</string>
     <string name="auto_checks_your_place_while_home_is_on_scre">Auto checks your place while home is on screen, and prayer times, the athan and the weather follow you. Typing coordinates switches to fixed.</string>
     <string name="updates_every_30_minutes_while_home_is_on_sc">Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only your place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times use the same place.</string>
-    <string name="minimal_clock_prayer_and_dock_console_adds_t">Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. The frequent row has its own switch. Tabs, pins and notes never change.</string>
+    <string name="minimal_clock_prayer_and_dock_console_adds_t">Minimal: clock, prayer and dock. Full adds telemetry, weather and the scratchpad. The frequent row has its own switch. Tabs, pins and notes never change.</string>
     <string name="to_stop_the_athan_use_the_notification_butto">To stop the athan, use the notification button or [STOP] on the home prayer bar. It plays at alarm volume.</string>
     <string name="console_accent_colour">DARB · ACCENT COLOUR</string>
     <string name="console_look">DARB · LOOK</string>
@@ -851,7 +851,7 @@
     <string name="s_0_g_m">{0} µg/m³</string>
     <string name="s_0_gb">{0} GB</string>
     <string name="preset_minimal">MINIMAL</string>
-    <string name="preset_console">CONSOLE</string>
+    <string name="preset_console">FULL</string>
     <string name="nothing_written_yet">NOTHING WRITTEN YET</string>
     <string name="e_g_work">e.g. WORK</string>
     <string name="battery_space_network">BATTERY, SPACE, NETWORK</string>
