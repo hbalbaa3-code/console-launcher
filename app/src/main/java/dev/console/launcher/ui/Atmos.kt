@@ -130,19 +130,24 @@ fun AtmosPanel(
                     if (w == null) AtmosEmpty(state) else AtmosReading(w)
                 }
             }
-            if (w == null || full.sumOf { it.height } <= maxH) {
+            // The advice line(s) for home: one line (every red one if there are several), with
+            // the count of the rest; all of them are in the weather sheet.
+            val (homeLines, others) = if (w != null) Weather.homeLines(lines) else (emptyList<dev.console.launcher.data.OutlookLine>() to 0)
+            val rows = homeLines.mapIndexed { i, l ->
+                one("line$i") {
+                    Box(Modifier.padding(top = if (i == 0) 6.dp else 3.dp, end = 8.dp)) {
+                        OutlookRow(l, more = if (i == homeLines.lastIndex) others else 0)
+                    }
+                }
+            }
+            val fullH = full.sumOf { it.height }
+            val rowsH = rows.sumOf { r -> r.sumOf { it.height } }
+            // A heads-up (amber or red) is worth more than the humidity and wind: when it doesn't
+            // fit under the full reading, home shows the one-line reading with the heads-up instead.
+            val mustShow = homeLines.any { it.level >= 1 }
+            if (w == null || (fullH <= maxH && (!mustShow || fullH + rowsH <= maxH))) {
                 take(full)
                 if (w != null) {
-                    // One advice line on home (every red one if there are several), with the
-                    // count of the rest; all of them are in the weather sheet.
-                    val (homeLines, others) = Weather.homeLines(lines)
-                    val rows = homeLines.mapIndexed { i, l ->
-                        one("line$i") {
-                            Box(Modifier.padding(top = if (i == 0) 6.dp else 3.dp, end = 8.dp)) {
-                                OutlookRow(l, more = if (i == homeLines.lastIndex) others else 0)
-                            }
-                        }
-                    }
                     var shown = 0
                     while (shown < rows.size && used + rows[shown].sumOf { it.height } <= maxH) {
                         take(rows[shown]); shown++
@@ -150,13 +155,6 @@ fun AtmosPanel(
                     if (shown < rows.size) {
                         val more = one("more${rows.size - shown + others}") {
                             HudText(tr(R.string.s_0_more_tap, rows.size - shown + others), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
-                        }
-                        // Make room for it by leaving out one more line if needed.
-                        while (shown > 0 && used + more.sumOf { it.height } > maxH) {
-                            shown--
-                            val drop = rows[shown]
-                            drop.forEach { placed.remove(it) }
-                            used -= drop.sumOf { it.height }
                         }
                         if (used + more.sumOf { it.height } <= maxH) take(more)
                     } else if (strip.isNotEmpty()) {

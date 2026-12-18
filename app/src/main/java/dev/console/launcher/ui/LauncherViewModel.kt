@@ -195,7 +195,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun openDrawer(pick: PickTarget? = null) {
         dev.console.launcher.Trail.log(if (pick != null) "drawer opened to pick an app" else "search opened")
-        moveFrom = null
+        if (moveFrom != null) cancelMove()
         expanded = null
         pickTarget = pick
         query = ""
@@ -289,14 +289,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             qiblaOpen -> qiblaOpen = false
             settingsOpen -> settingsOpen = false
             drawerOpen -> closeDrawer()
-            moveFrom != null -> moveFrom = null
+            moveFrom != null -> cancelMove()
         }
     }
 
     /** Left the screen (app launched, recents, file picker): drop transient state only. */
     fun onLeftHome() {
         closeDrawer()
-        moveFrom = null
+        if (moveFrom != null) cancelMove()
         expanded = null
     }
 
@@ -307,7 +307,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         settingsOpen = false
         widgetPickerOpen = false
         qiblaOpen = false
-        moveFrom = null
+        // Also takes down "MOVING 01 · TAP A SLOT" from the bar.
+        if (moveFrom != null) cancelMove()
         homeResets++
     }
 

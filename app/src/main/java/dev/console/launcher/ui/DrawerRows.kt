@@ -236,13 +236,13 @@ internal fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 )
             }
             is Command.Web -> {
-                BasicText(tr(R.string.web_search_enter_to_open), style = type.readoutLabel)
+                BasicText(tr(R.string.web_search_enter_to_open), style = type.readoutLabel, modifier = Modifier.padding(end = KEY_ROOM))
                 Spacer(Modifier.height(4.dp))
                 BasicText(cmd.query.ifEmpty { tr(R.string.type_a_query) }, style = type.mono.copy(color = if (ready) Palette.Text else Palette.Faint), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             is Command.Call -> {}
             is Command.Note -> {
-                BasicText(tr(R.string.note_to_scratchpad_enter_to_log), style = type.readoutLabel)
+                BasicText(tr(R.string.note_to_scratchpad_enter_to_log), style = type.readoutLabel, modifier = Modifier.padding(end = KEY_ROOM))
                 Spacer(Modifier.height(4.dp))
                 BasicText(
                     if (ready) "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.US)) + "] " + cmd.text else tr(R.string.type_a_thought),
@@ -252,7 +252,7 @@ internal fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 )
             }
             is Command.Timer -> {
-                BasicText(tr(R.string.timer_clock_app_enter_to_start), style = type.readoutLabel)
+                BasicText(tr(R.string.timer_clock_app_enter_to_start), style = type.readoutLabel, modifier = Modifier.padding(end = KEY_ROOM))
                 Spacer(Modifier.height(4.dp))
                 when {
                     // Read at a glance, at the size of a calculator answer: "10 MIN · ENDS 18:15".
@@ -274,7 +274,7 @@ internal fun CommandRow(cmd: Command, onRun: () -> Unit) {
                 }
             }
             is Command.Alarm -> {
-                BasicText(tr(R.string.alarm_clock_app_enter_to_set), style = type.readoutLabel)
+                BasicText(tr(R.string.alarm_clock_app_enter_to_set), style = type.readoutLabel, modifier = Modifier.padding(end = KEY_ROOM))
                 Spacer(Modifier.height(4.dp))
                 val at = cmd.time
                 when {
@@ -399,6 +399,9 @@ private fun BigPreview(text: String) {
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
     )
 }
+
+/** Room kept at the end of a command's first line for the ↵ key drawn over the card's corner. */
+private val KEY_ROOM = 34.dp
 
 /** What Enter on the keyboard will run: one amber key cap, on exactly one row. */
 @Composable
