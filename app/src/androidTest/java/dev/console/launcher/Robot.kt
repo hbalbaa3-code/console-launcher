@@ -111,4 +111,29 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
         file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         note("  shot ${file.name}")
     }
+
+    /**
+     * When the screen never settles: pictures taken without waiting, a few frames apart, and
+     * where on screen they differ, so the report shows what keeps redrawing.
+     */
+    fun unsettled(name: String) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        var last: Bitmap? = null
+        repeat(8) { i ->
+            val bmp = ui.takeScreenshot() ?: return@repeat
+            last?.let { a ->
+                var l = Int.MAX_VALUE; var t = Int.MAX_VALUE; var r = -1; var b = -1
+                val w = minOf(a.width, bmp.width); val h = minOf(a.height, bmp.height)
+                var y = 0
+                while (y < h) { var x = 0; while (x < w) { if (a.getPixel(x, y) != bmp.getPixel(x, y)) { if (x < l) l = x; if (y < t) t = y; if (x > r) r = x; if (y > b) b = y }; x += 4 }; y += 4 }
+                note(if (r < 0) "  frame $i: same" else "  frame $i: differs in x $l..$r y $t..$b")
+            }
+            if (i < 3) {
+                val no = (dir.list()?.count { it.endsWith(".png") } ?: 0) + 1
+                File(dir, "%03d-%s-raw$i.png".format(no, name)).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            last = bmp
+            Thread.sleep(250)
+        }
+    }
 }

@@ -282,6 +282,11 @@ class JourneyTest {
             Thread.sleep(400)
             robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
         }
+        fun tapCard(at: String) = try { robot.tapTag("prayer-card") } catch (e: Throwable) {
+            robot.note("  NOT IDLE after tapping the prayer card ($at)")
+            robot.unsettled("dev-$at-unsettled")
+            throw e
+        }
         try {
             for (lang in listOf("en", "ar")) {
                 robot.ui { I18n.set(ctx, lang) }
@@ -457,6 +462,11 @@ class JourneyTest {
             Thread.sleep(400)
             robot.cutTexts().forEach { t -> cut += "$where: $t"; robot.note("  CUT $where: $t") }
         }
+        fun tapCard(at: String) = try { robot.tapTag("prayer-card") } catch (e: Throwable) {
+            robot.note("  NOT IDLE after tapping the prayer card ($at)")
+            robot.unsettled("dev-$at-unsettled")
+            throw e
+        }
         try {
             for (lang in listOf("en", "ar")) {
                 robot.ui { I18n.set(ctx, lang) }
@@ -569,6 +579,11 @@ class JourneyTest {
                 robot.note("  OFF $where: console bar $b")
             }
         }
+        fun tapCard(at: String) = try { robot.tapTag("prayer-card") } catch (e: Throwable) {
+            robot.note("  NOT IDLE after tapping the prayer card ($at)")
+            robot.unsettled("dev-$at-unsettled")
+            throw e
+        }
         try {
             for (lang in listOf("en", "ar")) {
                 robot.ui { I18n.set(ctx, lang) }
@@ -580,12 +595,12 @@ class JourneyTest {
                     check("$at home")
                     barOnScreen("$at home")
                     if (robot.hasTag("prayer-card")) {
-                        robot.tapTag("prayer-card")
+                        tapCard(at)
                         Thread.sleep(1_200) // the compass reports, the card grows and home refits
                         robot.shot("dev-$at-prayer-open")
                         check("$at prayer open")
                         barOnScreen("$at prayer open")
-                        robot.tapTag("prayer-card")
+                        tapCard(at)
                     } else robot.note("  no prayer card on home")
                     robot.ui { vm.openSettings() }
                     robot.shot("dev-$at-settings")
