@@ -1,4 +1,10 @@
-# Console launcher — working notes
+# Darb launcher (formerly Console) — working notes
+
+Darb (درب) is the app's name since build-198; it was Console before. Internal names (package
+`dev.console.launcher`, `console_*` string ids, `console:*` settings ids, the `console-layout`
+file format, CI secret names) keep "console" on purpose: renaming them would break updates or
+old files. User-facing text says Darb / درب; the CONSOLE home preset and the "Telemetry Console"
+look keep their names.
 
 Personal Jetpack Compose home-screen launcher for the owner's Samsung Galaxy A56 (One UI,
 Android 15+). "Industrial Telemetry Console" look: OLED black, hairline panels, amber
@@ -18,7 +24,7 @@ Any new UI must read colours from `Palette` so it works on all three looks.
 ## How changes ship
 
 - No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`,
-  which builds the release APK and publishes a GitHub Release (`build-N`) with `console.apk`.
+  which builds the release APK and publishes a GitHub Release (`build-N`) with `darb.apk`.
   The owner installs from the Releases page on the phone.
 - This repository is public (free Actions minutes). Its history began clean on 28 Nov 2026;
   builds up to 62 live in the private `console-launcher-private`. Never commit a key, a
@@ -51,7 +57,7 @@ curl -sS "$API/releases/latest"                  # published APK
 ```
 
 Push, wait for the run (~3 min), fix any `e:` errors, repeat until green. Only report a
-change as done once a release with `console.apk` exists for it.
+change as done once a release with `darb.apk` exists for it.
 
 ## Tests
 
@@ -72,11 +78,11 @@ journey (`events` 0). See docs/TESTING.md.
 
 ## Toolchain freeze (since build-176)
 
-The owner wants Console steady. Don't upgrade any tool or library: Gradle (9.9.4, with its
+The owner wants Darb steady. Don't upgrade any tool or library: Gradle (9.9.4, with its
 checksum in `gradle/wrapper/gradle-wrapper.properties`), the Android Gradle Plugin (9.5.3),
 Kotlin and the Compose compiler plugin (2.5.0), the Compose BOM (2026.12.00), compileSdk /
 targetSdk (37), the androidx and test libraries in `app/build.gradle.kts`, or the GitHub
-Actions (pinned to a commit). Only three reasons allow one: a bug fix Console needs, a
+Actions (pinned to a commit). Only three reasons allow one: a bug fix Darb needs, a
 security fix, or something Google Play requires. Name the reason in the commit message and
 in the changelog, and move one thing at a time. Keep every version written out in full:
 no `+`, no ranges, no "latest", and actions stay pinned to a commit hash.

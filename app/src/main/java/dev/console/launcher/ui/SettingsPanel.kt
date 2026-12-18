@@ -638,7 +638,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
             Group(tr(R.string.system), tr(R.string.layout_file_backups_icons_diagnostics), open = "system" in openGroups, onToggle = { openGroups = openGroups.toggle("system") }) {
                 Section(tr(R.string.layout)) {
                     Line(tr(R.string.export_to_file), tr(R.string.json), ok = true, jump = "backup") {
-                        BracketButton(tr(R.string.export), onClick = { exporter.launch("console-layout-${LocalDate.now()}.json") })
+                        BracketButton(tr(R.string.export), onClick = { exporter.launch("darb-layout-${LocalDate.now()}.json") })
                     }
                     Line(tr(R.string.import_from_file), tr(R.string.replaces_current), ok = true) {
                         BracketButton(tr(R.string.import_text), onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
@@ -690,7 +690,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             dev.console.launcher.Trail.log("send report")
                             val text = vm.bugReport()
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, "Console report")
+                                .putExtra(Intent.EXTRA_SUBJECT, "Darb report")
                                 .putExtra(Intent.EXTRA_TEXT, text)
                             runCatching { ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }, color = Palette.Amber)

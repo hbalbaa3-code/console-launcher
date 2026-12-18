@@ -1,6 +1,6 @@
 # Play Console declarations (prepared, not submitted)
 
-Console is not on the Play Store. If the `play` flavor is ever uploaded, these are the answers
+Darb is not on the Play Store. If the `play` flavor is ever uploaded, these are the answers
 the Play Console will ask for, written from what the code does today. Uploading and answering
 the forms is the owner's step; nothing here has been sent anywhere.
 
@@ -16,7 +16,7 @@ the forms is the owner's step; nothing here has been sent anywhere.
 
 - **Location (approximate):** collected, yes, only in the sense that the weather request sends
   coordinates rounded to two decimals (about 1 km) to Open-Meteo. Not shared for advertising,
-  not linked to an identity, not stored by Console off the phone. Optional: the app works on
+  not linked to an identity, not stored by Darb off the phone. Optional: the app works on
   Cairo times without it. Purpose: app functionality.
 - **Contacts:** accessed on the phone only, never sent. Not collected.
 - **App activity, app info, device IDs, crash logs:** none sent. The diagnostic report is shared
@@ -33,6 +33,6 @@ the forms is the owner's step; nothing here has been sent anywhere.
 - **REQUEST_DELETE_PACKAGES:** Uninstall in the long-press menu; Android confirms each one.
 - **CALL_PHONE:** "call X" places the call directly; asked on first use.
 - **READ_CONTACTS:** "call X" and names for typed numbers.
-- **Package visibility:** a launcher must list every launchable app. Declare Console as a
+- **Package visibility:** a launcher must list every launchable app. Declare Darb as a
   launcher (home app) in the package visibility section if the console asks.
 - Not used: notification access, accessibility service, SMS, call log, background location.

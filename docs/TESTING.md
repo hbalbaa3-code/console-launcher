@@ -1,4 +1,4 @@
-# Testing Console
+# Testing Darb
 
 Four layers, cheapest first. Each one catches what the one before can't.
 
@@ -14,7 +14,7 @@ Four layers, cheapest first. Each one catches what the one before can't.
 `.github/workflows/device-test.yml` builds the debug app, the journeys and the release app,
 boots an API 35 emulator and runs `ci/device-test.sh`:
 
-1. Debug build: Console becomes the home app, permissions are granted (not CALL_PHONE: the
+1. Debug build: Darb becomes the home app, permissions are granted (not CALL_PHONE: the
    robot never dials), then `JourneyTest` walks through setup, home, search (maths checked
    against the calculator), every settings group, all four looks, Arabic, text sizes, dock rows
    1–3 extra, the ATMOS and scratchpad panels, and quick open/close churn. Screenshot at every

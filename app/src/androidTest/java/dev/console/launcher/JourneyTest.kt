@@ -148,7 +148,7 @@ class JourneyTest {
         var report = ""
         robot.ui { report = vm.bugReport() }
         File(robot.dir, "bug-report.txt").writeText(report)
-        assertTrue(report.startsWith("CONSOLE REPORT"))
+        assertTrue(report.startsWith("DARB REPORT"))
         assertFalse("report failed: " + report.take(200), report.startsWith("Report failed"))
         home()
     }

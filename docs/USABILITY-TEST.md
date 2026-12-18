@@ -6,7 +6,7 @@
 
 - **10–15 people:** about half heavy Android users (they've used custom launchers or developer
   options), half everyday users, and at least 4 who use Arabic as their phone language.
-- **Setup:** each person uses their own phone if possible (Android 10+), with Console installed
+- **Setup:** each person uses their own phone if possible (Android 10+), with Darb installed
   and set as the home app at the start. Otherwise a prepared A56 with about 60 common apps
   installed.
 - **Format:** a 25-minute session, think-aloud. The observer only reads out the tasks and doesn't
@@ -55,4 +55,4 @@ These are hypotheses until the sessions are done:
 | Athan tasks 9–10 | ≥ 80 % without help |
 | Can return to the previous launcher | 100 % (with the hint in Settings) |
 | Crashes | 0 in sessions; 0 in a 1-week daily-use diary on the A56 |
-| Battery | No Console entry in the top 5 of One UI battery usage over a normal day |
+| Battery | No Darb entry in the top 5 of One UI battery usage over a normal day |

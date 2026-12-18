@@ -180,18 +180,18 @@ jobs:
           N: ${{ needs.build.outputs.number }}
         run: |
           TAG="build-$N"
-          cp "$(find out -name app-personal-release.apk)" console.apk
-          FILES="console.apk console-mapping.txt"
+          cp "$(find out -name app-personal-release.apk)" darb.apk
+          FILES="darb.apk darb-mapping.txt"
           AAB="$(find out -name app-play-release.aab)"
-          if [ -n "$AAB" ]; then cp "$AAB" console-play.aab; FILES="$FILES console-play.aab"; fi
+          if [ -n "$AAB" ]; then cp "$AAB" darb-play.aab; FILES="$FILES darb-play.aab"; fi
           # R8's map, so a crash report from the phone ("LAST CRASH") can be read back.
-          cp "$(find out -name mapping.txt)" console-mapping.txt
+          cp "$(find out -name mapping.txt)" darb-mapping.txt
           MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
           # shellcheck disable=SC2086
           gh release create "$TAG" $FILES \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Console 0.1.$N" \
+            --title "Darb 0.1.$N" \
             --notes "$MSG" \
             --latest
 

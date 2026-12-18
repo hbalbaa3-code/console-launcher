@@ -535,7 +535,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             is Command.Calc -> {
                 val v = cmd.copy ?: return false
                 val clip = ctx.getSystemService(android.content.ClipboardManager::class.java) ?: return false
-                clip.setPrimaryClip(android.content.ClipData.newPlainText("Console", v))
+                clip.setPrimaryClip(android.content.ClipData.newPlainText("Darb", v))
                 showFlash(tr(R.string.copied_0, v))
                 true
             }

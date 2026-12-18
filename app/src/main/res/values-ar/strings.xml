@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Arabic interface text (Modern Standard Arabic), written natively, not translated from English. -->
 <resources>
+    <string name="app_name">درب</string>
     <!-- Interface text. {0}, {1}… are filled in by tr(). -->
     <string name="feels_0_coat_cover_hands_and_ears">تشعر كأنها {0}° · معطف، وغطِّ يديك وأذنيك</string>
     <string name="feels_0_warm_jacket">تشعر كأنها {0}° · سترة ثقيلة</string>
@@ -345,13 +346,13 @@
     <string name="developer_options">خيارات المطور</string>
     <string name="alarms">المنبهات</string>
     <string name="about_phone">حول الهاتف</string>
-    <string name="console_settings">إعدادات Console</string>
+    <string name="console_settings">إعدادات درب</string>
     <string name="all_settings">كل الإعدادات</string>
     <string name="recent">الأخيرة</string>
     <string name="all_apps">كل التطبيقات</string>
     <string name="actions">إجراءات</string>
     <string name="settings">الإعدادات</string>
-    <string name="console">Console</string>
+    <string name="console">درب</string>
     <string name="web">ويب</string>
     <string name="search_the_web_for_0">ابحث على الويب عن «{0}»</string>
     <string name="no_app">لا يوجد تطبيق</string>
@@ -421,7 +422,7 @@
     <string name="not_the_default_home_app">! ليس تطبيق الشاشة الرئيسية الافتراضي</string>
     <string name="s_12h_3_50_pm">12 ساعة · 3:50 م</string>
     <string name="s_24h_15_50">24 ساعة · 15:50</string>
-    <string name="console_2">&gt; Console</string>
+    <string name="console_2">&gt; درب</string>
     <string name="log_a_thought">&gt; دوّن فكرة…</string>
     <string name="a_fast_quiet_home_screen_your_apps_in_tabs_l">شاشة رئيسية سريعة وهادئة. تطبيقاتك في تبويبات، وقراءات الهاتف الحية، ومواقيت الصلاة لليوم في لمحة. بلا موجز أخبار ولا إعلانات ولا تتبّع.</string>
     <string name="accent">لون التمييز</string>
@@ -452,9 +453,9 @@
     <string name="cell">خلوي</string>
     <string name="close">إغلاق</string>
     <string name="clr">مسح</string>
-    <string name="console_is_your_home_app">Console هو تطبيق الشاشة الرئيسية</string>
-    <string name="console_v_0">Console v{0}</string>
-    <string name="console_0">Console {0}</string>
+    <string name="console_is_your_home_app">درب هو تطبيق الشاشة الرئيسية</string>
+    <string name="console_v_0">درب · الإصدار {0}</string>
+    <string name="console_0">درب {0}</string>
     <string name="controls">طريقة الاستخدام</string>
     <string name="cyan">سماوي</string>
     <string name="default_launcher">الشاشة الرئيسية الافتراضية</string>
@@ -495,7 +496,7 @@
     <string name="icon_cache_rebuilding">جارٍ إعادة بناء الأيقونات</string>
     <string name="icons">الأيقونات</string>
     <string name="import_text">استيراد</string>
-    <string name="import_failed_not_a_console_layout">فشل الاستيراد: ليس ملف ترتيب Console</string>
+    <string name="import_failed_not_a_console_layout">فشل الاستيراد: هذا ليس ملف ترتيب لدرب</string>
     <string name="import_from_file">استيراد من ملف</string>
     <string name="inactive">غير مفعّل</string>
     <string name="index">الفهرس</string>
@@ -539,7 +540,7 @@
     <string name="move_right">نقل يمينًا</string>
     <string name="muharram">محرّم</string>
     <string name="muslim_world_league">رابطة العالم الإسلامي</string>
-    <string name="make_console_what_the_home_button_opens_you">اجعل زر الرئيسية يفتح Console. يمكنك التراجع في أي وقت من إعدادات الهاتف.</string>
+    <string name="make_console_what_the_home_button_opens_you">اجعل زر الرئيسية يفتح درب. يمكنك التراجع في أي وقت من إعدادات الهاتف.</string>
     <string name="net">الشبكة</string>
     <string name="network">الشبكة</string>
     <string name="new_tab">تبويب جديد</string>
@@ -732,7 +733,7 @@
     <string name="s_0_after_maghrib">بعد المغرب بـ{0}</string>
     <string name="settings_2">الإعدادات</string>
     <string name="add_a_widget">أضف أداة</string>
-    <string name="setting_up_console">تهيئة Console</string>
+    <string name="setting_up_console">تهيئة درب</string>
     <string name="north">الشمال</string>
     <string name="north_east">الشمال الشرقي</string>
     <string name="east">الشرق</string>
@@ -768,8 +769,8 @@
     <string name="w_query">:w كلمات البحث</string>
     <string name="t_text">:t نص الملاحظة</string>
     <string name="bluetooth_2">بلوتوث</string>
-    <string name="console_is_now_the_home_app">أصبح Console تطبيق الشاشة الرئيسية</string>
-    <string name="pick_console_under_home_app">اختر Console من «تطبيق الشاشة الرئيسية»</string>
+    <string name="console_is_now_the_home_app">أصبح درب تطبيق الشاشة الرئيسية</string>
+    <string name="pick_console_under_home_app">اختر درب من «تطبيق الشاشة الرئيسية»</string>
     <string name="widget_online">الأداة جاهزة</string>
     <string name="widget_not_added">تعذّرت إضافة الأداة</string>
     <string name="widget_cancelled">أُلغيت إضافة الأداة</string>
@@ -792,24 +793,24 @@
     <string name="updates_every_30_minutes_while_home_is_on_sc">يتحدّث كل 30 دقيقة والشاشة الرئيسية ظاهرة، أو حين تضغط [تحديث]. لا يُرسَل إلا مكانك، مقرّبًا لنحو 1 كم، إلى open-meteo.com. بلا حساب ولا مفتاح. ومواقيت الصلاة تستخدم المكان نفسه.</string>
     <string name="minimal_clock_prayer_and_dock_console_adds_t">خفيف: الساعة والصلاة والشريط فقط. قياسي: يضيف القياسات والطقس والمسودة. لصف التطبيقات الأكثر استخدامًا مفتاح خاص به. التبويبات والتثبيتات والملاحظات تبقى كما هي.</string>
     <string name="to_stop_the_athan_use_the_notification_butto">لإيقاف الأذان استخدم زر الإشعار أو [إيقاف] في شريط الصلاة على الشاشة الرئيسية. يُرفع بمستوى صوت المنبه.</string>
-    <string name="console_accent_colour">Console · لون التمييز</string>
-    <string name="console_look">Console · المظهر</string>
-    <string name="console_text_size">Console · حجم الخط</string>
-    <string name="console_icons">Console · الأيقونات</string>
-    <string name="console_12_or_24_hour_clock">Console · نظام الساعة ١٢ أو ٢٤</string>
-    <string name="console_language">Console · اللغة</string>
-    <string name="console_haptics">Console · الاهتزاز</string>
-    <string name="console_gestures">Console · الإيماءات</string>
-    <string name="console_athan">Console · الأذان</string>
-    <string name="console_prayer_times">Console · مواقيت الصلاة</string>
-    <string name="console_calculation_method">Console · طريقة الحساب</string>
-    <string name="console_hijri_date">Console · التاريخ الهجري</string>
-    <string name="console_weather">Console · الطقس</string>
-    <string name="console_auto_launch">Console · الفتح التلقائي</string>
-    <string name="console_home_layout">Console · ترتيب الرئيسية</string>
-    <string name="console_widget">Console · الأداة</string>
-    <string name="console_backup_export">Console · النسخ والتصدير</string>
-    <string name="console_bug_report">Console · بلاغ عطل</string>
+    <string name="console_accent_colour">درب · لون التمييز</string>
+    <string name="console_look">درب · المظهر</string>
+    <string name="console_text_size">درب · حجم الخط</string>
+    <string name="console_icons">درب · الأيقونات</string>
+    <string name="console_12_or_24_hour_clock">درب · نظام الساعة ١٢ أو ٢٤</string>
+    <string name="console_language">درب · اللغة</string>
+    <string name="console_haptics">درب · الاهتزاز</string>
+    <string name="console_gestures">درب · الإيماءات</string>
+    <string name="console_athan">درب · الأذان</string>
+    <string name="console_prayer_times">درب · مواقيت الصلاة</string>
+    <string name="console_calculation_method">درب · طريقة الحساب</string>
+    <string name="console_hijri_date">درب · التاريخ الهجري</string>
+    <string name="console_weather">درب · الطقس</string>
+    <string name="console_auto_launch">درب · الفتح التلقائي</string>
+    <string name="console_home_layout">درب · ترتيب الرئيسية</string>
+    <string name="console_widget">درب · الأداة</string>
+    <string name="console_backup_export">درب · النسخ والتصدير</string>
+    <string name="console_bug_report">درب · بلاغ عطل</string>
     <string name="midnight">منتصف الليل</string>
     <string name="auto_by_country">تلقائي · حسب الدولة</string>
     <string name="tip_long_press_an_app_or_a_tab_for_more_ever">تلميح: اضغط مطولًا على أي تطبيق أو تبويب لترى خيارات أكثر. وتجد الإيماءات كلها في [النظام] ← عام.</string>
@@ -849,7 +850,7 @@
     <string name="always_on_home">ظاهرة في الرئيسية دائمًا</string>
     <string name="when_needed">عند الحاجة</string>
     <string name="always">دائمًا</string>
-    <string name="console_battery_space_network">Console · البطارية والمساحة والشبكة</string>
+    <string name="console_battery_space_network">درب · البطارية والمساحة والشبكة</string>
     <string name="default_launcher_sections_hidden_apps_widget">المشغّل الافتراضي · الأقسام · التطبيقات المخفية · الأداة</string>
     <string name="hide_from_list">إخفاء من القائمة</string>
     <string name="show_in_list">إظهار في القائمة</string>
@@ -858,7 +859,7 @@
     <string name="hidden_apps_stay_out_of_the_list_and_the_fre">لا تظهر التطبيقات المخفية في القائمة ولا في صف الأكثر استخدامًا، ويكفي أن تكتب اسم التطبيق كاملًا لتفتحه.</string>
     <string name="s_0_hidden_type_its_full_name_to_open_it">أُخفي {0} · اكتب اسمه كاملًا لتفتحه</string>
     <string name="s_0_back_in_the_list">عاد {0} إلى القائمة</string>
-    <string name="console_hidden_apps">Console · التطبيقات المخفية</string>
+    <string name="console_hidden_apps">درب · التطبيقات المخفية</string>
     <string name="language_haptics_hand_gestures">اللغة · الاهتزاز · اليد · الإيماءات</string>
     <string name="hand">اليد</string>
     <string name="used_with">تستخدم الهاتف بـ</string>
@@ -872,7 +873,7 @@
     <string name="thumb">الإبهام</string>
     <string name="reading">القراءة</string>
     <string name="the_letter_strip_in_the_app_list_sits_on_thi">يقف شريط الحروف في قائمة التطبيقات على جهة هذه اليد، ويمكن أن تقترب أسماء التطبيقات من الإبهام.</string>
-    <string name="console_hand">Console · اليد</string>
+    <string name="console_hand">درب · اليد</string>
     <string name="qibla_compass">القبلة · البوصلة</string>
     <string name="qibla_compass_2">بوصلة القبلة</string>
     <string name="qibla">القبلة</string>
@@ -970,6 +971,6 @@
     <string name="compass_unsure_short">البوصلة غير دقيقة · حرّك الهاتف على شكل ٨</string>
     <string name="compass_hold_flat_short">أمسك الهاتف مستويًا بعيدًا عن المعادن</string>
     <string name="autostart">التشغيل التلقائي</string>
-    <string name="allow_autostart_so_the_athan_comes_after_a_restart">هذا الهاتف يوقف التطبيقات التي لم يُسمح لها بالتشغيل التلقائي. اسمح به لـ Console حتى لا يفوتك الأذان بعد إعادة التشغيل</string>
+    <string name="allow_autostart_so_the_athan_comes_after_a_restart">هذا الهاتف يوقف التطبيقات التي لم يُسمح لها بالتشغيل التلقائي. اسمح به لدرب حتى لا يفوتك الأذان بعد إعادة التشغيل</string>
     <string name="open">فتح</string>
 </resources>

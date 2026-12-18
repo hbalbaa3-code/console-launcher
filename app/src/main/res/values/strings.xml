@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English interface text. Arabic is written natively in values-ar, not translated from this file. -->
 <resources>
-    <string name="app_name" translatable="false">Console</string>
+    <string name="app_name">Darb</string>
 
     <!-- Language names, always written in their own language. -->
     <string name="lang_name_arabic" translatable="false">العربية</string>
@@ -355,13 +355,13 @@
     <string name="developer_options">DEVELOPER OPTIONS</string>
     <string name="alarms">ALARMS</string>
     <string name="about_phone">ABOUT PHONE</string>
-    <string name="console_settings">CONSOLE SETTINGS</string>
+    <string name="console_settings">DARB SETTINGS</string>
     <string name="all_settings">ALL SETTINGS</string>
     <string name="recent">RECENT</string>
     <string name="all_apps">ALL APPS</string>
     <string name="actions">ACTIONS</string>
     <string name="settings">SETTINGS</string>
-    <string name="console">CONSOLE</string>
+    <string name="console">DARB</string>
     <string name="web">WEB</string>
     <string name="search_the_web_for_0">SEARCH THE WEB FOR “{0}”</string>
     <string name="no_app">NO APP</string>
@@ -431,7 +431,7 @@
     <string name="not_the_default_home_app">! NOT THE DEFAULT HOME APP</string>
     <string name="s_12h_3_50_pm">12H · 3:50 PM</string>
     <string name="s_24h_15_50">24H · 15:50</string>
-    <string name="console_2">&gt; CONSOLE</string>
+    <string name="console_2">&gt; DARB</string>
     <string name="log_a_thought">&gt; log a thought…</string>
     <string name="a_fast_quiet_home_screen_your_apps_in_tabs_l">A fast, quiet home screen. Your apps in tabs, live phone telemetry, and the day\'s prayer times at a glance. No feed, no ads, nothing tracked.</string>
     <string name="accent">ACCENT</string>
@@ -462,9 +462,9 @@
     <string name="cell">CELL</string>
     <string name="close">CLOSE</string>
     <string name="clr">CLR</string>
-    <string name="console_is_your_home_app">CONSOLE IS YOUR HOME APP</string>
-    <string name="console_v_0">CONSOLE v{0}</string>
-    <string name="console_0">CONSOLE {0}</string>
+    <string name="console_is_your_home_app">DARB IS YOUR HOME APP</string>
+    <string name="console_v_0">DARB v{0}</string>
+    <string name="console_0">DARB {0}</string>
     <string name="controls">CONTROLS</string>
     <string name="cyan">CYAN</string>
     <string name="default_launcher">DEFAULT LAUNCHER</string>
@@ -505,7 +505,7 @@
     <string name="icon_cache_rebuilding">ICON CACHE REBUILDING</string>
     <string name="icons">ICONS</string>
     <string name="import_text">IMPORT</string>
-    <string name="import_failed_not_a_console_layout">IMPORT FAILED: NOT A CONSOLE LAYOUT</string>
+    <string name="import_failed_not_a_console_layout">IMPORT FAILED: NOT A DARB LAYOUT</string>
     <string name="import_from_file">IMPORT FROM FILE</string>
     <string name="inactive">INACTIVE</string>
     <string name="index">INDEX</string>
@@ -549,7 +549,7 @@
     <string name="move_right">MOVE RIGHT</string>
     <string name="muharram">MUHARRAM</string>
     <string name="muslim_world_league">MUSLIM WORLD LEAGUE</string>
-    <string name="make_console_what_the_home_button_opens_you">Make Console what the Home button opens. You can switch back any time in your phone\'s settings.</string>
+    <string name="make_console_what_the_home_button_opens_you">Make Darb what the Home button opens. You can switch back any time in your phone\'s settings.</string>
     <string name="net">NET</string>
     <string name="network">NETWORK</string>
     <string name="new_tab">NEW TAB</string>
@@ -742,7 +742,7 @@
     <string name="s_0_after_maghrib">{0} AFTER MAGHRIB</string>
     <string name="settings_2">Settings</string>
     <string name="add_a_widget">Add a widget</string>
-    <string name="setting_up_console">Setting up Console</string>
+    <string name="setting_up_console">Setting up Darb</string>
     <string name="north">north</string>
     <string name="north_east">north-east</string>
     <string name="east">east</string>
@@ -778,8 +778,8 @@
     <string name="w_query">:w query</string>
     <string name="t_text">:t text</string>
     <string name="bluetooth_2">bluetooth</string>
-    <string name="console_is_now_the_home_app">CONSOLE IS NOW THE HOME APP</string>
-    <string name="pick_console_under_home_app">PICK CONSOLE UNDER \"HOME APP\"</string>
+    <string name="console_is_now_the_home_app">DARB IS NOW THE HOME APP</string>
+    <string name="pick_console_under_home_app">PICK DARB UNDER \"HOME APP\"</string>
     <string name="widget_online">WIDGET ONLINE</string>
     <string name="widget_not_added">WIDGET NOT ADDED</string>
     <string name="widget_cancelled">WIDGET CANCELLED</string>
@@ -802,24 +802,24 @@
     <string name="updates_every_30_minutes_while_home_is_on_sc">Updates every 30 minutes while home is on screen, or when you tap [UPDATE]. Only your place, rounded to about 1 km, goes to open-meteo.com. No account, no key. Prayer times use the same place.</string>
     <string name="minimal_clock_prayer_and_dock_console_adds_t">Minimal: clock, prayer and dock. Console adds telemetry, weather and the scratchpad. The frequent row has its own switch. Tabs, pins and notes never change.</string>
     <string name="to_stop_the_athan_use_the_notification_butto">To stop the athan, use the notification button or [STOP] on the home prayer bar. It plays at alarm volume.</string>
-    <string name="console_accent_colour">CONSOLE · ACCENT COLOUR</string>
-    <string name="console_look">CONSOLE · LOOK</string>
-    <string name="console_text_size">CONSOLE · TEXT SIZE</string>
-    <string name="console_icons">CONSOLE · ICONS</string>
-    <string name="console_12_or_24_hour_clock">CONSOLE · 12 OR 24-HOUR CLOCK</string>
-    <string name="console_language">CONSOLE · LANGUAGE</string>
-    <string name="console_haptics">CONSOLE · HAPTICS</string>
-    <string name="console_gestures">CONSOLE · GESTURES</string>
-    <string name="console_athan">CONSOLE · ATHAN</string>
-    <string name="console_prayer_times">CONSOLE · PRAYER TIMES</string>
-    <string name="console_calculation_method">CONSOLE · CALCULATION METHOD</string>
-    <string name="console_hijri_date">CONSOLE · HIJRI DATE</string>
-    <string name="console_weather">CONSOLE · WEATHER</string>
-    <string name="console_auto_launch">CONSOLE · AUTO-LAUNCH</string>
-    <string name="console_home_layout">CONSOLE · HOME LAYOUT</string>
-    <string name="console_widget">CONSOLE · WIDGET</string>
-    <string name="console_backup_export">CONSOLE · BACKUP &amp; EXPORT</string>
-    <string name="console_bug_report">CONSOLE · BUG REPORT</string>
+    <string name="console_accent_colour">DARB · ACCENT COLOUR</string>
+    <string name="console_look">DARB · LOOK</string>
+    <string name="console_text_size">DARB · TEXT SIZE</string>
+    <string name="console_icons">DARB · ICONS</string>
+    <string name="console_12_or_24_hour_clock">DARB · 12 OR 24-HOUR CLOCK</string>
+    <string name="console_language">DARB · LANGUAGE</string>
+    <string name="console_haptics">DARB · HAPTICS</string>
+    <string name="console_gestures">DARB · GESTURES</string>
+    <string name="console_athan">DARB · ATHAN</string>
+    <string name="console_prayer_times">DARB · PRAYER TIMES</string>
+    <string name="console_calculation_method">DARB · CALCULATION METHOD</string>
+    <string name="console_hijri_date">DARB · HIJRI DATE</string>
+    <string name="console_weather">DARB · WEATHER</string>
+    <string name="console_auto_launch">DARB · AUTO-LAUNCH</string>
+    <string name="console_home_layout">DARB · HOME LAYOUT</string>
+    <string name="console_widget">DARB · WIDGET</string>
+    <string name="console_backup_export">DARB · BACKUP &amp; EXPORT</string>
+    <string name="console_bug_report">DARB · BUG REPORT</string>
     <string name="midnight">MIDNIGHT</string>
     <string name="auto_by_country">AUTO · BY COUNTRY</string>
     <string name="tip_long_press_an_app_or_a_tab_for_more_ever">Tip: long-press an app or a tab for more. Every gesture is listed in [SYS] → GENERAL.</string>
@@ -859,7 +859,7 @@
     <string name="always_on_home">ALWAYS ON HOME</string>
     <string name="when_needed">WHEN NEEDED</string>
     <string name="always">ALWAYS</string>
-    <string name="console_battery_space_network">CONSOLE · BATTERY, SPACE, NETWORK</string>
+    <string name="console_battery_space_network">DARB · BATTERY, SPACE, NETWORK</string>
     <string name="default_launcher_sections_hidden_apps_widget">DEFAULT LAUNCHER · SECTIONS · HIDDEN APPS · WIDGET</string>
     <string name="hide_from_list">HIDE FROM LIST</string>
     <string name="show_in_list">SHOW IN LIST</string>
@@ -868,7 +868,7 @@
     <string name="hidden_apps_stay_out_of_the_list_and_the_fre">Hidden apps stay out of the list and the frequent row. Type an app\'s full name to open it.</string>
     <string name="s_0_hidden_type_its_full_name_to_open_it">{0} HIDDEN · TYPE ITS FULL NAME TO OPEN IT</string>
     <string name="s_0_back_in_the_list">{0} BACK IN THE LIST</string>
-    <string name="console_hidden_apps">CONSOLE · HIDDEN APPS</string>
+    <string name="console_hidden_apps">DARB · HIDDEN APPS</string>
     <string name="language_haptics_hand_gestures">LANGUAGE · HAPTICS · HAND · GESTURES</string>
     <string name="hand">HAND</string>
     <string name="used_with">USED WITH</string>
@@ -882,7 +882,7 @@
     <string name="thumb">THUMB</string>
     <string name="reading">READING</string>
     <string name="the_letter_strip_in_the_app_list_sits_on_thi">The letter strip in the app list sits on this hand\'s side, and app names can lean towards the thumb.</string>
-    <string name="console_hand">CONSOLE · HAND</string>
+    <string name="console_hand">DARB · HAND</string>
     <string name="qibla_compass">QIBLA · COMPASS</string>
     <string name="qibla_compass_2">Qibla compass</string>
     <string name="qibla">QIBLA</string>

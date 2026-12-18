@@ -22,7 +22,7 @@ object CrashLog {
                 val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
                 val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
                 File(app.filesDir, NAME).writeText(
-                    "Console ${version ?: "?"} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
+                    "Darb ${version ?: "?"} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
                         "${LocalDateTime.now()} · thread ${thread.name}\n\n" + trace.take(20_000) +
                         "\n\nLast actions before the crash:\n" + Trail.snapshot().takeLast(30).joinToString("\n"),
                 )

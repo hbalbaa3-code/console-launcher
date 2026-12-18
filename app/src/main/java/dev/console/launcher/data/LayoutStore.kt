@@ -462,7 +462,7 @@ internal object LayoutCodec {
     }
 
     fun decode(o: JSONObject): LayoutState {
-        require(o.optString("format") == "console-layout") { "Not a Console layout file" }
+        require(o.optString("format") == "console-layout") { "Not a Darb (or Console) layout file" }
         val tabsJson = o.optJSONArray("tabs")
         val tabs: List<Tab> = if (tabsJson != null && tabsJson.length() > 0) {
             (0 until tabsJson.length()).mapNotNull { i ->

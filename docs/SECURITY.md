@@ -27,13 +27,13 @@ Nothing in this list is unused.
 `FOREGROUND_SERVICE_SPECIAL_USE`, the `specialUse` service and the lock layer's boot receiver.
 On first start after the update, its old `lock` preferences file is deleted.
 
-**`INTERNET`: for the weather only (since 0.1.36).** Until then Console had no network access at
+**`INTERNET`: for the weather only (since 0.1.36).** Until then Darb had no network access at
 all. The owner approved adding it for ATMOS, with these limits:
 
 - One HTTPS request to `api.open-meteo.com` (forecast) and one to `air-quality-api.open-meteo.com`
   (dust), every 30 minutes while home is on screen, or when `[UPDATE]` is tapped.
 - The only data sent is the location prayer times use (one place for prayer times and the weather since Dec 2026, AUTO by default), rounded to two decimals (about 1 km). No account,
-  no API key, no identifiers; the User-Agent is just "ConsoleLauncher".
+  no API key, no identifiers; the User-Agent is just "DarbLauncher".
 - Hiding WEATHER in Home Layout stops all requests.
 - Cleartext HTTP is not allowed (target SDK default).
 - Nothing else uses the network: web search still hands the query to the browser, and fonts
@@ -44,7 +44,7 @@ Also deliberately absent: a notification listener, an accessibility service, SMS
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (removed in an earlier build).
 
 **Revocation:** every path above checks the permission before use or catches the failure. **Not yet
-tested on a phone:** revoke each permission while Console runs. See the release checklist.
+tested on a phone:** revoke each permission while Darb runs. See the release checklist.
 
 ## 9.2 Data
 
@@ -87,7 +87,7 @@ carried both keys, stays in the private `console-launcher-private`.
   (`upload.jks`) are Actions secrets (`CONSOLE_KEYSTORE`, `CONSOLE_KEY_PASSWORD`,
   `CONSOLE_UPLOAD_KEYSTORE`, `CONSOLE_UPLOAD_PASSWORD`), decoded by `ci/signing.sh` for each
   build. The owner keeps the files. `*.jks` is in `.gitignore`.
-- **Release assets** (`console.apk`, `console-play.aab`) contain only the public certificates.
+- **Release assets** (`darb.apk`, `darb-play.aab`) contain only the public certificates.
 - **Never commit** a key, a password, a service-account file or a token here.
 
 ## 9.4 Android security boundaries
@@ -105,6 +105,6 @@ carried both keys, stays in the private `console-launcher-private`.
 
 **PendingIntents:** all of them use `FLAG_IMMUTABLE`.
 
-**Lock screen:** Console no longer draws anything over the keyguard (lock layer removed in 0.1.33).
+**Lock screen:** Darb no longer draws anything over the keyguard (lock layer removed in 0.1.33).
 
 **Accessibility services:** none. `SystemActions` only *opens* the accessibility settings screen.

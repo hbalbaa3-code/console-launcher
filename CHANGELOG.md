@@ -3,6 +3,27 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-NEXT (18 Dec 2026)
+
+Console is now **Darb** (درب). Only the name changes: the look, the settings and your layout
+stay as they are, and this build installs over Console like any other update.
+
+- **The name under the icon** is Darb in English and درب in Arabic. Android's home-app picker
+  shows the same.
+- **Every place the app named itself** now says Darb / درب: the welcome screen, the boot
+  readout, the HUD header, settings (`DARB SETTINGS`, `DARB · LOOK`…, and in Arabic
+  «إعدادات درب»، «درب · المظهر»…), the home-app banners and flashes, the version line, the
+  bug report and crash note, the autostart hint on Xiaomi/OPPO/vivo/Huawei/Honor, and the
+  import error. Typing `darb` or `درب` in the drawer opens settings; `console` still works.
+- **Layout exports** are now saved as `darb-layout-DATE.json`. Files exported from Console
+  still import.
+- **Kept on purpose:** the CONSOLE home preset and the "Industrial Telemetry Console" look keep
+  their names (they name a look, not the app). The package id, signing key and code names are
+  unchanged, so updates and old layout files keep working.
+- **Releases** now carry `darb.apk` (was `console.apk`) and are titled "Darb 0.1.N".
+- **Store title** for later: "Darb Launcher" / «درب — شاشتك الرئيسية», in
+  [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+
 ## build-197 (18 Dec 2026)
 
 Console was shaped on one phone, the Galaxy A56. This round makes it fit other phones too,

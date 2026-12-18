@@ -1,19 +1,23 @@
-# Console Launcher
+# Darb Launcher · درب
 
 A home-screen launcher for Android, built natively in Kotlin + Jetpack Compose and tuned for
 the Samsung Galaxy A56 (One UI, Android 15+). The look is an "Industrial Telemetry Console":
 OLED black, 1dp hairline panels, an amber accent, phosphor-green readouts, monochrome app
 glyphs and JetBrains Mono / Space Grotesk type. No feed, no ads, no account.
 
+Darb (درب, a path or way through) is a Retrofit Labs app. It was called Console until build-197;
+the package id, signing key and layout files are unchanged, so a new build installs over Console
+and keeps everything.
+
 This file is the manual for the current build. What changed in each build is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-1. Download `console.apk` (sent in chat, or the latest GitHub Release `build-N`).
+1. Download `darb.apk` (sent in chat, or the latest GitHub Release `build-N`).
 2. Open it on the phone and allow installing from that source if asked.
-3. Make Console the home app: press Home and choose **Console → Always**, or tap `[SET]` on
-   the amber banner, or **Settings → Apps → Choose default apps → Home app → Console**.
+3. Make Darb the home app: press Home and choose **Darb → Always**, or tap `[SET]` on
+   the amber banner, or **Settings → Apps → Choose default apps → Home app → Darb**.
 
 Every build is signed with the same key, so a new APK installs over the old one and keeps your
 tabs, pins, scratchpad and settings.
@@ -65,7 +69,7 @@ the amber `↵` key cap: that's what **Enter** runs.
   name and it still shows. Hide or show one from its long-press menu, or bring it back in
   `[SYS] → HOME → HIDDEN APPS`.
 - **Settings by name**: `wifi`, `bluetooth`, `text size`, `hand`, `hidden apps`… open that
-  setting, Android's or Console's own. `qibla` or `قبلة` opens the qibla compass.
+  setting, Android's or Darb's own. `qibla` or `قبلة` opens the qibla compass.
 - **Auto-launch** (`[SYS] → HOME`, off by default): once you've typed 2+ letters and exactly one
   app matches *by name, word or initials*, it opens by itself, at most once per drawer opening.
   A substring- or fuzzy-only match never auto-launches; keep typing within 0.18 s to cancel.
@@ -190,7 +194,7 @@ is worked out for Cairo and the screen says so.
 
 ## Lock screen
 
-Console uses Samsung's own lock screen. The separate lock layer of earlier builds was removed
+Darb uses Samsung's own lock screen. The separate lock layer of earlier builds was removed
 in 0.1.33: it duplicated the home HUD, needed *Display over other apps* and a permanent service,
 and couldn't replace the secure lock screen anyway.
 
@@ -209,7 +213,7 @@ and couldn't replace the secure lock screen anyway.
   skip) lists apps found, icons cached, layout, battery, network and the next prayer. Motion can
   be turned off; dragging the dock still follows your finger.
 - Arabic text uses IBM Plex Sans Arabic (bundled, matched to each weight).
-- Menus (long-press, tab, widget) are Console panels: card black, square corners, a thin accent
+- Menus (long-press, tab, widget) are Darb panels: card black, square corners, a thin accent
   line, no shadow.
 - Haptics: light tick on the A–Z rail, a click when switching tabs, a firm buzz when arming a
   move, a confirm on launch.
@@ -221,14 +225,14 @@ a burst of edits within 5 seconds becomes one backup. Export/import the whole la
 Pins match by app component, so an exported layout works after a reset or on another phone.
 
 **Moving to a new phone.** A phone-to-phone transfer (a cable, or the maker's transfer app such
-as Smart Switch) brings Console's layout, hidden apps, scratchpad, prayer and weather settings
+as Smart Switch) brings Darb's layout, hidden apps, scratchpad, prayer and weather settings
 and athan recordings. It leaves the home widget behind (add it again), and permissions and the
-default home app are asked for again on the new phone. Cloud backup takes nothing of Console's.
+default home app are asked for again on the new phone. Cloud backup takes nothing of Darb's.
 
 ## Privacy and permissions
 
 No analytics, no accounts. The only network use is the weather: every 30 minutes while home is
-on screen (or when you tap `[UPD]`), Console asks Open-Meteo for the forecast at your location (the
+on screen (or when you tap `[UPD]`), Darb asks Open-Meteo for the forecast at your location (the
 one prayer times use) rounded to about 1 km. No key, no account, nothing else sent. Hide WEATHER in
 `[SYS] → HOME LAYOUT` and nothing is fetched. Web search still hands off to your browser.
 Permissions and why:
@@ -262,7 +266,7 @@ GitHub Actions:
    google/fonts commit into `app/src/main/res/font/`, cutting static weights from the variable fonts.
 2. Runs unit tests and lint, then builds `assemblePersonalRelease` with `versionCode` = run
    number + 100. Run the workflow by hand with **play** ticked to build the Play bundle too.
-3. Publishes Release `build-N` with `console.apk` and the R8 mapping (and `console-play.aab`
+3. Publishes Release `build-N` with `darb.apk` and the R8 mapping (and `darb-play.aab`
    when it was built). Pushes to `fix/**` branches build and test without publishing.
 
 Build errors are copied into a check-run annotation, so they're readable via the API.
@@ -278,8 +282,8 @@ Flavors:
 
 - `personal`: `dev.console.launcher`, signed with the owner's key from the Actions secrets (`ci/signing.sh`).
   This is the phone build.
-- `play`: placeholder package `com.consolelauncher.app`, upload key, AAB. The studio name is
-  still to be decided.
+- `play`: placeholder package `com.consolelauncher.app`, upload key, AAB. The studio is
+  Retrofit Labs; the store title is in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
 Stack: Kotlin 2.5, Compose BOM 2026.12, AGP 9.5 (built-in Kotlin), Gradle 9.9.4 with a checked
 download, compileSdk 37.1, targetSdk 36, minSdk 29. No third-party runtime libraries beyond

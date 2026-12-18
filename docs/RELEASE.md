@@ -14,7 +14,7 @@ time. Pushes queue rather than cancel each other.
 | `lintPersonalRelease` | Full lint (`abortOnError`); counts and the top issues appear as a "Lint" notice | **Yes** |
 | Report build errors | Compiler errors and failing tests go into an `::error` annotation | — |
 | Test summary | A "Unit tests" notice with run, failed, error and skipped counts | — |
-| Publish release | A separate job, `main` only, the only one allowed to write: release `build-N`, titled "Console 0.1.N", with `console.apk` and `console-play.aab`; keeps the newest 20 releases | — |
+| Publish release | A separate job, `main` only, the only one allowed to write: release `build-N`, titled "Darb 0.1.N", with `darb.apk` and `darb-play.aab`; keeps the newest 20 releases | — |
 
 **Versions:**
 - `versionCode` is the Actions run number plus 100, and never below the newest `build-N` release plus 1.

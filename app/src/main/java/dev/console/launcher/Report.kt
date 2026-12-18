@@ -30,10 +30,10 @@ object Report {
         fun granted(p: String) = if (ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) "yes" else "no"
         val now = System.currentTimeMillis()
         return buildString {
-            appendLine("CONSOLE REPORT · ${LocalDateTime.now().withNano(0)}")
+            appendLine("DARB REPORT · ${LocalDateTime.now().withNano(0)}")
             appendLine()
             appendLine("== Device")
-            appendLine("Console $version (${ctx.packageName})")
+            appendLine("Darb $version (${ctx.packageName})")
             appendLine("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) · ${Build.DISPLAY}")
             appendLine("Screen ${cfg.screenWidthDp}×${cfg.screenHeightDp} dp · density ${dm.density} · font scale ${cfg.fontScale} · locale ${cfg.locales[0]}")
             appendLine()
