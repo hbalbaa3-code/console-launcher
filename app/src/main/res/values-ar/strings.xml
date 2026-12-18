@@ -186,6 +186,7 @@
     <string name="tonight_tomorrow">الليلة وغدًا</string>
     <string name="tmrw">غدًا</string>
     <string name="s_0_more">+{0} أخرى</string>
+    <string name="plus_0">+{0}</string>
     <string name="storms_now_until_0_stay_in">عواصف الآن · حتى {0} · ابقَ بالداخل</string>
     <string name="storms_0_1_stay_in">عواصف {0}–{1} · ابقَ بالداخل</string>
     <string name="rain_on_and_off_all_day_umbrella">مطر متقطع طوال اليوم · مظلة</string>

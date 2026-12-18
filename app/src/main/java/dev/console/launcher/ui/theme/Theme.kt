@@ -163,6 +163,21 @@ object Palette {
      * small text); still clearly quieter than [Dim].
      */
     val Faint: Color get() = pick(night(Color(0xFF8D95A4), NIGHT_FAINT), Color(0xFF55534D), Color(0xFFA09E97))
+    /**
+     * The grey INK icons: the art's own light and dark, squeezed into this range of grey
+     * (0 = black, 1 = white), so every part of an icon stands out from the page.
+     *
+     * PAPER: the lightest part (often an icon's white background) becomes grey #7A, 3.8:1 on
+     * the paper (#F3F1EA), 3.5:1 on a card and 3.1:1 on a raised card; the dark parts stay
+     * dark. Touched: lighter end #66, 4.2:1 even on a raised card. NIGHT: the darkest part lifts to #6B, 4.0:1 on black and
+     * 3.3:1 on a raised card (#1A1A1A); the light parts stay light. Touched: from #8C, 5.2:1.
+     * ContrastTest checks all of it at 3:1 (artwork, not text).
+     */
+    fun inkIconRange(active: Boolean): ClosedFloatingPointRange<Float> = when (look) {
+        Look.PAPER -> 0f..(if (active) 0.40f else 0.48f)
+        Look.NIGHT -> (if (active) 0.55f else 0.42f)..1f
+        Look.TELEMETRY -> 0f..1f
+    }
     /** Red on the console; on an INK page alerts are ink too and read by weight and wording. */
     val Alert: Color get() = pick(Color(0xFFFF5F52), Color(0xFF000000), Color(0xFFFFFFFF))
     /**

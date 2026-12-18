@@ -196,6 +196,7 @@
     <string name="tonight_tomorrow">TONIGHT &amp; TOMORROW</string>
     <string name="tmrw">TMRW</string>
     <string name="s_0_more">+{0} MORE</string>
+    <string name="plus_0">+{0}</string>
     <string name="storms_now_until_0_stay_in">STORMS NOW · UNTIL {0} · STAY IN</string>
     <string name="storms_0_1_stay_in">STORMS {0}–{1} · STAY IN</string>
     <string name="rain_on_and_off_all_day_umbrella">RAIN ON AND OFF ALL DAY · UMBRELLA</string>

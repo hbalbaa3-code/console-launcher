@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.console.launcher.data.AppEntry
 import dev.console.launcher.ui.theme.LocalType
+import dev.console.launcher.ui.theme.Look
 import dev.console.launcher.ui.theme.Palette
 import dev.console.launcher.ui.theme.Shapes
 import androidx.compose.ui.geometry.Rect as ComposeRect
@@ -72,14 +73,15 @@ private fun luminanceTo(color: Color, gain: Float): ColorMatrix {
 }
 
 /**
- * Greyscale with a little extra contrast, the way an E-Ink panel renders artwork: luminance
- * only, mid-greys pushed apart so icons stay crisp on the page.
+ * Greyscale for the INK looks: luminance only, mapped into [range] (see Palette.inkIconRange),
+ * so icons read on the cream page as well as on black.
  */
-private fun inkGrey(contrast: Float): ColorMatrix {
-    val off = (1f - contrast) * 127.5f
-    val r = 0.2126f * contrast
-    val g = 0.7152f * contrast
-    val b = 0.0722f * contrast
+private fun inkGrey(range: ClosedFloatingPointRange<Float>): ColorMatrix {
+    val span = range.endInclusive - range.start
+    val off = range.start * 255f
+    val r = 0.2126f * span
+    val g = 0.7152f * span
+    val b = 0.0722f * span
     return ColorMatrix(
         floatArrayOf(
             r, g, b, 0f, off,
@@ -153,8 +155,9 @@ private val glyphActive = HashMap<Color, ColorFilter>()
 private fun GlyphActive(): ColorFilter = glyphActive.getOrPut(Palette.Amber) { ColorFilter.tint(Palette.Amber) }
 private val fullIdle = HashMap<Color, ColorFilter>()
 private fun FullIdle(): ColorFilter = fullIdle.getOrPut(Palette.Amber) { ColorFilter.colorMatrix(liftedMono(idleTint(), 0.35f)) }
-private val GreyIdle = ColorFilter.colorMatrix(inkGrey(1.12f))
-private val GreyActive = ColorFilter.colorMatrix(inkGrey(1.45f))
+private val greyFilters = HashMap<Pair<Look, Boolean>, ColorFilter>()
+private fun Grey(active: Boolean): ColorFilter =
+    greyFilters.getOrPut(Palette.look to active) { ColorFilter.colorMatrix(inkGrey(Palette.inkIconRange(active))) }
 private val inkGlyph = HashMap<Color, ColorFilter>()
 private fun InkGlyph(c: Color): ColorFilter = inkGlyph.getOrPut(c) { ColorFilter.tint(c) }
 private val fullActive = HashMap<Color, ColorFilter>()
@@ -197,7 +200,7 @@ fun AppIcon(app: AppEntry, size: Dp, active: Boolean, modifier: Modifier = Modif
             mode == "color" -> null
             // INK looks: ink-tinted glyphs, everything else through the greyscale matrix.
             mode == "glyph" && current.isGlyph -> InkGlyph(if (active) Palette.Amber else Palette.Text)
-            mode == "grey" || mode == "glyph" -> if (active) GreyActive else GreyIdle
+            mode == "grey" || mode == "glyph" -> Grey(active)
             current.isGlyph && active -> GlyphActive()
             current.isGlyph -> GlyphIdle()
             active -> FullActive()

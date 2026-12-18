@@ -81,4 +81,19 @@ class ContrastTest {
         assertTrue("amber unchanged at night", Palette.Amber == dayAmber)
         assertTrue("OLED black stays", Palette.Canvas == Color.Black)
     }
+
+    /** Grey INK icons: the art's lightest part on the page, its darkest part at night, at least 3:1 (artwork). */
+    @Test fun inkIconsStandOutFromThePage() {
+        for (look in listOf(Look.PAPER, Look.NIGHT)) for (active in listOf(false, true)) {
+            Palette.look = look
+            val range = Palette.inkIconRange(active)
+            // On paper the light end is the one that could vanish, at night the dark end.
+            val edge = if (look == Look.PAPER) range.endInclusive else range.start
+            val grey = Color(edge, edge, edge)
+            for ((name, bg) in listOf("canvas" to Palette.Canvas, "card" to Palette.Card, "raised" to Palette.CardRaised)) {
+                val r = ratio(grey, bg)
+                assertTrue("$look icon (active=$active) on $name is ${"%.2f".format(r)}", r >= 3.0)
+            }
+        }
+    }
 }

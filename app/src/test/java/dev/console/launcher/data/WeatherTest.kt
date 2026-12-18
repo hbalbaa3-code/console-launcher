@@ -197,4 +197,23 @@ class WeatherTest {
         assertTrue(Weather.isDueFor(legacy, tenMin, 31.20, 29.92))
         assertTrue(Weather.isDueFor(null, 0L, 31.20, 29.92))
     }
+
+    @Test fun homeShowsOneLineAndCountsTheRest() {
+        val red = OutlookLine("STORMS NOW · UNTIL {0} · STAY IN", listOf("16:00"), 2)
+        val amber = OutlookLine("UV {0} AT {1} · SUNSCREEN, HAT", listOf("7", "12:00"), 1)
+        val green = OutlookLine("UV {0} AT {1} · SHADE AT MIDDAY", listOf("4", "12:00"), 0)
+        assertEquals(listOf(amber) to 1, Weather.homeLines(listOf(amber, green)))
+        assertEquals(listOf(red) to 2, Weather.homeLines(listOf(red, amber, green)))
+        assertEquals(listOf(green) to 0, Weather.homeLines(listOf(green)))
+        assertEquals(emptyList<OutlookLine>() to 0, Weather.homeLines(emptyList()))
+    }
+
+    @Test fun homeNeverLeavesARedLineBehind() {
+        val red1 = OutlookLine("STORMS NOW · UNTIL {0} · STAY IN", listOf("16:00"), 2)
+        val red2 = OutlookLine("AIR VERY UNHEALTHY {0} · {1} · STAY IN, MASK OUT", listOf("210", "x"), 2)
+        val amber = OutlookLine("UV {0} AT {1} · SUNSCREEN, HAT", listOf("7", "12:00"), 1)
+        val (shown, others) = Weather.homeLines(listOf(red1, red2, amber))
+        assertEquals(listOf(red1, red2), shown)
+        assertEquals(1, others)
+    }
 }

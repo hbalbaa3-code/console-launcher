@@ -171,6 +171,18 @@ object Weather {
     }
 
     /**
+     * The home card's share of the outlook: the most important line, or every red line when
+     * there are several (a red line is never left to the sheet), and how many others wait in
+     * the full weather sheet. [lines] come sorted, most important first, as [outlook] gives them.
+     */
+    fun homeLines(lines: List<OutlookLine>): Pair<List<OutlookLine>, Int> {
+        if (lines.isEmpty()) return emptyList<OutlookLine>() to 0
+        val red = lines.filter { it.level >= 2 }
+        val shown = if (red.size > 1) red else listOf(lines.maxBy { it.level })
+        return shown to (lines.size - shown.size)
+    }
+
+    /**
      * What's coming, in plain words, for planning the day. Before 17:00 it covers the rest of
      * today; from 17:00, tonight and tomorrow until 21:00. [clock] formats a time (the caller
      * adds "TMRW" for tomorrow and follows the 12/24 h setting). Most important first.

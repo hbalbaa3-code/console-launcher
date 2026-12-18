@@ -133,16 +133,23 @@ fun AtmosPanel(
             if (w == null || full.sumOf { it.height } <= maxH) {
                 take(full)
                 if (w != null) {
-                    // Every heads-up line that fits, in order; if some don't, the last line
-                    // says how many more are in the sheet.
-                    val rows = lines.mapIndexed { i, l -> one("line$i") { Box(Modifier.padding(top = if (i == 0) 6.dp else 3.dp, end = 8.dp)) { OutlookRow(l) } } }
+                    // One advice line on home (every red one if there are several), with the
+                    // count of the rest; all of them are in the weather sheet.
+                    val (homeLines, others) = Weather.homeLines(lines)
+                    val rows = homeLines.mapIndexed { i, l ->
+                        one("line$i") {
+                            Box(Modifier.padding(top = if (i == 0) 6.dp else 3.dp, end = 8.dp)) {
+                                OutlookRow(l, more = if (i == homeLines.lastIndex) others else 0)
+                            }
+                        }
+                    }
                     var shown = 0
                     while (shown < rows.size && used + rows[shown].sumOf { it.height } <= maxH) {
                         take(rows[shown]); shown++
                     }
                     if (shown < rows.size) {
-                        val more = one("more${rows.size - shown}") {
-                            HudText(tr(R.string.s_0_more_tap, rows.size - shown), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
+                        val more = one("more${rows.size - shown + others}") {
+                            HudText(tr(R.string.s_0_more_tap, rows.size - shown + others), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
                         }
                         // Make room for it by leaving out one more line if needed.
                         while (shown > 0 && used + more.sumOf { it.height } > maxH) {
@@ -158,9 +165,9 @@ fun AtmosPanel(
                     } else maxed = true
                 } else maxed = true
             } else {
-                val compact = one("compact") { Column { AtmosHeader(state, place, now, onUpdate); AtmosLine(w, lines.firstOrNull()) } }
+                val compact = one("compact") { Column { AtmosHeader(state, place, now, onUpdate); AtmosLine(w, lines.firstOrNull(), (lines.size - 1).coerceAtLeast(0)) } }
                 if (compact.sumOf { it.height } <= maxH) take(compact)
-                else take(one("mini") { Box(Modifier.padding(top = 6.dp)) { AtmosLine(w, lines.firstOrNull()) } })
+                else take(one("mini") { Box(Modifier.padding(top = 6.dp)) { AtmosLine(w, lines.firstOrNull(), (lines.size - 1).coerceAtLeast(0)) } })
             }
             val result = maxed
             val h = used.coerceAtMost(maxH).coerceAtLeast(c.minHeight)
@@ -253,7 +260,7 @@ internal fun placeOptions(place: String): List<String> {
  * glyph · 22° · FAIR · ▲ RAIN 14:00–16:00 · UMBRELLA (ellipsized). Tap the panel for the rest.
  */
 @Composable
-private fun AtmosLine(w: WeatherData, first: dev.console.launcher.data.OutlookLine?) {
+private fun AtmosLine(w: WeatherData, first: dev.console.launcher.data.OutlookLine?, more: Int = 0) {
     val type = LocalType.current
     Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         SkyGlyph(w.sky, w.isDay, 18.dp)
@@ -272,7 +279,7 @@ private fun AtmosLine(w: WeatherData, first: dev.console.launcher.data.OutlookLi
                 else -> Palette.Dim
             }
             FitText(
-                listOf((if (first.level == 0) "● " else "▲ ") + tr(first.text, *first.args.toTypedArray())),
+                listOf((if (first.level == 0) "● " else "▲ ") + tr(first.text, *first.args.toTypedArray()) + (if (more > 0) "  " + tr(R.string.plus_0, more) else "")),
                 style = type.readoutLabel.copy(color = c),
                 maxLines = 3,
                 modifier = Modifier.weight(1f, fill = false),
@@ -300,7 +307,7 @@ private fun OutlookBlock(o: dev.console.launcher.data.Outlook, max: Int) {
 }
 
 @Composable
-private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boolean = false) {
+private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boolean = false, more: Int = 0) {
     val type = LocalType.current
     val c = when (l.level) {
         2 -> Palette.Alert
@@ -315,7 +322,13 @@ private fun OutlookRow(l: dev.console.launcher.data.OutlookLine, singleLine: Boo
             style = type.monoSmall.copy(color = if (l.level == 0) Palette.Dim else Palette.Text),
             maxLines = if (singleLine) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
+            modifier = if (more > 0) Modifier.weight(1f, fill = false) else Modifier,
         )
+        if (more > 0) {
+            Spacer(Modifier.width(6.dp))
+            // The other lines, waiting in the weather sheet.
+            HudText(tr(R.string.plus_0, more), style = type.monoSmall.copy(color = Palette.Faint), maxLines = 1, softWrap = false)
+        }
     }
 }
 
