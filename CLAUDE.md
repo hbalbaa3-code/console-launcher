@@ -1,6 +1,6 @@
 # Darb launcher (formerly Console) — working notes
 
-Darb (درب) is the app's name since build-198; it was Console before. Internal names (package
+Darb (درب) is the app's name since build-200; it was Console before. Internal names (package
 `dev.console.launcher`, `console_*` string ids, `console:*` settings ids, the `console-layout`
 file format, CI secret names) keep "console" on purpose: renaming them would break updates or
 old files. User-facing text says Darb / درب; the "Telemetry Console" look keeps its name, and the
