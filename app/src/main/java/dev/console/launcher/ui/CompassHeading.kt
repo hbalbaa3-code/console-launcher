@@ -70,6 +70,8 @@ internal fun rememberHeading(lat: Double, lng: Double, active: Boolean = true): 
         val field = FloatArray(3)
         var haveGravity = false
         var haveField = false
+        val standing = FloatArray(9)
+        var upright = false
         // Smoothed as a unit vector so 359° and 1° average to 0°, not 180°.
         var sx = 0.0
         var sy = 0.0
@@ -93,6 +95,15 @@ internal fun rememberHeading(lat: Double, lng: Double, active: Boolean = true): 
                 else -> System.arraycopy(rotation, 0, matrix, 0, 9)
             }
             SensorManager.getOrientation(matrix, angles)
+            // Held upright, the flat-phone heading is ill-defined and swings at the smallest
+            // shake: use where the back of the phone points instead (with some hysteresis, so
+            // it doesn't flick between the two near the switch).
+            val tilt = Math.toDegrees(kotlin.math.abs(angles[1].toDouble()))
+            upright = if (upright) tilt > 45.0 else tilt > 55.0
+            if (upright) {
+                SensorManager.remapCoordinateSystem(matrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, standing)
+                SensorManager.getOrientation(standing, angles)
+            }
             return angles[0].toDouble()
         }
 

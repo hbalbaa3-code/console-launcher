@@ -548,6 +548,12 @@ class JourneyTest {
         val dm = ctx.resources.displayMetrics
         val cfg = ctx.resources.configuration
         robot.note("  screen ${dm.widthPixels}x${dm.heightPixels} px · ${cfg.screenWidthDp}x${cfg.screenHeightDp} dp · font ${cfg.fontScale} · API ${android.os.Build.VERSION.SDK_INT}")
+        val sm = ctx.getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val kinds = listOf(
+            android.hardware.Sensor.TYPE_ROTATION_VECTOR to "rotation", android.hardware.Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR to "geomagnetic",
+            android.hardware.Sensor.TYPE_ACCELEROMETER to "accel", android.hardware.Sensor.TYPE_MAGNETIC_FIELD to "magnet", android.hardware.Sensor.TYPE_GYROSCOPE to "gyro",
+        ).filter { sm.getDefaultSensor(it.first) != null }.joinToString(" ") { it.second }
+        robot.note("  sensors: $kinds · orientation ${cfg.orientation}")
         fun check(where: String) {
             rule.waitForIdle()
             Thread.sleep(400)

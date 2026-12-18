@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -155,7 +156,13 @@ fun ScratchLine(text: String, math: Boolean, onOpen: () -> Unit, modifier: Modif
         BasicText(tr(R.string.scratch), style = type.header)
         Spacer(Modifier.width(10.dp))
         if (summary == null) {
-            BasicText(tr(R.string.log_a_thought), style = type.mono.copy(color = Palette.Faint), maxLines = 1, modifier = Modifier.weight(1f))
+            BasicText(
+                tr(R.string.log_a_thought), style = type.mono.copy(color = Palette.Faint), maxLines = 1, softWrap = false,
+                modifier = Modifier.weight(1f),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = type.micro.fontSize, maxFontSize = type.mono.fontSize, stepSize = 0.5.sp,
+                ),
+            )
         } else {
             BasicText(summary.first, style = type.mono, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             summary.second?.let {
