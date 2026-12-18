@@ -163,7 +163,7 @@ private fun QiblaContent(vm: LauncherViewModel) {
                 if (h.noSensor) {
                     BasicText(
                         tr(R.string.this_phone_has_no_compass_face_0_from_north, uiDigits(qibla.roundToInt().toString())),
-                        style = type.body.copy(textAlign = TextAlign.Center),
+                        style = type.prose.copy(textAlign = TextAlign.Center),
                     )
                 } else {
                     val turn = h.degrees?.let { Qibla.turn(it, qibla) }

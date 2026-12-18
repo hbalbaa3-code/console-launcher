@@ -249,8 +249,8 @@ private class TypefaceFont(val typeface: android.graphics.Typeface, override val
 
 @Immutable
 /**
- * One type scale, seven sizes (at ×1.0): display 44, title 24, value 16, body 14, label 11,
- * micro 10, and app names in Space Grotesk at 16 (drawer) and 11 (dock). Nothing is under
+ * One type scale (at ×1.0): display 44, title 24, value 16, body 14, prose 13 (sentences, in
+ * the sans face), label 11, micro 10, and app names in Space Grotesk at 16 (drawer) and 11 (dock). Nothing is under
  * 10 sp. Every size is multiplied by [scale] (the TEXT SIZE setting).
  *
  * The old style names stay so every screen keeps compiling; each now points at a scale size.
@@ -270,6 +270,12 @@ class ConsoleType(fonts: ConsoleFonts, val scale: Float, private val arabic: Boo
     val body = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (14f * k).sp, color = Palette.Text, lineHeight = (19f * k).sp)
     val label = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (11f * k).sp, letterSpacing = track(1.1f), color = Palette.Faint)
     val micro = TextStyle(fontFamily = fonts.mono, fontWeight = FontWeight.Normal, fontSize = (10f * k).sp, color = Palette.Faint)
+    /**
+     * Sentences: anything that can run past one line (setup, help under settings, the weather
+     * explanations) is set in the sans face, in normal case. Mono capitals stay for labels,
+     * values, numbers and buttons, where the instrument look belongs.
+     */
+    val prose = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Normal, fontSize = (13f * k).sp, color = Palette.Text, lineHeight = (19f * k).sp)
 
     // ---- the names every screen uses, mapped onto the scale ----
     val clock = display

@@ -456,32 +456,45 @@ private fun DrawerContent(vm: LauncherViewModel, index: AppIndex, layout: Layout
                 }
             }
         }
-        // Status register
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                when {
-                    pick != null -> tr(R.string.assign_0_1, layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
-                    command != null -> tr(R.string.command)
-                    else -> tr(R.string.index)
-                },
-                style = type.header.copy(color = if (pick != null || command != null) Palette.Amber else Palette.Dim),
-            )
-            Spacer(Modifier.weight(1f))
-            val flash = vm.flash
-            if (command != null) {
-                if (flash != null) {
-                    BasicText(flash.text, style = type.monoSmall.copy(color = if (flash.alert) Palette.Alert else Palette.Phosphor), maxLines = 1)
-                }
-            } else {
-                val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
+        // Status register. A tip in command mode gets its own line under the label (two lines at
+        // most), so a long tip never runs into COMMAND; the count/hint on the right keeps a fixed
+        // gap and shrinks before the label does.
+        val flash = vm.flash
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(
                     when {
-                        numberQuery != null && results.isEmpty() -> tr(R.string.number_enter_opens_the_dialer)
-                        none -> tr(R.string.no_app_enter_searches_the_web)
-                        results.isEmpty() && query.isNotEmpty() -> tr(R.string.no_app)
-                        else -> uiDigits("${results.size}/${index.apps.size}")
+                        pick != null -> tr(R.string.assign_0_1, layout.tab(pick.tabId)?.name ?: "TAB", (pick.slot + 1).toString().padStart(2, '0'))
+                        command != null -> tr(R.string.command)
+                        else -> tr(R.string.index)
                     },
-                    style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
+                    style = type.header.copy(color = if (pick != null || command != null) Palette.Amber else Palette.Dim),
+                    maxLines = 1,
+                )
+                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.weight(1f))
+                if (command == null) {
+                    val none = results.isEmpty() && actions.isEmpty() && query.isNotEmpty()
+                    BasicText(
+                        when {
+                            numberQuery != null && results.isEmpty() -> tr(R.string.number_enter_opens_the_dialer)
+                            none -> tr(R.string.no_app_enter_searches_the_web)
+                            results.isEmpty() && query.isNotEmpty() -> tr(R.string.no_app)
+                            else -> uiDigits("${results.size}/${index.apps.size}")
+                        },
+                        style = type.monoSmall.copy(color = if (results.isEmpty() && query.isNotEmpty()) Palette.Amber else Palette.Phosphor),
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+            if (command != null && flash != null) {
+                BasicText(
+                    flash.text,
+                    style = type.monoSmall.copy(color = if (flash.alert) Palette.Alert else Palette.Phosphor),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

@@ -222,7 +222,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     BasicText(
                         tr(R.string.the_letter_strip_in_the_app_list_sits_on_thi),
-                        style = type.body.copy(color = Palette.Dim),
+                        style = type.prose.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                 }
@@ -285,7 +285,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     BasicText(
                         tr(R.string.minimal_clock_prayer_and_dock_console_adds_t),
-                        style = type.body.copy(color = Palette.Dim),
+                        style = type.prose.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     dev.console.launcher.data.HomeSection.entries.forEach { sec ->
@@ -311,7 +311,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     }
                     BasicText(
                         tr(R.string.hidden_apps_stay_out_of_the_list_and_the_fre),
-                        style = type.body.copy(color = Palette.Dim),
+                        style = type.prose.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                 }
@@ -416,7 +416,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     PlaceLine(vm, prayer, jump = "weatherplace", askLocation = askLocation)
                     BasicText(
                         tr(R.string.updates_every_30_minutes_while_home_is_on_sc),
-                        style = type.body.copy(color = Palette.Dim),
+                        style = type.prose.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                 }
@@ -439,7 +439,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     PlaceLine(vm, prayer, jump = "location", askLocation = askLocation)
                     BasicText(
                         tr(R.string.auto_checks_your_place_while_home_is_on_scre),
-                        style = type.body.copy(color = Palette.Dim),
+                        style = type.prose.copy(color = Palette.Dim),
                         modifier = Modifier.padding(end = 10.dp, bottom = 4.dp),
                     )
                     val methods = listOf("auto") + PrayerMethod.entries.map { it.key }
@@ -595,7 +595,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                             ok = a != null, valueColorDim = true,
                         )
                         if (anySound) {
-                            BasicText(tr(R.string.to_stop_the_athan_use_the_notification_butto), style = type.body.copy(color = Palette.Dim), modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                            BasicText(tr(R.string.to_stop_the_athan_use_the_notification_butto), style = type.prose.copy(color = Palette.Dim), modifier = Modifier.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
                         }
                         // What the athan actually did, newest first: armed / arrived / played / skipped.
                         Line(tr(R.string.athan_log), if (athanLog.isEmpty()) tr(R.string.empty) else tr(R.string.last_0, minOf(athanLog.size, 12)), ok = true, valueColorDim = true) {

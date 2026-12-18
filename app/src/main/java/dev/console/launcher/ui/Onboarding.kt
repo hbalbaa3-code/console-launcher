@@ -173,7 +173,7 @@ private fun Title(text: String, sub: String) {
     val type = LocalType.current
     BasicText(text, style = type.title.copy(fontWeight = FontWeight.Bold), modifier = Modifier.background(Palette.Canvas))
     Spacer(Modifier.height(10.dp))
-    BasicText(sub, style = type.mono.copy(color = Palette.Dim), modifier = Modifier.backing())
+    BasicText(sub, style = type.prose.copy(color = Palette.Dim), modifier = Modifier.backing())
     Spacer(Modifier.height(24.dp))
 }
 
@@ -185,7 +185,7 @@ private fun WelcomeStep() {
     Spacer(Modifier.height(28.dp))
     BasicText(
         tr(R.string.a_fast_quiet_home_screen_your_apps_in_tabs_l),
-        style = type.mono,
+        style = type.prose.copy(fontSize = type.prose.fontSize * 1.15f, lineHeight = type.prose.lineHeight * 1.15f),
         modifier = Modifier.backing(),
     )
     Spacer(Modifier.height(24.dp))
@@ -206,7 +206,7 @@ private fun WelcomeStep() {
     rows.forEach { (k, v) ->
         Row(Modifier.padding(vertical = 5.dp).backing()) {
             BasicText(k, style = labelStyle, softWrap = false, modifier = Modifier.width(labelW))
-            BasicText(v, style = type.monoSmall.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            BasicText(v, style = type.prose, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -274,7 +274,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
             }
             BasicText(
                 tr(R.string.use_mine_checks_the_phone_s_rough_location_n),
-                style = type.readoutLabel.copy(color = Palette.Dim),
+                style = type.prose.copy(color = Palette.Dim),
                 modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(Modifier.height(6.dp))
@@ -351,7 +351,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
             }
             if (all != null && all != AlertMode.OFF && !dev.console.launcher.athan.Athan.canExact(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(tr(R.string.allow_exact_alarms_so_it_plays_on_the_minute), style = type.readoutLabel.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
+                    BasicText(tr(R.string.allow_exact_alarms_so_it_plays_on_the_minute), style = type.prose.copy(color = Palette.Amber), modifier = Modifier.weight(1f))
                     BracketButton(tr(R.string.allow), onClick = {
                         runCatching {
                             ctx.startActivity(
@@ -370,7 +370,7 @@ private fun PrayerStep(vm: LauncherViewModel) {
         Spacer(Modifier.height(8.dp))
         BasicText(
             tr(R.string.fine_tune_minutes_to_match_your_masjid_or_ch),
-            style = type.readoutLabel.copy(color = Palette.Dim),
+            style = type.prose.copy(color = Palette.Dim),
             modifier = Modifier.backing(),
         )
     }
@@ -477,14 +477,14 @@ private fun GuideStep() {
         ).forEach { (k, v) ->
             Row(Modifier.padding(vertical = 6.dp)) {
                 BasicText(k, style = type.monoSmall.copy(color = Palette.Amber), modifier = Modifier.weight(0.9f))
-                BasicText(v, style = type.monoSmall.copy(color = Palette.Text), modifier = Modifier.weight(1.1f))
+                BasicText(v, style = type.prose, modifier = Modifier.weight(1.1f))
             }
         }
     }
     Spacer(Modifier.height(12.dp))
     BasicText(
         tr(R.string.your_first_tab_starts_with_the_phone_s_own_e),
-        style = type.readoutLabel.copy(color = Palette.Dim),
+        style = type.prose.copy(color = Palette.Dim),
         modifier = Modifier.backing(),
     )
 }

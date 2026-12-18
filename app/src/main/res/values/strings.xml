@@ -313,7 +313,7 @@
     <string name="full_athan_built_in_fajr_has_its_own">FULL ATHAN · BUILT IN, FAJR HAS ITS OWN</string>
     <string name="notification_only">NOTIFICATION ONLY</string>
     <string name="mixed_see_sys_athan">MIXED · SEE [SYS] → ATHAN</string>
-    <string name="allow_exact_alarms_so_it_plays_on_the_minute">ALLOW EXACT ALARMS SO IT PLAYS ON THE MINUTE</string>
+    <string name="allow_exact_alarms_so_it_plays_on_the_minute">Allow exact alarms so it plays on the minute.</string>
     <string name="insert_0">Insert {0}</string>
     <string name="open_alarms">Open alarms</string>
     <string name="open_battery_usage">Open battery usage</string>

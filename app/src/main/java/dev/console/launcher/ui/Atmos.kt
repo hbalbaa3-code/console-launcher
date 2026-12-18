@@ -593,7 +593,7 @@ private fun WindArrow(from: Int, size: Dp) {
 @Composable
 private fun GaugeDetail(e: Explanation, label: String, value: String, onClose: () -> Unit) {
     val type = LocalType.current
-    val body = type.listLabel.copy(fontSize = (13f * type.scale).sp, lineHeight = (19f * type.scale).sp, color = Palette.Text)
+    val body = type.prose
     val tone = when (e.severity) { 2 -> Palette.Alert; 1 -> Palette.Amber; else -> Palette.Phosphor }
     fun say(s: Says) = tr(s.text, *s.args.map { tr(it) }.toTypedArray())
     Column(
