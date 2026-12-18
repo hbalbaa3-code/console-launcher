@@ -3,6 +3,38 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-197 (18 Dec 2026)
+
+Console was shaped on one phone, the Galaxy A56. This round makes it fit other phones too,
+with the A56 looking and behaving as before, and puts a live compass in the prayer details.
+
+- **A live qibla compass in the prayer details.** Tap the prayer bar: next to the qibla line a
+  small dial shows north (`N` / `ش`) and an arrow that points to the qibla as you turn, with
+  how far to turn left or right. It reads true north (the compass corrected for your place's
+  magnetic declination), runs only while the details are open, asks for a figure of eight
+  when it is unsure, and stays steady when the phone is held upright. A phone with no compass
+  says so and keeps the degrees. The full qibla screen marks north too.
+- **Small and very tall screens, big text.** Tested on 7 set-ups (360 dp phones, a tall
+  cutout phone, a hole-punch phone, three-button navigation, Android 10, a tablet) in English
+  and Arabic, with Android's and Console's own text sizes turned up. Labels that were cut now
+  get a little smaller or take a second line: the last third of the night (cut at text size
+  1.3 even on the A56), the Cairo-times warning, prayer names and times, the one-line prayer
+  header, the scratchpad hint, app names on dock tiles and the choice buttons in settings.
+  Prayer times always keep a gap between them. When the open prayer details are taller than
+  the room home has, they scroll into view.
+- **Home on tall screens no longer redraws non-stop.** Home could flip between its two grown
+  sizes about a hundred times a second when the weather card and the tall dock both wanted
+  the room. It now settles on one.
+- **Tablets and unfolded phones** get Console as a centred column up to 600 dp wide; phones
+  keep their full width.
+- **Other makers.** On Xiaomi, OPPO, vivo, Huawei and Honor, settings show an `AUTOSTART`
+  line with `[OPEN]`, so the athan still comes after a restart. The clock shortcut knows more
+  makers' clock apps.
+- **Android 10:** AUTO location asks for one fix instead of waiting for a last known place.
+- **Device tests** can now run on another screen size, density, font scale, Android version,
+  cutout and navigation mode (`device-test.yml` inputs), and the robot checks every screen
+  for cut text.
+
 ## build-184 (18 Dec 2026)
 
 A polish round: calmer type, clearer buttons, a softer night.
