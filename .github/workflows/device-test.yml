@@ -18,12 +18,28 @@ on:
       seed:
         description: Monkey seed (blank = random)
         default: ''
+      screen:
+        description: Another phone's screen as WIDTHxHEIGHT@DPI, e.g. 720x1280@320 (blank = Pixel 6)
+        default: ''
+      font:
+        description: Android's own font scale, e.g. 1.3 (blank = 1)
+        default: ''
+      api:
+        description: Android API level of the emulator, e.g. 29 for Android 10 (blank = 35)
+        default: ''
+      cutout:
+        description: Emulated cutout (corner, double, tall, hole, waterfall; blank = none)
+        default: ''
+      nav:
+        description: Navigation bar (threebutton or gestural; blank = emulator default)
+        default: ''
 
 permissions:
   contents: read
 
+# One run per screen set-up, so several phones can be tested side by side.
 concurrency:
-  group: device-test-${{ github.ref }}
+  group: device-test-${{ github.ref }}-${{ inputs.screen }}-${{ inputs.font }}-${{ inputs.api }}-${{ inputs.cutout }}-${{ inputs.nav }}
   cancel-in-progress: true
 
 jobs:
@@ -33,6 +49,11 @@ jobs:
       journeys: ${{ inputs.journeys }}
       events: ${{ inputs.events }}
       seed: ${{ inputs.seed }}
+      screen: ${{ inputs.screen }}
+      font: ${{ inputs.font }}
+      api: ${{ inputs.api }}
+      cutout: ${{ inputs.cutout }}
+      nav: ${{ inputs.nav }}
 
   # The report also goes to the "device-report" pre-release. A separate job, so only it gets
   # write access, and only after the emulator (and its third-party action) is done.

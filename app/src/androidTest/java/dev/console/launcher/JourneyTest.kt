@@ -535,4 +535,76 @@ class JourneyTest {
         }
         assertTrue("cut text:\n" + cut.joinToString("\n"), cut.isEmpty())
     }
+
+    /**
+     * Any phone: run with the Device test's screen, font, api, cutout and nav inputs. Home, the
+     * open prayer card with its live qibla compass, settings, search and the qibla screen, in
+     * both languages at two text sizes. Nothing may be cut, and the dock's console bar must sit
+     * fully on screen above the navigation bar.
+     */
+    @Test fun j18_devices() {
+        home()
+        val problems = mutableListOf<String>()
+        val dm = ctx.resources.displayMetrics
+        val cfg = ctx.resources.configuration
+        robot.note("  screen ${dm.widthPixels}x${dm.heightPixels} px · ${cfg.screenWidthDp}x${cfg.screenHeightDp} dp · font ${cfg.fontScale} · API ${android.os.Build.VERSION.SDK_INT}")
+        fun check(where: String) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+            robot.cutTexts().forEach { t -> problems += "$where: cut: $t"; robot.note("  CUT $where: $t") }
+        }
+        fun barOnScreen(where: String) {
+            val root = rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().first()
+            val bar = rule.onAllNodes(androidx.compose.ui.test.hasTestTag("console-bar")).fetchSemanticsNodes().firstOrNull()
+            if (bar == null) { problems += "$where: no console bar"; return }
+            val b = bar.boundsInRoot
+            if (b.top < 0f || b.bottom > root.size.height + 1f || b.height < 8f) {
+                problems += "$where: console bar off screen ($b in ${root.size})"
+                robot.note("  OFF $where: console bar $b")
+            }
+        }
+        try {
+            for (lang in listOf("en", "ar")) {
+                robot.ui { I18n.set(ctx, lang) }
+                for (s in listOf(1f, 1.3f)) {
+                    val at = "$lang-$s"
+                    robot.ui { vm.setTextScale(s) }
+                    home()
+                    robot.shot("dev-$at-home")
+                    check("$at home")
+                    barOnScreen("$at home")
+                    if (robot.hasTag("prayer-card")) {
+                        robot.tapTag("prayer-card")
+                        Thread.sleep(1_200) // the compass reports, the card grows and home refits
+                        robot.shot("dev-$at-prayer-open")
+                        check("$at prayer open")
+                        barOnScreen("$at prayer open")
+                        robot.tapTag("prayer-card")
+                    } else robot.note("  no prayer card on home")
+                    robot.ui { vm.openSettings() }
+                    robot.shot("dev-$at-settings")
+                    check("$at settings")
+                    robot.ui { vm.closeSettings(); vm.openDrawer() }
+                    robot.shot("dev-$at-search")
+                    check("$at search")
+                    robot.ui { vm.closeDrawer(); vm.openQibla() }
+                    robot.shot("dev-$at-qibla")
+                    check("$at qibla")
+                    robot.ui { vm.closeQibla() }
+                }
+            }
+            // The other looks at the normal size.
+            robot.ui { I18n.set(ctx, "en"); vm.setTextScale(1f) }
+            for (look in listOf("paper", "night")) {
+                robot.ui { vm.setLook(look) }
+                home()
+                robot.shot("dev-look-$look")
+                check("look $look")
+            }
+        } finally {
+            robot.ui { vm.setLook("telemetry"); vm.setTextScale(1f); I18n.set(ctx, "en") }
+            home()
+        }
+        assertTrue("problems:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
 }

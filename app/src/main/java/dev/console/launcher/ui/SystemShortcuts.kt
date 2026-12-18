@@ -31,9 +31,25 @@ object SystemShortcuts {
     )
 
     fun alarms(ctx: Context) {
-        val clockApps = listOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
+        // Samsung, Google, AOSP and Xiaomi, OnePlus, OPPO/realme, vivo, Honor.
+        val clockApps = listOf(
+            "com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock",
+            "com.oneplus.deskclock", "com.coloros.alarmclock", "com.android.BBKClock", "com.hihonor.deskclock",
+        )
         val fallbacks = clockApps.mapNotNull { ctx.packageManager.getLaunchIntentForPackage(it) }
         open(ctx, Intent(AlarmClock.ACTION_SHOW_ALARMS), *fallbacks.toTypedArray())
+    }
+
+    /**
+     * The phone maker's autostart list (Xiaomi, OPPO, vivo, Huawei, Honor), else Console's own
+     * app page, where those phones keep the same switch.
+     */
+    fun autostart(ctx: Context, brand: dev.console.launcher.data.Oem.Brand): Boolean {
+        val own = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null))
+        val screens = dev.console.launcher.data.Oem.autostartScreens(brand).map { (pkg, cls) ->
+            Intent().setComponent(android.content.ComponentName(pkg, cls))
+        }
+        return open(ctx, *(screens + own).toTypedArray())
     }
 
     /** Opens the screen for a [dev.console.launcher.data.SysAction] id. */

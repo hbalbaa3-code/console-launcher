@@ -308,8 +308,8 @@
     <string name="open_alarms">فتح المنبهات</string>
     <string name="open_battery_usage">فتح استخدام البطارية</string>
     <string name="open_internet_settings">فتح إعدادات الإنترنت</string>
-    <string name="hide_sunrise_and_night_details">إخفاء تفاصيل الشروق والليل</string>
-    <string name="show_sunrise_and_night_details">إظهار تفاصيل الشروق والليل</string>
+    <string name="hide_sunrise_and_night_details">إخفاء الشروق والليل والقبلة</string>
+    <string name="show_sunrise_and_night_details">إظهار الشروق والليل وبوصلة القبلة</string>
     <string name="search_apps_and_commands">البحث عن التطبيقات والأوامر</string>
     <string name="accent_0">اللون {0}</string>
     <string name="clock">الساعة</string>
@@ -889,7 +889,6 @@
     <string name="turn_right_0">استدر يمينًا {0}°</string>
     <string name="the_compass_is_unsure_move_the_phone_in_a_fi">البوصلة غير دقيقة الآن. حرِّك الهاتف في الهواء على شكل الرقم ٨، بعيدًا عن المعادن والمغناطيس.</string>
     <string name="hold_the_phone_flat_away_from_metal_and_magn">أمسك الهاتف مستويًا، بعيدًا عن المعادن والمغناطيس.</string>
-    <string name="qibla_0_from_north_1_km_search_qibla_for_the">القبلة {0}° من الشمال · {1} كم · ابحث عن «قبلة» لفتح البوصلة</string>
     <string name="use_mine_checks_the_phone_s_rough_location_n">يتحقق «موقعي» من موقع الهاتف التقريبي (دون GPS) أثناء ظهور الشاشة الرئيسية، لمواقيت الصلاة والطقس. يبقى الموقع على الهاتف، ولا يُرسَل إلا مع طلب الطقس، مقرّبًا إلى نحو كيلومتر.</string>
     <string name="hijri_day_month_year">{0} {1} {2} هـ</string>
     <string name="span_hours_minutes">{0} و{1}</string>
@@ -967,4 +966,10 @@
         <item quantity="many">{0} عملية بحث</item>
         <item quantity="other">{0} عملية بحث</item>
     </plurals>
+    <string name="compass_north_letter">ش</string>
+    <string name="compass_unsure_short">البوصلة غير دقيقة · حرّك الهاتف على شكل ٨</string>
+    <string name="compass_hold_flat_short">أمسك الهاتف مستويًا بعيدًا عن المعادن</string>
+    <string name="autostart">التشغيل التلقائي</string>
+    <string name="allow_autostart_so_the_athan_comes_after_a_restart">هذا الهاتف يوقف التطبيقات التي لم يُسمح لها بالتشغيل التلقائي. اسمح به لـ Console حتى لا يفوتك الأذان بعد إعادة التشغيل</string>
+    <string name="open">فتح</string>
 </resources>

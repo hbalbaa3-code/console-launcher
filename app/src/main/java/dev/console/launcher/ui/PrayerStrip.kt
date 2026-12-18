@@ -388,11 +388,12 @@ internal fun PrayerStrip(
                 (if (cfg.asrFactor == 2) " · " + tr(R.string.hanafi) else ""),
             style = type.readoutLabel,
         )
-        val qibla = remember(cfg.lat, cfg.lng) {
-            kotlin.math.round(dev.console.launcher.data.Qibla.bearing(cfg.lat, cfg.lng)).toInt().toString() to
-                dev.console.launcher.data.Qibla.roundedKm(dev.console.launcher.data.Qibla.distanceKm(cfg.lat, cfg.lng)).toString()
-        }
-        HudText(tr(R.string.qibla_0_from_north_1_km_search_qibla_for_the, qibla.first, qibla.second), style = type.readoutLabel)
+        // The qibla with a live compass: runs only while this card is open.
+        Spacer(Modifier.height(8.dp))
+        Rule()
+        Spacer(Modifier.height(8.dp))
+        QiblaCard(cfg)
+        Spacer(Modifier.height(8.dp))
         val adjusted = Prayer.entries.zip(cfg.offsets).filter { it.second != 0 }
         HudText(
             if (adjusted.isEmpty()) tr(R.string.calculated_on_the_phone_no_minute_adjustment)

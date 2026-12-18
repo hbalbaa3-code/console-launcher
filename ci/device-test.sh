@@ -41,7 +41,24 @@ adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
   adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1 || true
 done
+# Another phone's screen (the workflow's screen, font, cutout and nav inputs). Each value is
+# checked against a plain pattern before it reaches the shell.
+if [[ "${SCREEN:-}" =~ ^([0-9]{3,4})x([0-9]{3,4})(@([0-9]{2,3}))?$ ]]; then
+  adb shell wm size "${BASH_REMATCH[1]}x${BASH_REMATCH[2]}"
+  [ -n "${BASH_REMATCH[4]}" ] && adb shell wm density "${BASH_REMATCH[4]}"
+fi
+if [[ "${FONT_SCALE:-}" =~ ^[0-9](\.[0-9]{1,2})?$ ]]; then
+  adb shell settings put system font_scale "$FONT_SCALE"
+fi
+if [[ "${CUTOUT:-}" =~ ^[a-z]{3,12}$ ]]; then
+  adb shell cmd overlay enable --user 0 "com.android.internal.display.cutout.emulation.$CUTOUT" || log "no $CUTOUT cutout on this image"
+fi
+if [[ "${NAV:-}" =~ ^(threebutton|gestural|twobutton)$ ]]; then
+  adb shell cmd overlay enable-exclusive --user 0 --category "com.android.internal.systemui.navbar.$NAV" || log "no $NAV nav bar on this image"
+fi
+sleep 3
 adb shell wm size > "$OUT/screen.txt"; adb shell wm density >> "$OUT/screen.txt"
+echo "font scale $(adb shell settings get system font_scale | tr -d '\r') · cutout ${CUTOUT:-none} · nav ${NAV:-default}" >> "$OUT/screen.txt"
 adb logcat -c || true
 adb logcat -b crash -c || true
 

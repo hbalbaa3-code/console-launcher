@@ -2,12 +2,6 @@ package dev.console.launcher.ui
 
 import dev.console.launcher.R
 
-import android.content.Context
-import android.hardware.GeomagneticField
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -29,20 +23,16 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,10 +43,10 @@ import dev.console.launcher.data.Qibla
 import dev.console.launcher.i18n.tr
 import dev.console.launcher.ui.theme.LocalType
 import dev.console.launcher.ui.theme.Palette
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.ui.text.drawText
 
 /**
  * The qibla compass: opened from search ("qibla", "قبلة"), drawn over home. The compass sensor
@@ -73,50 +63,6 @@ fun QiblaPanel(vm: LauncherViewModel) {
         BackHandler { vm.closeQibla() }
         QiblaContent(vm)
     }
-}
-
-/** What the compass sensor reports: heading from true north, or null before the first reading. */
-private class Heading(val degrees: Double?, val unsure: Boolean, val noSensor: Boolean)
-
-@Composable
-private fun rememberHeading(lat: Double, lng: Double): Heading {
-    val ctx = LocalContext.current
-    var heading by remember { mutableStateOf<Double?>(null) }
-    var unsure by remember { mutableStateOf(false) }
-    val manager = remember { ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager }
-    val sensor = remember { manager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
-    val declination = remember(lat, lng) {
-        GeomagneticField(lat.toFloat(), lng.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble()
-    }
-    DisposableEffect(sensor, declination) {
-        if (manager == null || sensor == null) return@DisposableEffect onDispose { }
-        val matrix = FloatArray(9)
-        val angles = FloatArray(3)
-        // Smoothed as a unit vector so 359° and 1° average to 0°, not 180°.
-        var sx = 0.0
-        var sy = 0.0
-        var first = true
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                SensorManager.getRotationMatrixFromVector(matrix, e.values)
-                SensorManager.getOrientation(matrix, angles)
-                val a = angles[0].toDouble()
-                if (first) { sx = cos(a); sy = sin(a); first = false }
-                else { sx += (cos(a) - sx) * 0.2; sy += (sin(a) - sy) * 0.2 }
-                val deg = (Math.toDegrees(atan2(sy, sx)) + declination + 360.0) % 360.0
-                val old = heading
-                // Whole degrees are all the screen shows; skip the rest of the redraws.
-                if (old == null || kotlin.math.abs(Qibla.turn(old, deg)) >= 0.5) heading = deg
-            }
-
-            override fun onAccuracyChanged(s: Sensor, accuracy: Int) {
-                unsure = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
-            }
-        }
-        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose { manager.unregisterListener(listener) }
-    }
-    return Heading(heading, unsure, noSensor = sensor == null)
 }
 
 @Composable
@@ -170,6 +116,7 @@ private fun QiblaContent(vm: LauncherViewModel) {
                     Dial(
                         turn = turn,
                         facing = facing,
+                        heading = h.degrees,
                         modifier = Modifier
                             .widthIn(max = 320.dp)
                             .fillMaxWidth()
@@ -207,17 +154,33 @@ private fun QiblaContent(vm: LauncherViewModel) {
     }
 }
 
-/** A ring with the phone's own direction fixed at the top and the qibla marked around it. */
+/**
+ * A ring with the phone's own direction fixed at the top, the qibla marked around it and a
+ * small north letter where north lies. [heading] is the phone's heading from true north.
+ * [compact] draws it small for the expanded prayer card: the same marks, scaled to the ring.
+ */
 @Composable
-private fun Dial(turn: Double?, facing: Boolean, modifier: Modifier) {
+internal fun Dial(turn: Double?, facing: Boolean, modifier: Modifier, heading: Double? = null, compact: Boolean = false) {
     val line = Palette.Line
     val strong = Palette.LineStrong
     val mark = if (facing) Palette.Phosphor else Palette.Amber
     val text = Palette.Text
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val northStyle = LocalType.current.readoutLabel.copy(color = Palette.Dim)
+    val northLetter = tr(R.string.compass_north_letter)
     Canvas(modifier) {
         val r = size.minDimension / 2f * 0.86f
         val c = center
-        drawCircle(line, radius = r, center = c, style = Stroke(width = 2.dp.toPx()))
+        // The full screen keeps its fixed marks; the small card's follow the ring's size.
+        val ring = if (compact) r * 0.035f else 2.dp.toPx()
+        val longTick = if (compact) r * 0.22f else 18.dp.toPx()
+        val shortTick = if (compact) r * 0.1f else 8.dp.toPx()
+        val longW = if (compact) r * 0.05f else 3.dp.toPx()
+        val shortW = if (compact) r * 0.03f else 1.5.dp.toPx()
+        val shaft = if (compact) r * 0.07f else 4.dp.toPx()
+        val tipW = if (compact) r * 0.2f else 12.dp.toPx()
+        val hub = if (compact) r * 0.1f else 6.dp.toPx()
+        drawCircle(line, radius = r, center = c, style = Stroke(width = ring))
         // Ticks every 30°; the top one is where the phone points.
         for (i in 0 until 12) {
             rotate(i * 30f, c) {
@@ -225,23 +188,32 @@ private fun Dial(turn: Double?, facing: Boolean, modifier: Modifier) {
                 drawLine(
                     if (long) text else strong,
                     Offset(c.x, c.y - r),
-                    Offset(c.x, c.y - r + (if (long) 18.dp else 8.dp).toPx()),
-                    strokeWidth = (if (long) 3.dp else 1.5.dp).toPx(),
+                    Offset(c.x, c.y - r + if (long) longTick else shortTick),
+                    strokeWidth = if (long) longW else shortW,
                 )
             }
+        }
+        if (heading != null) {
+            // North, just inside the ring, kept upright so it reads at any angle.
+            val a = Math.toRadians(-heading)
+            val at = r - longTick - (if (compact) r * 0.08f else 6.dp.toPx())
+            val layout = measurer.measure(northLetter, northStyle)
+            val x = c.x + (at - layout.size.height / 2f) * sin(a).toFloat()
+            val y = c.y - (at - layout.size.height / 2f) * cos(a).toFloat()
+            drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f))
         }
         if (turn == null) return@Canvas
         rotate(turn.toFloat(), c) {
             // The arrow from the centre to the qibla, and a filled marker on the ring.
-            drawLine(mark, c, Offset(c.x, c.y - r * 0.78f), strokeWidth = 4.dp.toPx())
+            drawLine(mark, c, Offset(c.x, c.y - r * 0.78f), strokeWidth = shaft)
             val tip = Path().apply {
                 moveTo(c.x, c.y - r * 0.98f)
-                lineTo(c.x - 12.dp.toPx(), c.y - r * 0.72f)
-                lineTo(c.x + 12.dp.toPx(), c.y - r * 0.72f)
+                lineTo(c.x - tipW, c.y - r * 0.72f)
+                lineTo(c.x + tipW, c.y - r * 0.72f)
                 close()
             }
             drawPath(tip, mark)
         }
-        drawCircle(mark, radius = 6.dp.toPx(), center = c)
+        drawCircle(mark, radius = hub, center = c)
     }
 }

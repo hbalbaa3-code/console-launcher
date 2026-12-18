@@ -20,6 +20,22 @@ on:
       seed:
         type: string
         default: ''
+      # Another phone (all blank = Pixel 6 on Android 15, as before): see ci/device-test.sh.
+      screen:
+        type: string
+        default: ''
+      font:
+        type: string
+        default: ''
+      api:
+        type: string
+        default: ''
+      cutout:
+        type: string
+        default: ''
+      nav:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -85,8 +101,12 @@ jobs:
           MONKEY_EVENTS: ${{ inputs.events || '0' }}
           JOURNEYS: ${{ inputs.journeys }}
           MONKEY_SEED: ${{ inputs.seed }}
+          SCREEN: ${{ inputs.screen }}
+          FONT_SCALE: ${{ inputs.font }}
+          CUTOUT: ${{ inputs.cutout }}
+          NAV: ${{ inputs.nav }}
         with:
-          api-level: 35
+          api-level: ${{ inputs.api || 35 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6

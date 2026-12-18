@@ -13,7 +13,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
@@ -105,7 +110,17 @@ class MainActivity : ComponentActivity(), ActivityActions {
             }
             ConsoleTheme(textScale = layout.textScale, accent = layout.accent, look = look, nightDim = dev.console.launcher.ui.theme.Palette.forceNight ?: (layout.nightDim && nightDim)) {
                 CompositionLocalProvider(LocalActions provides this) {
-                    HomeScreen(vm)
+                    // Phones keep their full width. A tablet or an unfolded phone (where
+                    // Android 16 ignores the portrait lock) gets a phone-wide column in the
+                    // middle instead of rows stretched across the whole screen.
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(dev.console.launcher.ui.theme.Palette.Canvas),
+                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.fillMaxHeight().widthIn(max = MAX_CONTENT_WIDTH),
+                        ) { HomeScreen(vm) }
+                    }
                 }
             }
         }
@@ -307,5 +322,8 @@ class MainActivity : ComponentActivity(), ActivityActions {
     private companion object {
         const val REQ_CONFIGURE = 4242
         const val STATE_PENDING_WIDGET = "pending_widget"
+
+        /** Widest the launcher draws: wider than any phone, so phones are untouched. */
+        val MAX_CONTENT_WIDTH = 600.dp
     }
 }

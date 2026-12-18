@@ -1,5 +1,7 @@
 package dev.console.launcher.ui
 
+import androidx.compose.ui.platform.testTag
+
 import dev.console.launcher.R
 
 import dev.console.launcher.data.AlertMode
@@ -175,7 +177,9 @@ fun TelemetryHud(
             Rule()
             Spacer(Modifier.height(gap))
             Column(
-                Modifier.tapCell(bordered = false, active = peek, label = if (peek) tr(R.string.hide_sunrise_and_night_details) else tr(R.string.show_sunrise_and_night_details)) { peek = !peek },
+                Modifier
+                    .testTag("prayer-card")
+                    .tapCell(bordered = false, active = peek, label = if (peek) tr(R.string.hide_sunrise_and_night_details) else tr(R.string.show_sunrise_and_night_details)) { peek = !peek },
             ) { PrayerStrip(prayer, peek = peek, gauge = !mini, hero = !mini, big = big, onSetLocation = onSetLocation) }
         }
         val cells = listOf("power", "storage", "network").filter { it !in hidden }
