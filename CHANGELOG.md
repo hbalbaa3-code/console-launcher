@@ -3,6 +3,36 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-183 (18 Dec 2026)
+
+A polish round: calmer type, clearer buttons, a softer night.
+
+- **Command tips have their own line.** In the command bar a tip now sits under `COMMAND`
+  (two lines at most) instead of running into the label.
+- **Sentences read as sentences.** Help paragraphs in settings, setup's explanations, the
+  weather readings' "what it is" text and the qibla note are set in the sans face. Mono stays
+  for labels, values and buttons.
+- **Brackets are actions, boxes are choices.** Settings that pick a state are now segmented
+  boxes: the athan choice in setup (`OFF | NOTIFY | ATHAN`), each home section
+  (`SHOWN | HIDDEN`) and silent mode (`RESPECT | IGNORE`). `[BRACKETS]` only do something.
+- **Empty dock slots stay out of sight** until you move an app, or tap an empty spot (they
+  show for 8 seconds). An empty tab still shows its `+` slots.
+- **Prayer NOW.** When a prayer's time comes, the prayer card says `MAGHRIB · NOW` in amber,
+  with the countdown to the next prayer underneath. It holds 20 minutes, 10 for Maghrib
+  (its time is short). The windows are kept together in `PrayerCalc.NOW_MINUTES`.
+- **Night dimming.** From Isha to Fajr on the TELEMETRY look, the white text and the green
+  readouts give off about half their light, grey labels a little less, no glow. Amber stays
+  as it is, the page stays OLED black. Every line still reads at 4.5:1 or better.
+  `[SYS] → LOOK → NIGHT DIMMING`, on by default.
+- **One advice line on the home weather card**, the most important one, with `+2` for the
+  others; all of them are in the weather sheet. Two red lines both stay.
+- **Grey icons on paper are darker** (their lightest part is #7A, 3.8:1 on the page), and at
+  night their darkest part is lifted (#6B, 4:1 on black).
+- The build tools and libraries are frozen: no upgrades without a bug fix, a security fix or a
+  Play requirement behind them (see CLAUDE.md).
+- Tests: the NOW windows, the home weather lines, night and icon contrast; a new robot walk
+  (`j17_polish`) through all of it in English and Arabic at three text sizes.
+
 ## build-176 (15 Dec 2026)
 
 Nothing on screen changes in this build; it moves where Console's words are kept.
