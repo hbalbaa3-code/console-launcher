@@ -70,6 +70,17 @@ events to that push run. The full robot stays on demand: when a feature lands, a
 for it in `JourneyTest` and dispatch `device-test.yml` with `journeys` set to just that
 journey (`events` 0). See docs/TESTING.md.
 
+## Toolchain freeze (since build-176)
+
+The owner wants Console steady. Don't upgrade any tool or library: Gradle (9.9.4, with its
+checksum in `gradle/wrapper/gradle-wrapper.properties`), the Android Gradle Plugin (9.5.3),
+Kotlin and the Compose compiler plugin (2.5.0), the Compose BOM (2026.12.00), compileSdk /
+targetSdk (37), the androidx and test libraries in `app/build.gradle.kts`, or the GitHub
+Actions (pinned to a commit). Only three reasons allow one: a bug fix Console needs, a
+security fix, or something Google Play requires. Name the reason in the commit message and
+in the changelog, and move one thing at a time. Keep every version written out in full:
+no `+`, no ranges, no "latest", and actions stay pinned to a commit hash.
+
 ## Conventions
 
 - Kotlin + Compose only; no Flutter, no extra third-party dependencies without asking.
