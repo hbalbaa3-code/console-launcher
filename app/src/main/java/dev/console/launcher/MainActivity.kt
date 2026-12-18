@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity(), ActivityActions {
                         contentAlignment = androidx.compose.ui.Alignment.TopCenter,
                     ) {
                         androidx.compose.foundation.layout.Box(
-                            androidx.compose.ui.Modifier.fillMaxHeight().widthIn(max = MAX_CONTENT_WIDTH),
+                            androidx.compose.ui.Modifier.fillMaxHeight().widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth(),
                         ) { HomeScreen(vm) }
                     }
                 }
