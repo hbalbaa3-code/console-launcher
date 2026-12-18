@@ -290,8 +290,9 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                     )
                     dev.console.launcher.data.HomeSection.entries.forEach { sec ->
                         val shown = sec.key !in layout.hidden
-                        Line(tr(sec.label), if (shown) tr(R.string.shown) else tr(R.string.hidden), ok = shown, valueColorDim = !shown) {
-                            BracketButton(if (shown) tr(R.string.hide) else tr(R.string.show), onClick = { vm.setSectionHidden(sec, shown) })
+                        // A state, so a segment (brackets are for actions): the lit side is how it is now.
+                        Line(tr(sec.label), "", ok = shown) {
+                            Segmented(listOf("shown" to tr(R.string.shown), "hidden" to tr(R.string.hidden)), if (shown) "shown" else "hidden", { vm.setSectionHidden(sec, it == "hidden") })
                         }
                     }
                 }
@@ -558,7 +559,7 @@ private fun SettingsContent(vm: LauncherViewModel, index: AppIndex) {
                         if (prayer.respectSilent) tr(R.string.follows_silent_mode_notification_only) else tr(R.string.plays_even_on_silent_alarm_volume),
                         ok = true, valueColorDim = true,
                     ) {
-                        BracketButton(if (prayer.respectSilent) tr(R.string.ignore) else tr(R.string.respect), onClick = { vm.updatePrayer { it.copy(respectSilent = !it.respectSilent) } })
+                        Segmented(listOf("respect" to tr(R.string.respect), "ignore" to tr(R.string.ignore)), if (prayer.respectSilent) "respect" else "ignore", { v -> vm.updatePrayer { it.copy(respectSilent = v == "respect") } })
                     }
                     if (anyAlert) {
                         Line(

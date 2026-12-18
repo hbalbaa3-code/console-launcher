@@ -125,4 +125,24 @@ class PrayerTest {
         assertEquals(null, PrayerCalc.recent(times, d.atTime(14, 49)))
         assertEquals(null, PrayerCalc.recent(times, d.atTime(3, 0))) // before Fajr
     }
+
+    @Test fun `maghrib holds NOW for a shorter window than the others`() {
+        val d = LocalDate.of(2026, 12, 15)
+        val times = mapOf(
+            Prayer.FAJR to d.atTime(5, 10), Prayer.DHUHR to d.atTime(11, 50), Prayer.ASR to d.atTime(14, 40),
+            Prayer.MAGHRIB to d.atTime(17, 0), Prayer.ISHA to d.atTime(18, 25),
+        )
+        assertTrue(PrayerCalc.nowMinutes(Prayer.MAGHRIB) < PrayerCalc.nowMinutes(Prayer.ISHA))
+        // Maghrib: inside, at the edge, outside.
+        assertEquals(Prayer.MAGHRIB to 0L, PrayerCalc.recent(times, d.atTime(17, 0)))
+        assertEquals(Prayer.MAGHRIB to 9L, PrayerCalc.recent(times, d.atTime(17, 9, 59)))
+        assertEquals(null, PrayerCalc.recent(times, d.atTime(17, 10)))
+        // Isha and Fajr keep 20 minutes.
+        assertEquals(Prayer.ISHA to 19L, PrayerCalc.recent(times, d.atTime(18, 44)))
+        assertEquals(null, PrayerCalc.recent(times, d.atTime(18, 45)))
+        assertEquals(Prayer.FAJR to 15L, PrayerCalc.recent(times, d.atTime(5, 25)))
+        assertEquals(null, PrayerCalc.recent(times, d.atTime(5, 30)))
+        // Every prayer has a window, none longer than the usual iqama gap.
+        Prayer.entries.forEach { assertTrue(it.name, PrayerCalc.nowMinutes(it) in 5L..30L) }
+    }
 }

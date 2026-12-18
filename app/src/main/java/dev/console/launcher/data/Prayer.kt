@@ -200,11 +200,23 @@ object PrayerCalc {
         return dawn.minus(java.time.Duration.between(dusk, dawn).dividedBy(3))
     }
 
-    /** How long the prayer bar says "ASR · 07 MIN AGO" after a prayer comes in. */
-    const val RECENT_MINUTES = 20L
+    /**
+     * How long home holds "MAGHRIB · NOW" after a prayer comes in: about the usual gap to the
+     * iqama. Maghrib's iqama comes soonest (a few minutes after the athan), so its window is
+     * shorter. The one place to change them.
+     */
+    val NOW_MINUTES: Map<Prayer, Long> = mapOf(
+        Prayer.FAJR to 20L,
+        Prayer.DHUHR to 20L,
+        Prayer.ASR to 20L,
+        Prayer.MAGHRIB to 10L,
+        Prayer.ISHA to 20L,
+    )
+
+    fun nowMinutes(p: Prayer): Long = NOW_MINUTES[p] ?: 20L
 
     /**
-     * The prayer whose time came in under [RECENT_MINUTES] ago, with the minutes since, or
+     * The prayer whose time came in less than its [nowMinutes] ago, with the minutes since, or
      * null. [times] is one day's times; a time exactly now counts as 0 minutes ago.
      */
     fun recent(times: Map<Prayer, LocalDateTime>, now: LocalDateTime): Pair<Prayer, Long>? =
@@ -212,7 +224,7 @@ object PrayerCalc {
             .filter { !it.value.isAfter(now) }
             .maxByOrNull { it.value }
             ?.let { it.key to java.time.Duration.between(it.value, now).toMinutes() }
-            ?.takeIf { it.second < RECENT_MINUTES }
+            ?.takeIf { it.second < nowMinutes(it.first) }
 
     fun next(now: LocalDateTime, lat: Double, lng: Double, p: PrayerParams, zone: ZoneId = ZoneId.systemDefault()): NextPrayer {
         val today = day(now.toLocalDate(), lat, lng, p, zone)

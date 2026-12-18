@@ -259,7 +259,6 @@
     <string name="w">W</string>
     <string name="nw">NW</string>
     <string name="just_now">JUST NOW</string>
-    <string name="s_0_ago">{0} AGO</string>
     <string name="server">SERVER</string>
     <string name="allow_contacts_to_put_names_to_numbers_they">ALLOW CONTACTS TO PUT NAMES TO NUMBERS · THEY STAY ON THE PHONE</string>
     <string name="battery_free_space_and_network_live">Battery, free space and network, live.</string>
@@ -336,7 +335,6 @@
     <string name="memory">MEMORY</string>
     <string name="scratchpad">SCRATCHPAD</string>
     <string name="shown">SHOWN</string>
-    <string name="hide">HIDE</string>
     <string name="bluetooth">BLUETOOTH</string>
     <string name="wi_fi">WI-FI</string>
     <string name="mobile_data">MOBILE DATA</string>
@@ -681,11 +679,10 @@
     <string name="s_0_1_2_dp">{0} · {1}×{2}DP</string>
     <string name="s_0_dp">{0}DP</string>
     <string name="s_0_dp_tall">{0}DP TALL</string>
-    <string name="s_0_began">{0} BEGAN</string>
+    <string name="s_0_now">{0} · NOW</string>
     <string name="next_0">NEXT · {0}</string>
     <string name="in_0">IN {0}</string>
     <string name="at">AT</string>
-    <string name="s_0_1_ago">{0} · {1} AGO</string>
     <string name="s_0_in_1">{0} IN {1}</string>
     <string name="alarm">ALARM</string>
     <string name="free">FREE</string>

@@ -249,7 +249,6 @@
     <string name="w">غربية</string>
     <string name="nw">شمالية غربية</string>
     <string name="just_now">الآن</string>
-    <string name="s_0_ago">منذ {0}</string>
     <string name="server">خطأ في الخادم</string>
     <string name="allow_contacts_to_put_names_to_numbers_they">اسمح بالوصول إلى جهات الاتصال لتعرف أصحاب الأرقام · لا تغادر الهاتف</string>
     <string name="battery_free_space_and_network_live">البطارية والمساحة المتاحة والشبكة، لحظة بلحظة.</string>
@@ -326,7 +325,6 @@
     <string name="memory">الذاكرة</string>
     <string name="scratchpad">المسودة</string>
     <string name="shown">ظاهر</string>
-    <string name="hide">إخفاء</string>
     <string name="bluetooth">البلوتوث</string>
     <string name="wi_fi">واي فاي</string>
     <string name="mobile_data">بيانات الهاتف</string>
@@ -671,11 +669,10 @@
     <string name="s_0_1_2_dp">{0} · {1}×{2}dp</string>
     <string name="s_0_dp">{0}dp</string>
     <string name="s_0_dp_tall">ارتفاع {0}dp</string>
-    <string name="s_0_began">حان وقت {0}</string>
+    <string name="s_0_now">حان وقت {0}</string>
     <string name="next_0">الصلاة القادمة · {0}</string>
     <string name="in_0">بعد {0}</string>
     <string name="at">الساعة</string>
-    <string name="s_0_1_ago">{0} · منذ {1}</string>
     <string name="s_0_in_1">{0} بعد {1}</string>
     <string name="alarm">المنبه</string>
     <string name="free">المتاح</string>

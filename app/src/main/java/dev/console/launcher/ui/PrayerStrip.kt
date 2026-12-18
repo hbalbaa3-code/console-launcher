@@ -81,6 +81,11 @@ private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 private val HM12 = DateTimeFormatter.ofPattern("h:mm", Locale.US)
 private val AMPM = DateTimeFormatter.ofPattern("a", Locale.US)
 
+/** The robot's switch for the "NOW" card (null: go by the clock). Never set by the app. */
+object PrayerNow {
+    var force by mutableStateOf<Prayer?>(null)
+}
+
 /** The minutes before a prayer when the countdown turns into a ▲ tag. */
 private const val SOON_MIN = 10
 
@@ -107,8 +112,10 @@ internal fun PrayerStrip(
     val day = remember(today, cfg) { PrayerCalc.day(today, cfg.lat, cfg.lng, params) }
     val next = remember(millis, cfg) { PrayerCalc.next(now, cfg.lat, cfg.lng, params) }
     val soon = next.minutesLeft <= SOON_MIN
-    // For 20 minutes after a prayer comes in, say so instead of counting down to the next.
-    val recent = remember(millis, cfg) { PrayerCalc.recent(day.times, now) }
+    // For a while after a prayer comes in (about the gap to the iqama, PrayerCalc.NOW_MINUTES),
+    // the card holds "MAGHRIB · NOW" instead of counting down to the next.
+    val forced = PrayerNow.force
+    val recent = remember(millis, cfg, forced) { forced?.let { it to 3L } ?: PrayerCalc.recent(day.times, now) }
     // How far through the interval since the previous prayer we are, for the countdown gauge.
     val elapsed = remember(millis, cfg) {
         val prev = day.times.values.filter { !it.isAfter(now) }.maxOrNull()
@@ -148,21 +155,48 @@ internal fun PrayerStrip(
             BracketButton(tr(R.string.stop), onClick = { dev.console.launcher.athan.Athan.stop(ctx) }, color = Palette.Amber, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp))
         } }
         Spacer(Modifier.height(8.dp))
-    } else if (hero) {
-        val (caption, bigText, at) = when {
-            recent != null -> Triple(
-                Script.prayerPhrase(R.string.s_0_began, Script.prayer(recent.first)),
-                // Under a minute: "NOW", not "0 MIN AGO".
-                if (recent.second < 1) Script.prayerPhrase(R.string.now) else Script.prayerPhrase(R.string.s_0_ago, Words.minutes(recent.second.toInt(), ar, dig)),
-                day.times.getValue(recent.first),
-            )
-            else -> Triple(
-                Script.prayerPhrase(R.string.next_0, Script.prayer(next.prayer)),
-                Script.prayerPhrase(R.string.in_0, Words.span(next.minutesLeft.toInt(), ar, dig)),
-                next.at,
-            )
+    } else if (hero && recent != null) {
+        // The prayer's time has come: its name and NOW in the accent, held until about the
+        // iqama, with the countdown to the next prayer smaller underneath.
+        val bigSize = type.title.fontSize * (if (big) 1.15f else 1f)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    Script.prayerPhrase(R.string.s_0_now, Script.prayer(recent.first)),
+                    style = type.title.copy(color = Palette.Amber, fontWeight = FontWeight.Bold, fontSize = bigSize),
+                    maxLines = 1, softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = type.readout.fontSize,
+                        maxFontSize = bigSize,
+                        stepSize = 1.sp,
+                    ),
+                )
+                Spacer(Modifier.height(2.dp))
+                BasicText(
+                    Script.prayerPhrase(R.string.s_0_in_1_2, Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
+                    style = type.readoutLabel.copy(color = Palette.Dim),
+                    maxLines = 1,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                val at = day.times.getValue(recent.first)
+                BasicText(Script.prayerPhrase(R.string.at), style = type.readoutLabel.copy(color = Palette.Dim))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    BasicText(timeOf(at), style = type.readout.copy(color = Palette.Text))
+                    val ap = ampm(at)
+                    if (ap.isNotEmpty()) {
+                        Spacer(Modifier.width(3.dp))
+                        BasicText(ap, style = type.micro.copy(color = Palette.Dim), modifier = Modifier.padding(bottom = 2.dp))
+                    }
+                }
+            }
         }
-        val alertWaves = when (cfg.alertFor(recent?.first ?: next.prayer)) { AlertMode.ATHAN -> 2; AlertMode.BEEP -> 1; else -> 0 }
+        Spacer(Modifier.height(8.dp))
+    } else if (hero) {
+        val caption = Script.prayerPhrase(R.string.next_0, Script.prayer(next.prayer))
+        val bigText = Script.prayerPhrase(R.string.in_0, Words.span(next.minutesLeft.toInt(), ar, dig))
+        val at = next.at
+        val alertWaves = when (cfg.alertFor(next.prayer)) { AlertMode.ATHAN -> 2; AlertMode.BEEP -> 1; else -> 0 }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +207,7 @@ internal fun PrayerStrip(
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                if (soon && recent == null) {
+                if (soon) {
                     // The last minutes: a filled ▲ tag, so it reads as "now" at a glance.
                     BasicText(
                         "▲ $bigText",
@@ -213,9 +247,9 @@ internal fun PrayerStrip(
             BasicText(tr(R.string.prayer), style = type.readoutLabel)
             Spacer(Modifier.weight(1f))
             BasicText(
-                if (recent != null) Script.prayerPhrase(R.string.s_0_1_ago, Script.prayer(recent.first), Words.minutes(recent.second.toInt(), ar, dig))
+                if (recent != null) Script.prayerPhrase(R.string.s_0_now, Script.prayer(recent.first))
                 else Script.prayerPhrase(R.string.s_0_in_1, Script.prayer(next.prayer), Words.span(next.minutesLeft.toInt(), ar, dig)),
-                style = type.readoutLabel.copy(color = if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
+                style = type.readoutLabel.copy(color = if (recent != null) Palette.Amber else if (soon) Palette.Caution else Palette.Phosphor, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
         }

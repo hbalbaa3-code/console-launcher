@@ -340,15 +340,20 @@ private fun PrayerStep(vm: LauncherViewModel) {
                         style = type.readoutLabel.copy(color = if (all == AlertMode.OFF) Palette.Dim else Palette.Phosphor),
                     )
                 }
-                listOf(AlertMode.OFF to tr(R.string.off), AlertMode.NOTIFY to tr(R.string.notify), AlertMode.ATHAN to tr(R.string.athan_2)).forEach { (m, l) ->
-                    BracketButton(l, onClick = {
-                        vm.updatePrayer { it.copy(alerts = List(5) { m }) }
-                        if (m != AlertMode.OFF && !dev.console.launcher.athan.Athan.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
-                            notify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }, color = if (all == m) Palette.Amber else Palette.Dim)
-                }
             }
+            // Choosing a state, so a segment (brackets are for actions). Mixed (set per prayer in
+            // [SYS] → ATHAN) lights none of the three.
+            Segmented(
+                listOf(AlertMode.OFF to tr(R.string.off), AlertMode.NOTIFY to tr(R.string.notify), AlertMode.ATHAN to tr(R.string.athan_2)),
+                all ?: "",
+                { m ->
+                    vm.updatePrayer { it.copy(alerts = List(5) { m }) }
+                    if (m != AlertMode.OFF && !dev.console.launcher.athan.Athan.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) {
+                        notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                Modifier.padding(top = 6.dp),
+            )
             if (all != null && all != AlertMode.OFF && !dev.console.launcher.athan.Athan.canExact(ctx)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(tr(R.string.allow_exact_alarms_so_it_plays_on_the_minute), style = type.prose.copy(color = Palette.Amber), modifier = Modifier.weight(1f))

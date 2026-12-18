@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -194,6 +195,9 @@ fun TabChips(tabs: List<Tab>, activeId: String, vm: LauncherViewModel, modifier:
     }
 }
 
+/** How long empty slots stay drawn after a tap or long-press on an empty spot. */
+internal const val DOCK_REVEAL_MS = 8_000L
+
 /**
  * The active tab's grid: rows × 4. Horizontal swipe across it steps through tabs, so
  * switching works one-handed without reaching for the chips.
@@ -222,6 +226,18 @@ fun TacticalDock(
     var offset by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(1) }
     var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // Empty slots stay quiet (no outline, no +) so home never looks unfinished. They are drawn
+    // while an app is being moved, on a tab with no apps yet, and for a few seconds after a tap
+    // or long-press on an empty spot (the first tap shows where apps can go; the next pins one).
+    val tabEmpty = slots.all { it == null }
+    var reveal by remember(tab.id) { mutableStateOf(false) }
+    LaunchedEffect(reveal) {
+        if (reveal) {
+            kotlinx.coroutines.delay(DOCK_REVEAL_MS)
+            reveal = false
+        }
+    }
+    val showEmpty = moveFrom != null || tabEmpty || reveal
     Column(
         modifier
             .fillMaxWidth()
@@ -290,7 +306,8 @@ fun TacticalDock(
                         slot = slot,
                         app = slots.getOrNull(slot),
                         label = slots.getOrNull(slot)?.let { labels[it.key] ?: it.label }.orEmpty(),
-                        tabEmpty = slots.all { it == null },
+                        showEmpty = showEmpty,
+                        onReveal = { reveal = true },
                         tab = tab,
                         aspect = aspect,
                         isMoveSource = moveFrom == slot,
@@ -321,7 +338,9 @@ private fun DockTile(
     slot: Int,
     app: AppEntry?,
     label: String,
-    tabEmpty: Boolean,
+    /** Draw an empty slot (dashed, with +); otherwise it is quiet space that a tap reveals. */
+    showEmpty: Boolean,
+    onReveal: () -> Unit,
     tab: Tab,
     aspect: Float,
     isMoveSource: Boolean,
@@ -343,9 +362,10 @@ private fun DockTile(
         active || moveActive -> Palette.LineActive
         else -> Palette.Line
     }
-    // Empty slots are drawn dashed; while moving, every free slot is a lit, dashed target.
+    // Empty slots are drawn dashed when shown; while moving, every free slot is a lit, dashed target.
     val free = app == null
     val target = free && moveActive
+    val quiet = free && !showEmpty
 
     Box(
         modifier = modifier
@@ -367,7 +387,8 @@ private fun DockTile(
             .onGloballyPositioned { bounds.value = it.boundsInRoot() }
             .background(if (active) Palette.CardRaised else if (free) Color.Transparent else Palette.Card, Shapes.Tile)
             .then(
-                if (free) Modifier.dashedBorder(if (target) Palette.Amber else Palette.LineStrong)
+                if (quiet) Modifier
+                else if (free) Modifier.dashedBorder(if (target) Palette.Amber else Palette.LineStrong)
                 else Modifier.border(1.dp, borderColor, Shapes.Tile),
             )
             .combinedClickable(
@@ -383,19 +404,30 @@ private fun DockTile(
                             val (rect, options) = launchArgs(view, bounds.value)
                             if (vm.launch(app, rect, options)) haptics.confirm() else haptics.reject()
                         }
+                        quiet -> {
+                            haptics.tap()
+                            onReveal()
+                        }
                         else -> {
                             haptics.tap()
                             vm.openDrawer(PickTarget(tab.id, slot))
                         }
                     }
                 },
-                onLongClick = if (app != null && !moveActive) {
-                    {
-                        haptics.longPress()
-                        menu = true
+                onLongClick = when {
+                    app != null && !moveActive -> {
+                        {
+                            haptics.longPress()
+                            menu = true
+                        }
                     }
-                } else {
-                    null
+                    quiet -> {
+                        {
+                            haptics.longPress()
+                            onReveal()
+                        }
+                    }
+                    else -> null
                 },
             ),
     ) {
@@ -448,7 +480,7 @@ private fun DockTile(
                 dockTab = tab,
                 dockSlot = slot,
             )
-        } else {
+        } else if (!quiet) {
             BasicText(
                 "+",
                 style = type.mono.copy(color = if (target) Palette.Amber else Palette.Faint),
