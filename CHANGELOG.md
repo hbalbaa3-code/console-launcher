@@ -3,7 +3,7 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
-## build-183 (18 Dec 2026)
+## build-184 (18 Dec 2026)
 
 A polish round: calmer type, clearer buttons, a softer night.
 
@@ -25,9 +25,14 @@ A polish round: calmer type, clearer buttons, a softer night.
   as it is, the page stays OLED black. Every line still reads at 4.5:1 or better.
   `[SYS] → LOOK → NIGHT DIMMING`, on by default.
 - **One advice line on the home weather card**, the most important one, with `+2` for the
-  others; all of them are in the weather sheet. Two red lines both stay.
+  others; all of them are in the weather sheet. Two red lines both stay. When an amber or red
+  line doesn't fit under the full reading (large text), the card shows the one-line reading
+  with the heads-up rather than drop it.
 - **Grey icons on paper are darker** (their lightest part is #7A, 3.8:1 on the page), and at
   night their darkest part is lifted (#6B, 4:1 on black).
+- Back, the home button or opening search now also clears `MOVING 01 · TAP A SLOT` from the
+  bar when a dock move is cancelled (it used to stay up to a minute).
+- The command card's first line keeps clear of the `↵` key at large text sizes.
 - The build tools and libraries are frozen: no upgrades without a bug fix, a security fix or a
   Play requirement behind them (see CLAUDE.md).
 - Tests: the NOW windows, the home weather lines, night and icon contrast; a new robot walk
