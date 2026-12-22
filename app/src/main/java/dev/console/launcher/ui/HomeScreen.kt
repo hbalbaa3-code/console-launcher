@@ -157,6 +157,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // Height lent to each dock row from what's left at the end ([HomeFit.dockExtra]).
                 var dockExtra by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var topW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // What the dock had been lent when the top section was last measured: the loops
+                // read it with that measurement, never with a loan the layout hasn't seen yet
+                // (that mix made home redraw for ever).
+                var topLent by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -185,7 +189,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val fixedPx = hudH + (if (hasWidget) widgetH else 0) + (if (scratchShown) scratchH else 0) + gapsPx
                 val dockRows = layout.active.rows
                 // The dock gives back what it was lent, so the loops count it as free room.
-                val lent = dockExtra * dockRows
+                val lent = topLent
                 val offered = topH - fixedPx + lent
                 val spare = offered - (if (weatherOn) weatherH else 0)
                 val want = if (weatherOn) weatherWant.toFloat() else 0f
@@ -221,11 +225,12 @@ fun HomeScreen(vm: LauncherViewModel) {
                             room = spare, want = want, margin = with(density) { 2.dp.toPx() }, rows = dockRows,
                             tileW = tileW, aspect = dockAspect(dockRows, HomeFit.slimDock(fitLevel), HomeFit.tallDock(fitLevel)),
                         )
-                        if (extra != dockExtra) dockExtra = extra
+                        // A pixel either way is rounding, not room: leave it, so home settles.
+                        if (kotlin.math.abs(extra - dockExtra) > 1 || (extra == 0 && dockExtra != 0)) dockExtra = extra
                     }
                 }
                 Column(
-                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topMeasured = true },
+                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topLent = dockExtra * dockRows; topMeasured = true },
                     verticalArrangement = SpreadGaps,
                 ) {
                     LiveHud(
