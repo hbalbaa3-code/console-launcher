@@ -3,6 +3,19 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-NEXT (22 Dec 2026)
+
+- **No empty band on home.** Home used to grow its clock and dock only once the weather card
+  showed everything it had. On the A56 the card's 12-hour row never fits the room that's left,
+  so that room stayed as a blank band between the prayer card and the weather. Now room the
+  weather can't use goes to the clock and the dock, and whatever is still over makes the app
+  tiles a little taller (never taller than about 0.85 wide to 1 high). The weather still comes
+  first: a grown size is given back when that lets the card show its next line or its hourly
+  row.
+- Tests: the fit loop with a weather row that never fits, the dock share, and a new robot walk
+  (`j19_home_fill`) that measures the widest gap between home panels in English and Arabic at
+  three text sizes; `j18_devices` checks it on every screen too.
+
 ## build-200 (18 Dec 2026)
 
 Console is now **Darb** (درب). Only the name changes: the look, the settings and your layout

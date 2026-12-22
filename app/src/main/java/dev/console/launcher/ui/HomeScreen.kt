@@ -154,6 +154,10 @@ fun HomeScreen(vm: LauncherViewModel) {
                 var weatherH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 // What ATMOS would take for its next line or its hourly row (px); 0: all shown.
                 var weatherWant by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // What ATMOS's extra heads-up lines take: filler it gives up when anything grows.
+                var weatherFlex by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // What ATMOS's next extra heads-up would take (px); 0: none left.
+                var weatherNext by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 // Height lent to each dock row from what's left at the end ([HomeFit.dockExtra]).
                 var dockExtra by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var topW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -193,13 +197,16 @@ fun HomeScreen(vm: LauncherViewModel) {
                 val offered = topH - fixedPx + lent
                 val spare = offered - (if (weatherOn) weatherH else 0)
                 val want = if (weatherOn) weatherWant.toFloat() else 0f
+                // Room for the grow and shrink loops: the extra heads-ups count as free.
+                val room = spare + (if (weatherOn) weatherFlex else 0)
                 val need = if (weatherOn) with(density) { (104 * layout.textScale / 1.15f).dp.toPx() } else 1f
                 val margin = with(density) { 12.dp.toPx() }
                 // First guesses at what growing costs; the real cost is measured on the way in.
                 val guess: (Int) -> Float = { lvl ->
                     with(density) { if (lvl == -1) 40.dp.toPx() else ((activeRows ?: 2) * 22).dp.toPx() }
                 }
-                androidx.compose.runtime.LaunchedEffect(offered, need, spare, want) {
+                val nextLine = if (weatherOn) weatherNext.toFloat() else 0f
+                androidx.compose.runtime.LaunchedEffect(offered, need, room, spare, want, nextLine) {
                     if (!topMeasured || hudH <= 0) return@LaunchedEffect
                     // Record what the level we just entered freed (stepping down) or cost
                     // (growing), for deciding later whether to step back. Both are read off the
@@ -211,10 +218,11 @@ fun HomeScreen(vm: LauncherViewModel) {
                         }
                         entered = null
                     }
-                    val n = HomeFit.step(fitLevel, offered, need, spare, want, savings, costs, guess, margin)
+                    val n = HomeFit.step(fitLevel, offered, need, room, want, savings, costs, guess, margin)
                     HomeFit.settle(fitLevel, n, enteredAt, costs)
+                    HomeFitTrace.add("L$fitLevel>$n off=${offered.toInt()} need=${need.toInt()} room=${room.toInt()} spare=${spare.toInt()} want=${want.toInt()} lent=$lent E=$dockExtra top=$topH hud=$hudH atm=$weatherH costs=$costs")
                     if (n > fitLevel && n > 0) entered = n to offered
-                    if (n < fitLevel && n < 0) { entered = n to offered; enteredAt[n] = spare }
+                    if (n < fitLevel && n < 0) { entered = n to offered; enteredAt[n] = room }
                     if (n != fitLevel) {
                         // A new level changes every height: take the loan back, lend again after.
                         dockExtra = 0
@@ -222,11 +230,14 @@ fun HomeScreen(vm: LauncherViewModel) {
                     } else {
                         val tileW = (topW - with(density) { 24.dp.toPx() }) / 4f
                         val extra = if (fitLevel > 0 || spare < 0f) 0 else HomeFit.dockExtra(
-                            room = spare, want = want, margin = with(density) { 2.dp.toPx() }, rows = dockRows,
+                            room = spare, want = if (want in 1f..spare) want else nextLine, margin = with(density) { 2.dp.toPx() }, rows = dockRows,
                             tileW = tileW, aspect = dockAspect(dockRows, HomeFit.slimDock(fitLevel), HomeFit.tallDock(fitLevel)),
                         )
                         // A pixel either way is rounding, not room: leave it, so home settles.
-                        if (kotlin.math.abs(extra - dockExtra) > 1 || (extra == 0 && dockExtra != 0)) dockExtra = extra
+                        if (kotlin.math.abs(extra - dockExtra) > 1 || (extra == 0 && dockExtra != 0)) {
+                            HomeFitTrace.add("  E $dockExtra>$extra")
+                            dockExtra = extra
+                        }
                     }
                 }
                 Column(
@@ -257,7 +268,11 @@ fun HomeScreen(vm: LauncherViewModel) {
                             // Measured last, with what's left: the panel fits its heads-up lines
                             // to that height, and the scratchpad below always gets its line.
                             modifier = Modifier.weight(1f, fill = false).reveal(1).testTag("home-atmos").onSizeChanged { weatherH = it.height },
-                            onFit = { if (weatherWant != it) weatherWant = it },
+                            onFit = { fit ->
+                                if (weatherWant != fit.want) weatherWant = fit.want
+                                if (weatherFlex != fit.flex) weatherFlex = fit.flex
+                                if (weatherNext != fit.next) weatherNext = fit.next
+                            },
                         )
                     }
                     if (hasWidget) WidgetPanel(vm = vm, modifier = Modifier.reveal(1).testTag("home-widget").onSizeChanged { widgetH = it.height })

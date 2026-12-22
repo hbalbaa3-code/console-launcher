@@ -72,7 +72,19 @@ class Robot(private val rule: AndroidComposeTestRule<*, *>) {
     /** Runs [block] on the main thread (view-model calls change Compose state). */
     fun ui(block: () -> Unit) {
         rule.runOnUiThread(block)
-        rule.waitForIdle()
+        try {
+            rule.waitForIdle()
+        } catch (e: Throwable) {
+            fitTrace("not idle")
+            unsettled("not-idle")
+            throw e
+        }
+    }
+
+    /** Home's last fit decisions ([dev.console.launcher.ui.HomeFitTrace]). */
+    fun fitTrace(why: String) {
+        note("  fit trace ($why), ${dev.console.launcher.ui.HomeFitTrace.runs} runs:")
+        dev.console.launcher.ui.HomeFitTrace.dump().forEach { note("    $it") }
     }
 
     /**

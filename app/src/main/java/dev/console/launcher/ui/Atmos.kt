@@ -84,10 +84,19 @@ import java.util.Locale
  * the reading (sky, feels, high/low, humidity, wind, UV, wrapping rather than cut), then
  * every heads-up line that fits, then, when there is still room, a 12-hour strip. When the
  * reading itself doesn't fit it folds to two lines, then one. Nothing ends in "…": a line
- * that doesn't fit is left out and "+N MORE · TAP" says so. [onFit] reports how much more
- * height (px) the next thing it would show takes, 0 when everything is shown, so home knows
- * which spare height it can give to other panels.
+ * that doesn't fit is left out and "+N MORE · TAP" says so. When the strip is in (or can't
+ * fit) and room is still left, the other heads-ups fill it, one line at a time. [onFit]
+ * reports what it would take next and what the extra heads-ups use ([AtmosFit]), so home
+ * knows which spare height it can give to other panels.
  */
+/**
+ * How ATMOS fit (px): [want] is what its next main piece needs (a home line or the 12-hour
+ * strip), 0 when all of them show; [flex] is what its extra heads-ups take; [next] is what the
+ * next extra heads-up would take, 0 when none is left.
+ */
+@androidx.compose.runtime.Immutable
+data class AtmosFit(val want: Int = 0, val flex: Int = 0, val next: Int = 0)
+
 @Composable
 fun AtmosPanel(
     state: WeatherState,
@@ -95,7 +104,7 @@ fun AtmosPanel(
     onExpand: () -> Unit,
     onUpdate: () -> Unit,
     modifier: Modifier = Modifier,
-    onFit: (Int) -> Unit = {},
+    onFit: (AtmosFit) -> Unit = {},
 ) {
     val now = rememberMinuteTick()
     val w = state.data
@@ -126,6 +135,10 @@ fun AtmosPanel(
             fun take(ps: List<androidx.compose.ui.layout.Placeable>) { placed += ps; used += ps.sumOf { it.height } }
             // What the next thing that didn't fit would take (px); 0: everything is shown.
             var want = 0
+            // Of the height used, what the extra heads-ups take: room they give up for other panels.
+            var flex = 0
+            // The next extra heads-up that didn't fit (px), 0 when none is left.
+            var next = 0
             val full = one("full") {
                 Column {
                     AtmosHeader(state, place, now, onUpdate)
@@ -160,9 +173,45 @@ fun AtmosPanel(
                             HudText(tr(R.string.s_0_more_tap, rows.size - shown + others), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
                         }
                         if (used + more.sumOf { it.height } <= maxH) take(more)
-                    } else if (strip.isNotEmpty()) {
-                        val s = one("strip") { HourStrip(strip, Modifier.padding(top = 8.dp, end = 8.dp)) }
-                        if (used + s.sumOf { it.height } <= maxH) take(s) else want = s.sumOf { it.height }
+                    } else {
+                        // Every home line shows. Next the 12-hour strip, then, in what would
+                        // otherwise be blank, the other heads-ups one by one under the home
+                        // line(s), the count moving to the last one shown.
+                        val s = if (strip.isNotEmpty()) one("strip") { HourStrip(strip, Modifier.padding(top = 8.dp, end = 8.dp)) } else emptyList()
+                        val sH = s.sumOf { it.height }
+                        val stripFits = s.isNotEmpty() && used + sH <= maxH
+                        if (s.isNotEmpty() && !stripFits) want = sH
+                        val extra = lines.filterNot { l -> homeLines.any { it === l } }
+                        val base = used + (if (stripFits) sH else 0)
+                        var best: List<androidx.compose.ui.layout.Placeable>? = null
+                        var bestH = 0
+                        for (x in 1..extra.size) {
+                            val left = extra.size - x
+                            // The home lines again, without the count when lines follow them.
+                            val head = one("head$x") {
+                                Box(Modifier.padding(top = 6.dp, end = 8.dp)) {
+                                    androidx.compose.foundation.layout.Column {
+                                        homeLines.forEachIndexed { i, l ->
+                                            Box(Modifier.padding(top = if (i == 0) 0.dp else 3.dp)) { OutlookRow(l) }
+                                        }
+                                        extra.take(x).forEachIndexed { i, l ->
+                                            Box(Modifier.padding(top = 3.dp)) { OutlookRow(l, more = if (i == x - 1) left else 0) }
+                                        }
+                                    }
+                                }
+                            }
+                            val h = head.sumOf { it.height }
+                            if (base - rowsH + h > maxH) { next = h - bestH.coerceAtLeast(rowsH); break }
+                            best = head; bestH = h
+                        }
+                        if (best != null) {
+                            // Swap the home lines (with their count) for the longer list.
+                            repeat(rows.sumOf { it.size }) { placed.removeAt(placed.lastIndex) }
+                            used -= rowsH
+                            take(best)
+                            flex = bestH - rowsH
+                        }
+                        if (stripFits) take(s)
                     }
                 }
             } else {
@@ -172,7 +221,7 @@ fun AtmosPanel(
                 else take(one("mini") { Box(Modifier.padding(top = 6.dp)) { AtmosLine(w, lines.firstOrNull(), (lines.size - 1).coerceAtLeast(0)) } })
                 want = (want - used).coerceAtLeast(1)
             }
-            val result = want
+            val result = AtmosFit(want, flex, next)
             val h = used.coerceAtMost(maxH).coerceAtLeast(c.minHeight)
             layout(c.maxWidth, h) {
                 var y = 0

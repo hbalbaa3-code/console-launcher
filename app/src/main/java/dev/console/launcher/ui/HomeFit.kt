@@ -105,3 +105,15 @@ object HomeFit {
         else -> grow(level, room, want, costs, guess, margin)
     }
 }
+
+/** The last few fit decisions, for the robot's report when home doesn't settle. Cheap: a few strings. */
+internal object HomeFitTrace {
+    private val last = ArrayDeque<String>()
+    @Volatile var runs = 0L
+    fun add(line: String) = synchronized(last) {
+        runs++
+        last.addLast(line)
+        while (last.size > 16) last.removeFirst()
+    }
+    fun dump(): List<String> = synchronized(last) { last.toList() }
+}

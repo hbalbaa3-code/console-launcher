@@ -645,6 +645,7 @@ class JourneyTest {
         }
         robot.note("  band $where: %.0f dp (%s)".format(java.util.Locale.US, worst, at))
         val phone = ctx.resources.configuration.screenWidthDp < 600
+        if (phone && worst > BAND_MAX_DP) robot.fitTrace(where)
         return if (phone && worst > BAND_MAX_DP) "$where: empty band of %.0f dp at %s".format(java.util.Locale.US, worst, at) else null
     }
 
