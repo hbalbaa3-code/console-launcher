@@ -37,6 +37,7 @@ import dev.console.launcher.ui.theme.LocalType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -165,6 +166,9 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // read it with that measurement, never with a loan the layout hasn't seen yet
                 // (that mix made home redraw for ever).
                 var topLent by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // Written while the dock is measured (before the top section, in the same pass):
+                // the loan the dock was really laid out with. Plain memory, not state.
+                val dockLaid = remember { IntArray(1) }
                 var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -229,7 +233,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                         fitLevel = n
                     } else {
                         val tileW = (topW - with(density) { 24.dp.toPx() }) / 4f
-                        val extra = if (fitLevel > 0 || spare < 0f) 0 else HomeFit.dockExtra(
+                        val extra = if (spare < 0f) 0 else HomeFit.dockExtra(
                             room = spare, want = if (want in 1f..spare) want else nextLine, margin = with(density) { 2.dp.toPx() }, rows = dockRows,
                             tileW = tileW, aspect = dockAspect(dockRows, HomeFit.slimDock(fitLevel), HomeFit.tallDock(fitLevel)),
                         )
@@ -241,7 +245,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     }
                 }
                 Column(
-                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topLent = dockExtra * dockRows; topMeasured = true },
+                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topLent = dockLaid[0]; topMeasured = true },
                     verticalArrangement = SpreadGaps,
                 ) {
                     LiveHud(
@@ -297,7 +301,14 @@ fun HomeScreen(vm: LauncherViewModel) {
                     tab = layout.active,
                     moveFrom = vm.moveFrom,
                     vm = vm,
-                    modifier = Modifier.reveal(4),
+                    modifier = Modifier.reveal(4).let { m ->
+                        val laid = dockExtra * layout.active.rows
+                        m.layout { me, c ->
+                            val p = me.measure(c)
+                            dockLaid[0] = laid
+                            this.layout(p.width, p.height) { p.place(0, 0) }
+                        }
+                    },
                     slim = HomeFit.slimDock(fitLevel),
                     tall = HomeFit.tallDock(fitLevel),
                     extraRowPx = dockExtra,
