@@ -35,7 +35,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.animate
@@ -216,8 +215,6 @@ fun TacticalDock(
     slim: Boolean = false,
     /** Home has room to spare and the weather already shows everything: taller tiles. */
     tall: Boolean = false,
-    /** Height (px) added to each row: what home has left over at the end ([HomeFit.dockExtra]). */
-    extraRowPx: Int = 0,
 ) {
     val haptics = rememberHaptics()
     // Swipe follows reading direction: towards the start of the line is "next".
@@ -243,8 +240,9 @@ fun TacticalDock(
         }
     }
     val showEmpty = moveFrom != null || tabEmpty || reveal
-    Column(
-        modifier
+    val aspect = dockAspect(tab.rows, slim, tall)
+    androidx.compose.ui.layout.Layout(
+        modifier = modifier
             .fillMaxWidth()
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .pointerInput(rtl, tabCount) {
@@ -288,11 +286,9 @@ fun TacticalDock(
                 translationX = offset
                 alpha = 1f - (kotlin.math.abs(offset) / width).coerceIn(0f, 1f) * 0.8f
             },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val aspect = dockAspect(tab.rows, slim, tall)
+        content = {
         for (row in 0 until tab.rows) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(DOCK_GAP)) {
                 for (col in 0 until 4) {
                     val slot = row * 4 + col
                     DockTile(
@@ -303,11 +299,10 @@ fun TacticalDock(
                         onReveal = { reveal = true },
                         tab = tab,
                         aspect = aspect,
-                        extraPx = extraRowPx,
                         isMoveSource = moveFrom == slot,
                         moveActive = moveFrom != null,
                         vm = vm,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             }
@@ -323,6 +318,27 @@ fun TacticalDock(
                 maxLines = 2,
             )
         }
+        },
+    ) { ms, c ->
+        // Rows of tiles [aspect] wide to high, 8 dp apart, then the help line if any. When
+        // home gives more height than that (what nobody else used, [HomeStack]), each row
+        // takes an equal share of it.
+        val w = c.maxWidth
+        val g = DOCK_GAP.roundToPx()
+        val rows = tab.rows
+        val textP = ms.drop(rows).map { it.measure(Constraints(minWidth = w, maxWidth = w)) }
+        val textH = textP.sumOf { it.height + g }
+        val natural = dockGridHeight(w, rows, aspect, g, 0) + textH
+        val per = if (rows > 0 && c.minHeight > natural) (c.minHeight - natural) / rows else 0
+        val rowH = ((w - 3 * g) / 4f / aspect).roundToInt() + per
+        val rowP = ms.take(rows).map { it.measure(Constraints.fixed(w, rowH)) }
+        val total = dockGridHeight(w, rows, aspect, g, per) + textH
+        layout(w, total) {
+            var y = 0
+            rowP.forEach { it.placeRelative(0, y); y += it.height + g }
+            if (rows == 0) y = 0
+            textP.forEach { it.placeRelative(0, y); y += it.height + g }
+        }
     }
 }
 
@@ -337,8 +353,6 @@ private fun DockTile(
     onReveal: () -> Unit,
     tab: Tab,
     aspect: Float,
-    /** Height added to the tile beyond [aspect] (px). */
-    extraPx: Int,
     isMoveSource: Boolean,
     moveActive: Boolean,
     vm: LauncherViewModel,
@@ -365,7 +379,6 @@ private fun DockTile(
 
     Box(
         modifier = modifier
-            .tileSize(aspect, extraPx)
             .pressIn(pressed)
             .semantics(mergeDescendants = true) {
                 // The name the tile shows (a renamed app reads as its new name).
@@ -504,12 +517,3 @@ internal fun dockAspect(rows: Int, slim: Boolean, tall: Boolean): Float {
         else -> base
     }
 }
-
-/** The width it is given, and that width / [aspect] plus [extraPx] high. */
-private fun Modifier.tileSize(aspect: Float, extraPx: Int): Modifier = layout { m, c ->
-    val w = c.maxWidth
-    val h = (w / aspect).roundToInt() + extraPx.coerceAtLeast(0)
-    val p = m.measure(Constraints.fixed(w, h))
-    layout(w, h) { p.place(0, 0) }
-}
-
