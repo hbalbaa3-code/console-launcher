@@ -245,7 +245,18 @@ fun HomeScreen(vm: LauncherViewModel) {
                     }
                 }
                 Column(
-                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topLent = dockLaid[0]; topMeasured = true },
+                    Modifier.weight(1f).layout { me, c ->
+                        // Read here, while measuring: the dock was measured just before in this
+                        // same pass, so its loan and this height belong together (callbacks after
+                        // layout can pair a height with another frame's loan).
+                        val p = me.measure(c)
+                        val lentNow = dockLaid[0]
+                        if (topH != p.height) topH = p.height
+                        if (topW != p.width) topW = p.width
+                        if (topLent != lentNow) topLent = lentNow
+                        if (!topMeasured) topMeasured = true
+                        this.layout(p.width, p.height) { p.place(0, 0) }
+                    },
                     verticalArrangement = SpreadGaps,
                 ) {
                     LiveHud(
