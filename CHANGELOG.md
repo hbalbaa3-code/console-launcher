@@ -7,14 +7,24 @@ What changed in each build, newest first. The manual for the current build is th
 
 - **No empty band on home.** Home used to grow its clock and dock only once the weather card
   showed everything it had. On the A56 the card's 12-hour row never fits the room that's left,
-  so that room stayed as a blank band between the prayer card and the weather. Now room the
-  weather can't use goes to the clock and the dock, and whatever is still over makes the app
-  tiles a little taller (never taller than about 0.85 wide to 1 high). The weather still comes
-  first: a grown size is given back when that lets the card show its next line or its hourly
-  row.
-- Tests: the fit loop with a weather row that never fits, the dock share, and a new robot walk
-  (`j19_home_fill`) that measures the widest gap between home panels in English and Arabic at
-  three text sizes; `j18_devices` checks it on every screen too.
+  so that room stayed as a blank band between the prayer card and the weather. Now:
+  - room the weather can't use goes to the bigger clock and the taller dock, as before when
+    the weather was complete;
+  - room still left inside the weather card shows its other heads-ups, one line at a time
+    under the first one (the `+N` count moves to the last line shown), after the 12-hour row
+    when that fits;
+  - whatever is left after that makes the app tiles a little taller (never taller than about
+    0.85 wide to 1 high), and only what they can't take is spread between the panels.
+  The weather still comes first: a grown size is given back when that lets the card show its
+  next line or its 12-hour row.
+- **Home is laid out in one pass** (`HomeStack`): the panels, then the weather with what's
+  left, then the dock with what the weather leaves. Nothing waits a frame for anything else,
+  so the fill can't make home redraw on its own.
+- Tests: the fit loop with a weather row that never fits, the dock's share, and a new robot
+  walk (`j19_home_fill`) that measures the widest gap between home panels in English and
+  Arabic at three text sizes, with and without the scratchpad; `j18_devices` checks it on
+  every screen too. Passed on the Pixel 6 size, 1080×2340 at 420 and 450 dpi (A56), the A56
+  at font 1.3, and 720×1280.
 
 ## build-200 (18 Dec 2026)
 

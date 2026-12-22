@@ -47,8 +47,8 @@ object HomeFit {
 
     /**
      * One step of the growing loop, used at level 0 and below. [room] is the height nobody uses
-     * (px) once ATMOS has laid out (counting what the dock was lent by [dockExtra], since the
-     * dock gives that back); [want] is what ATMOS would take for the next thing it can show
+     * (px) once ATMOS has laid out, with the dock at its usual height (what [dockExtra] gives
+     * the dock is only what's left at the end); [want] is what ATMOS would take for the next thing it can show
      * (its hourly row, another heads-up line), 0 when it shows everything. Room that ATMOS
      * can't use (its next thing doesn't fit) is no reason to wait: the clock and the dock grow
      * into it. A level is entered only when its [costs] (measured when it was last entered,
