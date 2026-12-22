@@ -3,7 +3,7 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
-## build-NEXT (22 Dec 2026)
+## build-208 (22 Dec 2026)
 
 - **No empty band on home.** Home used to grow its clock and dock only once the weather card
   showed everything it had. On the A56 the card's 12-hour row never fits the room that's left,
