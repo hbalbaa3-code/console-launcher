@@ -8,7 +8,8 @@ package dev.console.launcher.ui
  * Levels: -2 dock tiles tall (room for two-line names) · -1 clock and countdown a size up ·
  * 0 everything as designed · 1 HUD compact (no status line, no small bars) · 2 HUD mini
  * (small clock, no prayer gauge) · 3 dock tiles slim. ATMOS fits itself, by measuring, to
- * whatever height is left; what's still left over is spread evenly between the panels.
+ * whatever height is left; what's still left over makes the dock tiles taller ([dockExtra]),
+ * and only what they can't take is spread between the panels.
  *
  * Pure and unit-tested; the screen feeds it measured heights.
  */
@@ -45,20 +46,45 @@ object HomeFit {
     }
 
     /**
-     * One step of the growing loop, used at level 0 and below. [spare] is the height nobody
-     * uses (px) once ATMOS has laid out; [maxed] says ATMOS showed everything it has, so
-     * more height would only be empty. A level is entered only when its [costs] (measured
-     * when it was last entered, else [guess]) fit in the spare room, and left as soon as
-     * ATMOS can't show everything any more, so the weather always comes first.
+     * One step of the growing loop, used at level 0 and below. [room] is the height nobody uses
+     * (px) once ATMOS has laid out (counting what the dock was lent by [dockExtra], since the
+     * dock gives that back); [want] is what ATMOS would take for the next thing it can show
+     * (its hourly row, another heads-up line), 0 when it shows everything. Room that ATMOS
+     * can't use (its next thing doesn't fit) is no reason to wait: the clock and the dock grow
+     * into it. A level is entered only when its [costs] (measured when it was last entered,
+     * else [guess]) fit in the room ATMOS can't use, and left when giving its cost back would
+     * let ATMOS show its next thing, so the weather still comes first.
      */
-    fun grow(level: Int, spare: Float, maxed: Boolean, costs: Map<Int, Float>, guess: (Int) -> Float, margin: Float): Int {
+    fun grow(level: Int, room: Float, want: Float, costs: Map<Int, Float>, guess: (Int) -> Float, margin: Float): Int {
         if (level > 0) return level
-        if (level < 0 && (!maxed || spare < 0f)) return level + 1
-        if (maxed && level > MIN_LEVEL) {
+        if (level < 0) {
+            if (room < 0f) return level + 1
+            if (want > room && want <= room + (costs[level] ?: guess(level))) return level + 1
+        }
+        if (level > MIN_LEVEL) {
             val cost = costs[level - 1] ?: guess(level - 1)
-            if (spare >= cost + margin) return level - 1
+            if (unused(room, want) >= cost + margin) return level - 1
         }
         return level
+    }
+
+    /** The part of [room] that ATMOS won't take: all of it when its next thing doesn't fit. */
+    fun unused(room: Float, want: Float): Float = if (want > 0f && want <= room) room - want else room
+
+    /** Tiles never get taller than this (width / height): a little taller than square. */
+    const val MIN_TILE_ASPECT = 0.85f
+
+    /**
+     * What's left once the levels have done what they can: the extra height (px) each dock
+     * row takes, so home ends in bigger app tiles rather than an empty band between panels.
+     * [room] and [want] as in [grow]; [tileW] is a tile's width and [aspect] its usual width
+     * to height. Capped at [MIN_TILE_ASPECT]; whatever is still over is spread between panels.
+     */
+    fun dockExtra(room: Float, want: Float, margin: Float, rows: Int, tileW: Float, aspect: Float): Int {
+        if (rows <= 0 || tileW <= 0f || aspect <= 0f) return 0
+        val per = ((unused(room, want) - margin) / rows).coerceAtLeast(0f)
+        val cap = (tileW / MIN_TILE_ASPECT - tileW / aspect).coerceAtLeast(0f)
+        return kotlin.math.floor(minOf(per, cap)).toInt()
     }
 
     /**
@@ -72,7 +98,10 @@ object HomeFit {
     }
 
     /** Which loop runs: shrinking while ATMOS is short of room or home is stepped down. */
-    fun step(level: Int, offered: Float, need: Float, spare: Float, maxed: Boolean, savings: Map<Int, Float>, costs: Map<Int, Float>, guess: (Int) -> Float, margin: Float): Int =
-        if (level > 0 || (level == 0 && offered < need)) next(level, offered, need, savings, margin)
-        else grow(level, spare, maxed, costs, guess, margin)
+    fun step(level: Int, offered: Float, need: Float, room: Float, want: Float, savings: Map<Int, Float>, costs: Map<Int, Float>, guess: (Int) -> Float, margin: Float): Int = when {
+        level > 0 || (level == 0 && offered < need) -> next(level, offered, need, savings, margin)
+        // Grown, but the weather no longer has the room it needs: give the room back first.
+        level < 0 && offered < need -> level + 1
+        else -> grow(level, room, want, costs, guess, margin)
+    }
 }

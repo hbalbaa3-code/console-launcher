@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.console.launcher.ui.theme.LocalType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -141,16 +142,21 @@ fun HomeScreen(vm: LauncherViewModel) {
                 // dock and prompt (the thumb zone) never get pushed off screen.
                 // Reflow ([HomeFit]): measure what each panel takes and what's left for ATMOS;
                 // when that's too little, step the HUD and then the dock down, and back up
-                // when the room returns (e.g. a dock row removed). When ATMOS shows all it has
-                // and room is still left, the clock and then the dock grow into it, and what
-                // remains is spread evenly between the panels.
+                // when the room returns (e.g. a dock row removed). When room is left that ATMOS
+                // can't use (it shows all it has, or its next line doesn't fit), the clock and
+                // then the dock grow into it; what's left after that makes the dock tiles a little
+                // taller, and only what they can't take is spread between the panels.
                 val density = androidx.compose.ui.platform.LocalDensity.current
                 var topH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 // Measured at least once: a top section squeezed to 0 then means "step down", not "not laid out yet".
                 var topMeasured by remember { mutableStateOf(false) }
                 var hudH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var weatherH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                var weatherMaxed by remember { mutableStateOf(false) }
+                // What ATMOS would take for its next line or its hourly row (px); 0: all shown.
+                var weatherWant by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                // Height lent to each dock row from what's left at the end ([HomeFit.dockExtra]).
+                var dockExtra by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var topW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var widgetH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var scratchH by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 var fitLevel by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -170,40 +176,56 @@ fun HomeScreen(vm: LauncherViewModel) {
                         entered = null
                         fitLevel = 0
                     }
+                    dockExtra = 0
                 }
                 val weatherOn = "weather" !in layout.hidden
                 val scratchShown = "scratchpad" !in layout.hidden
                 val panels = 1 + (if (weatherOn) 1 else 0) + (if (hasWidget) 1 else 0) + (if (scratchShown) 1 else 0)
                 val gapsPx = with(density) { (10 * (panels - 1)).dp.toPx() }
                 val fixedPx = hudH + (if (hasWidget) widgetH else 0) + (if (scratchShown) scratchH else 0) + gapsPx
-                val offered = topH - fixedPx
+                val dockRows = layout.active.rows
+                // The dock gives back what it was lent, so the loops count it as free room.
+                val lent = dockExtra * dockRows
+                val offered = topH - fixedPx + lent
                 val spare = offered - (if (weatherOn) weatherH else 0)
-                val maxed = !weatherOn || weatherMaxed
+                val want = if (weatherOn) weatherWant.toFloat() else 0f
                 val need = if (weatherOn) with(density) { (104 * layout.textScale / 1.15f).dp.toPx() } else 1f
                 val margin = with(density) { 12.dp.toPx() }
                 // First guesses at what growing costs; the real cost is measured on the way in.
                 val guess: (Int) -> Float = { lvl ->
                     with(density) { if (lvl == -1) 40.dp.toPx() else ((activeRows ?: 2) * 22).dp.toPx() }
                 }
-                androidx.compose.runtime.LaunchedEffect(offered, need, spare, maxed) {
+                androidx.compose.runtime.LaunchedEffect(offered, need, spare, want) {
                     if (!topMeasured || hudH <= 0) return@LaunchedEffect
                     // Record what the level we just entered freed (stepping down) or cost
-                    // (growing), for deciding later whether to step back.
+                    // (growing), for deciding later whether to step back. Both are read off the
+                    // room the other panels leave, which the weather's own lines don't change.
                     entered?.let { (lvl, before) ->
                         if (fitLevel == lvl) {
                             if (lvl > 0) savings[lvl] = (offered - before).coerceAtLeast(0f)
-                            else costs[lvl] = (before - spare).coerceAtLeast(0f)
+                            else costs[lvl] = (before - offered).coerceAtLeast(0f)
                         }
                         entered = null
                     }
-                    val n = HomeFit.step(fitLevel, offered, need, spare, maxed, savings, costs, guess, margin)
+                    val n = HomeFit.step(fitLevel, offered, need, spare, want, savings, costs, guess, margin)
                     HomeFit.settle(fitLevel, n, enteredAt, costs)
                     if (n > fitLevel && n > 0) entered = n to offered
-                    if (n < fitLevel && n < 0) { entered = n to spare; enteredAt[n] = spare }
-                    if (n != fitLevel) fitLevel = n
+                    if (n < fitLevel && n < 0) { entered = n to offered; enteredAt[n] = spare }
+                    if (n != fitLevel) {
+                        // A new level changes every height: take the loan back, lend again after.
+                        dockExtra = 0
+                        fitLevel = n
+                    } else {
+                        val tileW = (topW - with(density) { 24.dp.toPx() }) / 4f
+                        val extra = if (fitLevel > 0 || spare < 0f) 0 else HomeFit.dockExtra(
+                            room = spare, want = want, margin = with(density) { 2.dp.toPx() }, rows = dockRows,
+                            tileW = tileW, aspect = dockAspect(dockRows, HomeFit.slimDock(fitLevel), HomeFit.tallDock(fitLevel)),
+                        )
+                        if (extra != dockExtra) dockExtra = extra
+                    }
                 }
                 Column(
-                    Modifier.weight(1f).onSizeChanged { topH = it.height; topMeasured = true },
+                    Modifier.weight(1f).onSizeChanged { topH = it.height; topW = it.width; topMeasured = true },
                     verticalArrangement = SpreadGaps,
                 ) {
                     LiveHud(
@@ -211,7 +233,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                         storage = storageState,
                         network = networkState,
                         prayer = prayer,
-                        modifier = Modifier.reveal(0).onSizeChanged { hudH = it.height },
+                        modifier = Modifier.reveal(0).testTag("home-hud").onSizeChanged { hudH = it.height },
 
                         hidden = layout.hidden,
                         quiet = layout.quietStatus,
@@ -229,26 +251,26 @@ fun HomeScreen(vm: LauncherViewModel) {
                             onUpdate = vm::refreshWeather,
                             // Measured last, with what's left: the panel fits its heads-up lines
                             // to that height, and the scratchpad below always gets its line.
-                            modifier = Modifier.weight(1f, fill = false).reveal(1).onSizeChanged { weatherH = it.height },
-                            onFit = { if (weatherMaxed != it) weatherMaxed = it },
+                            modifier = Modifier.weight(1f, fill = false).reveal(1).testTag("home-atmos").onSizeChanged { weatherH = it.height },
+                            onFit = { if (weatherWant != it) weatherWant = it },
                         )
                     }
-                    if (hasWidget) WidgetPanel(vm = vm, modifier = Modifier.reveal(1).onSizeChanged { widgetH = it.height })
+                    if (hasWidget) WidgetPanel(vm = vm, modifier = Modifier.reveal(1).testTag("home-widget").onSizeChanged { widgetH = it.height })
                     // Folded to one line; opens over home when tapped.
                     if (scratchShown) ScratchLine(
                         text = layout.scratchpad,
                         math = layout.scratchMath,
                         onOpen = { vm.expand("scratch") },
-                        modifier = Modifier.reveal(2).onSizeChanged { scratchH = it.height },
+                        modifier = Modifier.reveal(2).testTag("home-scratch").onSizeChanged { scratchH = it.height },
                     )
                 }
                 Spacer(Modifier.height(10.dp))
 
                 if (layout.frequentRow) {
-                    FrequentRow(vm = vm, layout = layout, index = index, modifier = Modifier.reveal(3))
+                    FrequentRow(vm = vm, layout = layout, index = index, modifier = Modifier.reveal(3).testTag("home-frequent"))
                     Spacer(Modifier.height(10.dp))
                 }
-                TabChips(tabs = layout.tabs, activeId = layout.activeId, vm = vm, modifier = Modifier.reveal(3))
+                TabChips(tabs = layout.tabs, activeId = layout.activeId, vm = vm, modifier = Modifier.reveal(3).testTag("home-tabs"))
                 Spacer(Modifier.height(10.dp))
                 TacticalDock(
                     slots = vm.dockFor(layout, index),
@@ -258,6 +280,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                     modifier = Modifier.reveal(4),
                     slim = HomeFit.slimDock(fitLevel),
                     tall = HomeFit.tallDock(fitLevel),
+                    extraRowPx = dockExtra,
                 )
                 Spacer(Modifier.height(10.dp))
                 CommandLine(

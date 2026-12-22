@@ -84,8 +84,9 @@ import java.util.Locale
  * the reading (sky, feels, high/low, humidity, wind, UV, wrapping rather than cut), then
  * every heads-up line that fits, then, when there is still room, a 12-hour strip. When the
  * reading itself doesn't fit it folds to two lines, then one. Nothing ends in "…": a line
- * that doesn't fit is left out and "+N MORE · TAP" says so. [onFit] reports whether
- * everything was shown, so home knows it may give the spare height to other panels.
+ * that doesn't fit is left out and "+N MORE · TAP" says so. [onFit] reports how much more
+ * height (px) the next thing it would show takes, 0 when everything is shown, so home knows
+ * which spare height it can give to other panels.
  */
 @Composable
 fun AtmosPanel(
@@ -94,7 +95,7 @@ fun AtmosPanel(
     onExpand: () -> Unit,
     onUpdate: () -> Unit,
     modifier: Modifier = Modifier,
-    onFit: (Boolean) -> Unit = {},
+    onFit: (Int) -> Unit = {},
 ) {
     val now = rememberMinuteTick()
     val w = state.data
@@ -123,7 +124,8 @@ fun AtmosPanel(
             val placed = ArrayList<androidx.compose.ui.layout.Placeable>()
             var used = 0
             fun take(ps: List<androidx.compose.ui.layout.Placeable>) { placed += ps; used += ps.sumOf { it.height } }
-            var maxed = false
+            // What the next thing that didn't fit would take (px); 0: everything is shown.
+            var want = 0
             val full = one("full") {
                 Column {
                     AtmosHeader(state, place, now, onUpdate)
@@ -153,21 +155,24 @@ fun AtmosPanel(
                         take(rows[shown]); shown++
                     }
                     if (shown < rows.size) {
+                        want = rows[shown].sumOf { it.height }
                         val more = one("more${rows.size - shown + others}") {
                             HudText(tr(R.string.s_0_more_tap, rows.size - shown + others), style = LocalType.current.readoutLabel, modifier = Modifier.padding(top = 3.dp))
                         }
                         if (used + more.sumOf { it.height } <= maxH) take(more)
                     } else if (strip.isNotEmpty()) {
                         val s = one("strip") { HourStrip(strip, Modifier.padding(top = 8.dp, end = 8.dp)) }
-                        if (used + s.sumOf { it.height } <= maxH) { take(s); maxed = true }
-                    } else maxed = true
-                } else maxed = true
+                        if (used + s.sumOf { it.height } <= maxH) take(s) else want = s.sumOf { it.height }
+                    }
+                }
             } else {
+                want = fullH + (if (mustShow) rowsH else 0)
                 val compact = one("compact") { Column { AtmosHeader(state, place, now, onUpdate); AtmosLine(w, lines.firstOrNull(), (lines.size - 1).coerceAtLeast(0)) } }
                 if (compact.sumOf { it.height } <= maxH) take(compact)
                 else take(one("mini") { Box(Modifier.padding(top = 6.dp)) { AtmosLine(w, lines.firstOrNull(), (lines.size - 1).coerceAtLeast(0)) } })
+                want = (want - used).coerceAtLeast(1)
             }
-            val result = maxed
+            val result = want
             val h = used.coerceAtMost(maxH).coerceAtLeast(c.minHeight)
             layout(c.maxWidth, h) {
                 var y = 0

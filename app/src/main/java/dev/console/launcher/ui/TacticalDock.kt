@@ -35,6 +35,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.mutableFloatStateOf
@@ -213,6 +216,8 @@ fun TacticalDock(
     slim: Boolean = false,
     /** Home has room to spare and the weather already shows everything: taller tiles. */
     tall: Boolean = false,
+    /** Height (px) added to each row: what home has left over at the end ([HomeFit.dockExtra]). */
+    extraRowPx: Int = 0,
 ) {
     val haptics = rememberHaptics()
     // Swipe follows reading direction: towards the start of the line is "next".
@@ -285,19 +290,7 @@ fun TacticalDock(
             },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Shorter tiles as rows are added, so a 5-row tab still fits above the prompt.
-        val base = when (tab.rows) {
-            // Wider than tall: two rows used to take ~180 dp; now ~145, leaving room for ATMOS.
-            1, 2 -> 1.12f
-            3 -> 1.3f
-            4 -> 1.45f
-            else -> 1.65f
-        }
-        val aspect = when {
-            slim -> base * 1.4f
-            tall -> base / 1.25f
-            else -> base
-        }
+        val aspect = dockAspect(tab.rows, slim, tall)
         for (row in 0 until tab.rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (col in 0 until 4) {
@@ -310,6 +303,7 @@ fun TacticalDock(
                         onReveal = { reveal = true },
                         tab = tab,
                         aspect = aspect,
+                        extraPx = extraRowPx,
                         isMoveSource = moveFrom == slot,
                         moveActive = moveFrom != null,
                         vm = vm,
@@ -343,6 +337,8 @@ private fun DockTile(
     onReveal: () -> Unit,
     tab: Tab,
     aspect: Float,
+    /** Height added to the tile beyond [aspect] (px). */
+    extraPx: Int,
     isMoveSource: Boolean,
     moveActive: Boolean,
     vm: LauncherViewModel,
@@ -369,7 +365,7 @@ private fun DockTile(
 
     Box(
         modifier = modifier
-            .aspectRatio(aspect)
+            .tileSize(aspect, extraPx)
             .pressIn(pressed)
             .semantics(mergeDescendants = true) {
                 // The name the tile shows (a renamed app reads as its new name).
@@ -489,3 +485,31 @@ private fun DockTile(
         }
     }
 }
+
+/**
+ * A tile's width to height. Shorter tiles as rows are added, so a 5-row tab still fits above
+ * the prompt; [slim] and [tall] are home's fit levels ([HomeFit]).
+ */
+internal fun dockAspect(rows: Int, slim: Boolean, tall: Boolean): Float {
+    val base = when (rows) {
+        // Wider than tall: two rows used to take ~180 dp; now ~145, leaving room for ATMOS.
+        1, 2 -> 1.12f
+        3 -> 1.3f
+        4 -> 1.45f
+        else -> 1.65f
+    }
+    return when {
+        slim -> base * 1.4f
+        tall -> base / 1.25f
+        else -> base
+    }
+}
+
+/** The width it is given, and that width / [aspect] plus [extraPx] high. */
+private fun Modifier.tileSize(aspect: Float, extraPx: Int): Modifier = layout { m, c ->
+    val w = c.maxWidth
+    val h = (w / aspect).roundToInt() + extraPx.coerceAtLeast(0)
+    val p = m.measure(Constraints.fixed(w, h))
+    layout(w, h) { p.place(0, 0) }
+}
+

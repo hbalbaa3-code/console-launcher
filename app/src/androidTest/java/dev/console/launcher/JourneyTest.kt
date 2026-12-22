@@ -584,6 +584,7 @@ class JourneyTest {
                     robot.shot("dev-$at-home")
                     check("$at home")
                     barOnScreen("$at home")
+                    homeBand("$at home")?.let { problems += it }
                     if (robot.hasTag("prayer-card")) {
                         tapCard(at)
                         Thread.sleep(1_200) // the compass reports, the card grows and home refits
@@ -617,5 +618,75 @@ class JourneyTest {
             home()
         }
         assertTrue("problems:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /**
+     * The widest empty band on home between its panels (and under the last one), in dp, with
+     * where it is. On a phone it may be no more than [BAND_MAX_DP]: what's left over goes to the
+     * clock and the dock, not to blank space (Dec 2026: a band under the prayer card on the A56).
+     */
+    private fun homeBand(where: String): String? {
+        rule.waitForIdle()
+        Thread.sleep(600) // home refits over a frame or two
+        rule.waitForIdle()
+        val d = ctx.resources.displayMetrics.density
+        fun b(tag: String) = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        val panels = listOf("home-hud", "home-atmos", "home-widget", "home-scratch")
+            .mapNotNull { t -> b(t)?.takeIf { it.height > 0f }?.let { t to it } }
+            .sortedBy { it.second.top }
+        val below = b("home-frequent") ?: b("home-tabs")
+        var worst = 0f
+        var at = ""
+        panels.forEachIndexed { i, (name, r) ->
+            val next = panels.getOrNull(i + 1)
+            val top = next?.second?.top ?: below?.top ?: return@forEachIndexed
+            val gap = (top - r.bottom) / d
+            if (gap > worst) { worst = gap; at = name + " → " + (next?.first ?: "tabs") }
+        }
+        robot.note("  band $where: %.0f dp (%s)".format(java.util.Locale.US, worst, at))
+        val phone = ctx.resources.configuration.screenWidthDp < 600
+        return if (phone && worst > BAND_MAX_DP) "$where: empty band of %.0f dp at %s".format(java.util.Locale.US, worst, at) else null
+    }
+
+    /**
+     * Home fills its height: no empty band between the prayer card and the weather (or under
+     * the last panel), with a weather reading, the A56 owner's set-up (no scratchpad, quiet
+     * status line) and the default one, in both languages at three text sizes.
+     */
+    @Test fun j19_home_fill() {
+        home()
+        val problems = mutableListOf<String>()
+        val cfg = ctx.resources.configuration
+        robot.note("  screen ${cfg.screenWidthDp}x${cfg.screenHeightDp} dp · font ${cfg.fontScale}")
+        val reading = runCatching { rule.waitUntil(45_000) { vm.weather.value.data != null } }.isSuccess
+        if (!reading) robot.note("  no weather reading on the emulator: weather card is empty")
+        try {
+            for (scratch in listOf(false, true)) {
+                robot.ui { vm.setSectionHidden(dev.console.launcher.data.HomeSection.SCRATCHPAD, !scratch); vm.setQuietStatus(true) }
+                for (lang in listOf("en", "ar")) {
+                    robot.ui { I18n.set(ctx, lang) }
+                    for (sz in listOf(1f, 1.15f, 1.3f)) {
+                        val at = "${if (scratch) "scratch" else "noscratch"}-$lang-$sz"
+                        robot.ui { vm.setTextScale(sz) }
+                        home()
+                        homeBand(at)?.let { problems += it }
+                        robot.shot("fill-$at")
+                    }
+                }
+            }
+        } finally {
+            robot.ui {
+                vm.setSectionHidden(dev.console.launcher.data.HomeSection.SCRATCHPAD, false)
+                vm.setTextScale(1f)
+                I18n.set(ctx, "en")
+            }
+            home()
+        }
+        assertTrue("problems:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    private companion object {
+        /** Widest gap allowed between home panels on a phone: the 10 dp spacing and some slack. */
+        const val BAND_MAX_DP = 24f
     }
 }
