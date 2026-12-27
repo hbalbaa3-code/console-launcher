@@ -1,0 +1,191 @@
+name: Darb Widgets
+
+# The standalone prayer and weather widgets app (widgets/), apart from Darb itself: pushes to
+# the `widgets` branch build it, test it, publish a `widgets-N` release (never marked latest,
+# so Darb's releases and version numbers are untouched) and attach the robot's screenshots.
+
+on:
+  push:
+    branches: [widgets]
+    paths:
+      - 'widgets/**'
+      - '.github/workflows/widgets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: widgets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Version number
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[].tag_name | select(test("^widgets-[0-9]+$")) | ltrimstr("widgets-") | tonumber] | max // 0')
+          n=$(( GITHUB_RUN_NUMBER ))
+          if [ "$last" -ge "$n" ]; then n=$(( last + 1 )); fi
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Version::widgets $n (newest: widgets-$last)"
+
+      # The owner's personal key (Darb's secret) exists only inside this step.
+      - name: Build, test and lint
+        env:
+          NEED: console
+          SIGNING_TO_ENV: '0'
+          CONSOLE_KEYSTORE: ${{ secrets.CONSOLE_KEYSTORE }}
+          CONSOLE_KEY_PASSWORD: ${{ secrets.CONSOLE_KEY_PASSWORD }}
+          N: ${{ steps.version.outputs.number }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/console.jks" "$RUNNER_TEMP/upload.jks"' EXIT
+          source ci/signing.sh
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon -p widgets testDebugUnitTest assembleRelease lintRelease assembleDebug assembleDebugAndroidTest -PbuildNumber="$N" 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            grep -E '^e: |error:|What went wrong|Could not|AAPT|FAILED|AssertionError|expected:' build.log | head -80
+            for f in widgets/app/build/test-results/*/TEST-*.xml; do
+              [ -f "$f" ] && grep -q '<failure' "$f" && grep -A4 '<failure' "$f" | head -30
+            done
+            for f in widgets/app/build/reports/lint-results*.txt; do [ -f "$f" ] && grep -B1 -A3 'Error' "$f" | head -40; done
+            echo "---- tail ----"
+            tail -25 build.log
+          } > errors.txt
+          python3 - <<'PY'
+          text = open("errors.txt").read()[:60000]
+          print("::error title=Build errors::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t=f=e=0
+          for p in glob.glob("widgets/app/build/test-results/**/TEST-*.xml", recursive=True):
+              r=ET.parse(p).getroot(); t+=int(r.get("tests",0)); f+=int(r.get("failures",0)); e+=int(r.get("errors",0))
+          print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors")
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: widgets-build
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            widgets/app/build/outputs/apk/release/app-release.apk
+            widgets/app/build/outputs/apk/debug/app-debug.apk
+            widgets/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            widgets/app/build/outputs/mapping/release/mapping.txt
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: widgets-build
+          path: out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ needs.build.outputs.number }}
+        run: |
+          cp "$(find out -name app-release.apk)" darb-widgets.apk
+          cp "$(find out -name mapping.txt)" darb-widgets-mapping.txt
+          MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
+          gh release create "widgets-$N" darb-widgets.apk darb-widgets-mapping.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Darb Widgets 1.0.$N" --notes "$MSG" --latest=false
+      - name: Prune old widget releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | test("^widgets-[0-9]+$"))] | sort_by(.tag_name | ltrimstr("widgets-") | tonumber) | reverse | .[10:] | .[].tag_name' |
+          while read -r tag; do gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true; done
+
+  shots:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: widgets-build
+          path: widgets/app/build/outputs
+      - name: Put the APKs where the robot looks
+        run: |
+          mkdir -p widgets/app/build/outputs/apk/debug widgets/app/build/outputs/apk/androidTest/debug
+          find widgets/app/build/outputs -name app-debug.apk -not -path '*/apk/debug/*' -exec cp {} widgets/app/build/outputs/apk/debug/ \;
+          find widgets/app/build/outputs -name app-debug-androidTest.apk -not -path '*/androidTest/debug/*' -exec cp {} widgets/app/build/outputs/apk/androidTest/debug/ \;
+          ls -R widgets/app/build/outputs | head -40
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/hostedtoolcache/CodeQL || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the robot
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 4096M
+          ram-size: 3072M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          script: bash widgets/ci/shots.sh
+      - name: Attach the screenshots to the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ needs.build.outputs.number }}
+        run: |
+          [ -d out ] || exit 0
+          (cd out && zip -qr ../widgets-shots.zip shots report.md *.txt)
+          gh release upload "widgets-$N" widgets-shots.zip --repo "$GITHUB_REPOSITORY" --clobber
+          echo "::notice title=Robot::$(tr '\n' ' ' < out/report.md | cut -c1-900)"
+      - name: Verdict
+        if: always()
+        run: |
+          [ -f out/fails ] || exit 1
+          test "$(cat out/fails)" = "0"

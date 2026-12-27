@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, written in English. The Arabic in values-ar is written in Arabic, not translated. -->
+<resources>
+    <string name="app_name">Darb Widgets</string>
+    <string name="prayer_widget_name">Prayer times</string>
+    <string name="prayer_widget_desc">Next prayer, time left and today\'s times</string>
+    <string name="weather_widget_name">Weather</string>
+    <string name="weather_widget_desc">Weather now, today\'s high and low, and what to plan for</string>
+    <string name="fajr">Fajr</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="dhuhr">Dhuhr</string>
+    <string name="asr">Asr</string>
+    <string name="maghrib">Maghrib</string>
+    <string name="isha">Isha</string>
+    <string name="next_prayer">Next prayer</string>
+    <string name="prayer_time_now">Prayer time</string>
+    <string name="count_in">in {0}</string>
+    <string name="count_now">Now</string>
+    <string name="next_in">{0} in {1}</string>
+    <string name="span_hours_minutes">{0} {1}</string>
+    <string name="am">AM</string>
+    <string name="pm">PM</string>
+    <string name="hijri_day_month_year">{0} {1} {2}</string>
+    <string name="cairo">Cairo</string>
+    <string name="preview_next_prayer">Next prayer</string>
+    <string name="preview_count">in 1 hr 12 min</string>
+    <string name="preview_time">15:12</string>
+    <string name="preview_t0">05:21</string>
+    <string name="preview_t1">12:04</string>
+    <string name="preview_t2">15:12</string>
+    <string name="preview_t3">17:28</string>
+    <string name="preview_t4">18:50</string>
+    <string name="preview_hijri">7 Rajab 1448</string>
+    <string name="preview_place">Alexandria</string>
+    <string name="preview_temp">19°</string>
+    <string name="preview_hilo">↑21° ↓13°</string>
+    <string name="preview_line">Feels 13–19° · light jacket or sweater</string>
+    <string name="preview_hour">16:00</string>
+    <string name="preview_hour_temp">18°</string>
+    <string name="sky_clear">Clear</string>
+    <string name="sky_fair">Partly cloudy</string>
+    <string name="sky_cloud">Cloudy</string>
+    <string name="sky_fog">Fog</string>
+    <string name="sky_haze">Haze</string>
+    <string name="sky_dust">Dust</string>
+    <string name="sky_drizzle">Drizzle</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_showers">Showers</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_storm">Thunderstorm</string>
+    <string name="degrees">{0}°</string>
+    <string name="hilo">↑{0}° ↓{1}°</string>
+    <string name="feels_short">Feels {0}°</string>
+    <string name="joined">{0} · {1}</string>
+    <string name="humidity" formatted="false">Humidity {0}%</string>
+    <string name="wind">Wind {0} km/h</string>
+    <string name="uv">UV {0}</string>
+    <string name="weather_waiting">Weather shows after the first update</string>
+    <string name="tomorrow_at">tmrw {0}</string>
+    <string name="air_poor">Poor air {0}–{1} · go easy outdoors</string>
+    <string name="air_very_unhealthy">Very unhealthy air {0}–{1} · stay in, mask outside</string>
+    <string name="down_to">Down to {0}° by {1} · bring a layer for later</string>
+    <string name="dust_range">Dust {0}–{1} · mask, keep windows shut</string>
+    <string name="dusty_now">Dusty now until {0} · wear a mask</string>
+    <string name="fog_until">Fog until {0} · drive carefully</string>
+    <string name="fog_range">Fog {0}–{1} · drive carefully</string>
+    <string name="hazy">Hazy {0}–{1} · keep your inhaler close if you have asthma</string>
+    <string name="rain_now">Rain now · clears by {0}</string>
+    <string name="rain_all_day">Rain on and off all day · take an umbrella</string>
+    <string name="rain_range" formatted="false">Rain {0}–{1} · {2}% · take an umbrella</string>
+    <string name="storms_now">Storms now until {0} · stay inside</string>
+    <string name="storms_range">Storms {0}–{1} · stay inside</string>
+    <string name="up_to">Up to {0}° by {1} · wear a layer you can take off</string>
+    <string name="uv_shade">UV {0} at {1} · find shade at midday</string>
+    <string name="uv_avoid">UV {0} at {1} · sunscreen, avoid the midday sun</string>
+    <string name="uv_hat">UV {0} at {1} · sunscreen and a hat</string>
+    <string name="windy">Windy from {0} · gusts up to {1} km/h</string>
+    <string name="wear0">Feels {0}° · coat, cover hands and ears</string>
+    <string name="wear1">Feels {0}° · warm jacket</string>
+    <string name="wear2">Feels {0}° · light jacket or sweater</string>
+    <string name="wear3">Feels {0}° · long sleeves or a light layer</string>
+    <string name="wear4">Feels {0}° · T-shirt weather</string>
+    <string name="wear5">Feels {0}° · light clothes, water, shade</string>
+    <string name="wear6">Feels {0}° · stay out of the midday sun, drink water</string>
+    <string name="channel_athan">Athan</string>
+    <string name="channel_athan_desc">Shown while the athan or beep plays, with a Stop button</string>
+    <string name="channel_prayer_time">Prayer time</string>
+    <string name="channel_prayer_time_desc">A notification when it\'s time to pray</string>
+    <string name="channel_prayer_quiet">Prayer time, silent</string>
+    <string name="channel_prayer_quiet_desc">The same notice without sound, during a call or with the phone on silent</string>
+    <string name="notice_title">{0} · {1}</string>
+    <string name="notice_body">It\'s time to pray.</string>
+    <string name="notice_playing">The athan is playing. Tap Stop to end it.</string>
+    <string name="stop">Stop</string>
+    <string name="today">Today</string>
+    <string name="weather">Weather</string>
+    <string name="update">Update</string>
+    <string name="updating">Updating…</string>
+    <string name="updated_just_now">Updated just now</string>
+    <string name="updated_ago">Updated {0} ago</string>
+    <string name="weather_failed_offline">Couldn\'t update without a connection. This is the last reading.</string>
+    <string name="weather_failed_server">The weather service didn\'t answer. This is the last reading.</string>
+    <string name="section_widgets">Widgets</string>
+    <string name="add_prayer_widget">Add the prayer widget</string>
+    <string name="add_weather_widget">Add the weather widget</string>
+    <string name="add_widget_hint">You can also touch and hold an empty spot on the home screen, tap Widgets, and look for Darb Widgets. Both widgets can be resized.</string>
+    <string name="pin_unsupported">This home screen can\'t add widgets from here. Add them from the home screen instead.</string>
+    <string name="section_location">Location</string>
+    <string name="follow_location">Follow my location</string>
+    <string name="follow_location_on">Prayer times and weather move with you</string>
+    <string name="follow_location_off">They stay at the place below</string>
+    <string name="place">Place</string>
+    <string name="not_located">Cairo, until your location is found</string>
+    <string name="locate_now">Find my location now</string>
+    <string name="locating">Finding your location…</string>
+    <string name="located_ok">Location set: {0}</string>
+    <string name="locate_failed">Couldn\'t get a location. Check that location is on.</string>
+    <string name="location_denied">Location access is off for this app</string>
+    <string name="enter_coordinates">Enter coordinates</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="coords_bad">Latitude runs from −90 to 90, longitude from −180 to 180</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="background_location">Keep following while closed</string>
+    <string name="background_location_desc">Allow location \"All the time\" so the place updates without opening the app. Without it, the place updates each time you open the app.</string>
+    <string name="background_location_on">On. The place updates in the background.</string>
+    <string name="section_prayer">Prayer times</string>
+    <string name="method">Calculation method</string>
+    <string name="method_auto">Automatic ({0})</string>
+    <string name="m_mwl">Muslim World League</string>
+    <string name="m_egypt">Egyptian General Authority of Survey</string>
+    <string name="m_ummalqura">Umm al-Qura, Makkah</string>
+    <string name="m_isna">ISNA, North America</string>
+    <string name="m_karachi">University of Islamic Sciences, Karachi</string>
+    <string name="m_dubai">Dubai</string>
+    <string name="m_kuwait">Kuwait</string>
+    <string name="m_qatar">Qatar</string>
+    <string name="m_singapore">Singapore and Malaysia</string>
+    <string name="m_turkey">Diyanet, Türkiye</string>
+    <string name="m_algeria">Algeria</string>
+    <string name="m_morocco">Morocco</string>
+    <string name="m_jordan">Jordan</string>
+    <string name="asr_method">Asr time</string>
+    <string name="asr_standard">Standard (Shafi\'i, Maliki, Hanbali)</string>
+    <string name="asr_hanafi">Hanafi</string>
+    <string name="high_lat">High latitudes</string>
+    <string name="hl_angle">By the sun\'s angle</string>
+    <string name="hl_middle">Middle of the night</string>
+    <string name="hl_seventh">One-seventh of the night</string>
+    <string name="hl_none">No adjustment</string>
+    <string name="clock">Clock</string>
+    <string name="clock_auto">Phone setting</string>
+    <string name="clock_24">24-hour</string>
+    <string name="clock_12">12-hour</string>
+    <string name="adjust_times">Adjust times</string>
+    <string name="adjust_none">No changes</string>
+    <string name="adjust_item">{0} {1}</string>
+    <string name="minutes_short">{0} min</string>
+    <string name="hijri_date">Hijri date</string>
+    <string name="hijri_adjust">Hijri date correction</string>
+    <string name="hijri_adjust_none">No correction</string>
+    <string name="hijri_ahead">{0} ahead</string>
+    <string name="hijri_back">{0} back</string>
+    <string name="section_athan">Athan</string>
+    <string name="alert_off">Off</string>
+    <string name="alert_notify">Notification</string>
+    <string name="alert_beep">Short beep</string>
+    <string name="alert_athan">Athan</string>
+    <string name="athan_recording">Athan recording</string>
+    <string name="fajr_recording">Fajr athan recording</string>
+    <string name="built_in">Built-in</string>
+    <string name="built_in_fajr">Built-in, with as-salatu khayrun min an-nawm</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="play">Play</string>
+    <string name="use_built_in">Use the built-in one</string>
+    <string name="import_failed">Couldn\'t use that file. Pick an audio file under 40 MB.</string>
+    <string name="respect_silent">Quiet when the phone is silent</string>
+    <string name="respect_silent_desc">On silent or vibrate, you get a silent notification instead</string>
+    <string name="next_alert">Next: {0} at {1}</string>
+    <string name="no_alerts">No prayer has an alert yet</string>
+    <string name="fix_notifications">Notifications are off, so alerts can\'t show</string>
+    <string name="fix_exact">Exact alarms are off, so the athan may come a few minutes late</string>
+    <string name="fix_battery">Battery use is Optimized, which can hold the athan back. Set it to Unrestricted.</string>
+    <string name="fix">Fix</string>
+    <string name="stop_athan">Stop the athan</string>
+    <string name="section_language">Language</string>
+    <string name="lang_auto">Phone language</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ar">العربية</string>
+    <string name="about">Version {0} · Retrofit Labs</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi\' al-Awwal</item>
+        <item>Rabi\' al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhirah</item>
+        <item>Rajab</item>
+        <item>Sha\'ban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qa\'dah</item>
+        <item>Dhu al-Hijjah</item>
+    </string-array>
+    <plurals name="minutes">
+        <item quantity="one">1 min</item>
+        <item quantity="other">{0} min</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">1 hr</item>
+        <item quantity="other">{0} hr</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">1 day</item>
+        <item quantity="other">{0} days</item>
+    </plurals>
+</resources>

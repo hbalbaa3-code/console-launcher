@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One UI's widget corners; Android 12+ uses the system's own radius. -->
+    <dimen name="w_radius">26dp</dimen>
+    <dimen name="w_chip_radius">14dp</dimen>
+</resources>

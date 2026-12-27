@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#FF1E1E22</color>
+    <color name="w_text">#FFE6E6EA</color>
+    <color name="w_text2">#FFA9A9B2</color>
+    <color name="w_accent">#FFB0C4FF</color>
+    <color name="w_chip">#FF33405F</color>
+    <color name="w_warn">#FFF2B8B5</color>
+    <color name="w_cloud">#FFC5CDD5</color>
+    <color name="w_moon">#FFE8DDB0</color>
+    <color name="notice_tint">#FFB0C4FF</color>
+</resources>

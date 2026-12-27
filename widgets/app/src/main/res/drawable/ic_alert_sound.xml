@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small speaker: this prayer has a sound alert. Neutral on purpose (never a music note). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/w_text2" android:pathData="M3,9 H7 L12,4.5 V19.5 L7,15 H3 Z" />
+    <path android:strokeColor="@color/w_text2" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M15.5,8.5 A5,5 0 0,1 15.5,15.5 M18.3,5.8 A9,9 0 0,1 18.3,18.2" />
+</vector>

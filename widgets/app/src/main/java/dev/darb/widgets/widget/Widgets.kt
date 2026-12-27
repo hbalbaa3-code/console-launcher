@@ -1,0 +1,400 @@
+package dev.darb.widgets.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
+import android.view.View
+import android.widget.RemoteViews
+import dev.darb.widgets.R
+import dev.darb.widgets.WidgetsApp
+import dev.darb.widgets.core.AlertMode
+import dev.darb.widgets.core.DirectBoot
+import dev.darb.widgets.core.Hijri
+import dev.darb.widgets.core.HourPoint
+import dev.darb.widgets.core.Lang
+import dev.darb.widgets.core.OutlookLine
+import dev.darb.widgets.core.Prayer
+import dev.darb.widgets.core.PrayerCalc
+import dev.darb.widgets.core.PrayerConfig
+import dev.darb.widgets.core.Sky
+import dev.darb.widgets.core.Weather
+import dev.darb.widgets.core.WeatherData
+import dev.darb.widgets.core.Words
+import dev.darb.widgets.ui.MainActivity
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** The prayer widget: next prayer, time left, and the day's five times when there is room. */
+class PrayerWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateAll(context)
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        Widgets.updateAll(context)
+
+    override fun onEnabled(context: Context) = Widgets.updateAll(context)
+}
+
+/** The weather widget: now, high and low, the heads-up line and the next hours when there is room. */
+class WeatherWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        Widgets.updateAll(context)
+        WeatherJob.schedule(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        Widgets.updateAll(context)
+
+    override fun onEnabled(context: Context) {
+        WeatherJob.schedule(context)
+        WeatherJob.runNow(context)
+    }
+
+    override fun onDisabled(context: Context) = WeatherJob.cancel(context)
+}
+
+/** The minute tick: the countdown and "now" change by the minute while the screen is on. */
+class TickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Widgets.updateAll(context)
+}
+
+object Widgets {
+    private const val ACTION_TICK = "dev.darb.widgets.TICK"
+
+    /** Size breakpoints (dp): a small square, a one-row strip, and the wide two-row card. */
+    private val SMALL = SizeF(100f, 100f)
+    private val STRIP = SizeF(200f, 40f)
+    private val WIDE = SizeF(200f, 150f)
+
+    private enum class Shape { SMALL, STRIP, WIDE }
+
+    fun prayerIds(ctx: Context): IntArray =
+        AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, PrayerWidget::class.java))
+
+    fun weatherIds(ctx: Context): IntArray =
+        AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, WeatherWidget::class.java))
+
+    /** Redraws every placed widget from the saved settings and the last weather reading. */
+    fun updateAll(ctx: Context) {
+        // Before the first unlock after a restart the settings can't be read; the widgets keep
+        // what they last showed, and the boot-completed broadcast redraws them.
+        if (!DirectBoot.unlocked(ctx)) return
+        val app = ctx.applicationContext as WidgetsApp
+        val mgr = AppWidgetManager.getInstance(ctx)
+        val prayer = prayerIds(ctx)
+        val weather = weatherIds(ctx)
+        val c = Lang.context(ctx)
+        val cfg = app.prayer.config.value
+        val now = LocalDateTime.now()
+        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(ctx, mgr, id) { shape -> prayerViews(c, cfg, now, shape) }) }
+        val data = app.weather.state.value.data
+        for (id in weather) runCatching { mgr.updateAppWidget(id, views(ctx, mgr, id) { shape -> weatherViews(c, cfg, data, now, shape) }) }
+        scheduleTick(ctx, prayer.isNotEmpty() || weather.isNotEmpty())
+    }
+
+    /** One set of views per size on Android 12+ (the launcher picks as it resizes); older: by the widget's size now. */
+    private fun views(ctx: Context, mgr: AppWidgetManager, id: Int, build: (Shape) -> RemoteViews): RemoteViews =
+        if (Build.VERSION.SDK_INT >= 31) {
+            RemoteViews(mapOf(SMALL to build(Shape.SMALL), STRIP to build(Shape.STRIP), WIDE to build(Shape.WIDE)))
+        } else {
+            val o = mgr.getAppWidgetOptions(id)
+            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
+            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
+            build(
+                when {
+                    w >= WIDE.width && h >= WIDE.height -> Shape.WIDE
+                    w >= STRIP.width && h < SMALL.height -> Shape.STRIP
+                    else -> Shape.SMALL
+                },
+            )
+        }
+
+    private fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Arabic runs right to left on the widget even when the phone's own language doesn't. */
+    private fun direction(rv: RemoteViews, w: Words) {
+        rv.setInt(android.R.id.background, "setLayoutDirection", if (w.arabic) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
+    }
+
+    // ---- Prayer ----------------------------------------------------------------------------
+
+    /** What the prayer widget says right now (pure, unit-tested through [prayerState]). */
+    data class PrayerState(
+        val label: String,
+        val name: String,
+        val count: String,
+        val time: String,
+        val sound: Boolean,
+        val notify: Boolean,
+        val next: Prayer,
+        val times: List<String>,
+    )
+
+    fun prayerState(w: Words, cfg: PrayerConfig, now: LocalDateTime, use24h: Boolean, zone: ZoneId = ZoneId.systemDefault()): PrayerState {
+        val params = cfg.params
+        val day = PrayerCalc.day(now.toLocalDate(), cfg.lat, cfg.lng, params, zone)
+        val next = PrayerCalc.next(now, cfg.lat, cfg.lng, params, zone)
+        val recent = PrayerCalc.recent(day.times, now)
+        val rowTimes = Prayer.entries.map { p -> w.digits(day.times.getValue(p).toLocalTime().let { t -> dev.darb.widgets.core.Text.clock(t, use24h, "") }) }
+        val mode = cfg.alertFor(next.prayer)
+        return if (recent != null) {
+            PrayerState(
+                label = w.s(R.string.prayer_time_now),
+                name = w.prayer(recent.first),
+                count = w.s(R.string.count_now),
+                time = w.s(R.string.next_in, w.prayer(next.prayer), w.span(next.minutesLeft)),
+                sound = false, notify = false,
+                next = recent.first,
+                times = rowTimes,
+            )
+        } else {
+            PrayerState(
+                label = w.s(R.string.next_prayer),
+                name = w.prayer(next.prayer),
+                count = w.s(R.string.count_in, w.span(next.minutesLeft)),
+                time = w.time(next.at, use24h),
+                sound = mode == AlertMode.ATHAN || mode == AlertMode.BEEP,
+                notify = mode == AlertMode.NOTIFY,
+                next = next.prayer,
+                times = rowTimes,
+            )
+        }
+    }
+
+    private val CELL = intArrayOf(R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4)
+    private val CELL_NAME = intArrayOf(R.id.p0_n, R.id.p1_n, R.id.p2_n, R.id.p3_n, R.id.p4_n)
+    private val CELL_TIME = intArrayOf(R.id.p0_t, R.id.p1_t, R.id.p2_t, R.id.p3_t, R.id.p4_t)
+
+    private fun prayerViews(c: Context, cfg: PrayerConfig, now: LocalDateTime, shape: Shape): RemoteViews {
+        val w = Words(c)
+        val use24h = cfg.use24h(c)
+        val s = prayerState(w, cfg, now, use24h)
+        val layout = when (shape) {
+            Shape.SMALL -> R.layout.prayer_small
+            Shape.STRIP -> R.layout.prayer_strip
+            Shape.WIDE -> R.layout.prayer_wide
+        }
+        val rv = RemoteViews(c.packageName, layout)
+        direction(rv, w)
+        rv.setTextViewText(R.id.p_name, s.name)
+        rv.setTextViewText(R.id.p_count, s.count)
+        rv.setTextViewText(R.id.p_time, s.time)
+        if (shape != Shape.STRIP) rv.setTextViewText(R.id.p_label, s.label)
+        rv.setViewVisibility(R.id.p_alert, if (s.sound || s.notify) View.VISIBLE else View.GONE)
+        rv.setImageViewResource(R.id.p_alert, if (s.sound) R.drawable.ic_alert_sound else R.drawable.ic_alert_notify)
+        if (shape == Shape.WIDE) {
+            for (i in 0 until 5) {
+                rv.setTextViewText(CELL_NAME[i], w.prayer(Prayer.entries[i]))
+                rv.setTextViewText(CELL_TIME[i], s.times[i])
+                rv.setInt(CELL[i], "setBackgroundResource", if (Prayer.entries[i] == s.next) R.drawable.w_chip else R.drawable.w_none)
+            }
+            val hijri = if (cfg.showHijri) Hijri.label(w, now.toLocalDate(), cfg.hijriAdjust) else ""
+            rv.setTextViewText(R.id.p_hijri, hijri)
+            rv.setViewVisibility(R.id.p_hijri, if (hijri.isEmpty()) View.GONE else View.VISIBLE)
+            rv.setTextViewText(R.id.p_place, placeName(w, cfg))
+        }
+        rv.setContentDescription(android.R.id.background, listOf(s.label, s.name, s.count, s.time).joinToString(", "))
+        rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
+        return rv
+    }
+
+    fun placeName(w: Words, cfg: PrayerConfig): String = when {
+        !cfg.located -> w.s(R.string.cairo)
+        cfg.place != null -> cfg.place.substringAfterLast(" · ")
+        else -> w.digits(dev.darb.widgets.core.Geo.coordLabel(cfg.lat, cfg.lng))
+    }
+
+    // ---- Weather ---------------------------------------------------------------------------
+
+    fun skyText(sky: Sky): Int = when (sky) {
+        Sky.CLEAR -> R.string.sky_clear
+        Sky.FAIR -> R.string.sky_fair
+        Sky.CLOUD -> R.string.sky_cloud
+        Sky.FOG -> R.string.sky_fog
+        Sky.HAZE -> R.string.sky_haze
+        Sky.DUST -> R.string.sky_dust
+        Sky.DRIZZLE -> R.string.sky_drizzle
+        Sky.RAIN -> R.string.sky_rain
+        Sky.SHOWERS -> R.string.sky_showers
+        Sky.SNOW -> R.string.sky_snow
+        Sky.STORM -> R.string.sky_storm
+    }
+
+    fun skyIcon(sky: Sky, day: Boolean): Int = when (sky) {
+        Sky.CLEAR -> if (day) R.drawable.ic_w_clear_day else R.drawable.ic_w_clear_night
+        Sky.FAIR -> if (day) R.drawable.ic_w_fair_day else R.drawable.ic_w_fair_night
+        Sky.CLOUD -> R.drawable.ic_w_cloud
+        Sky.FOG -> R.drawable.ic_w_fog
+        Sky.HAZE -> R.drawable.ic_w_haze
+        Sky.DUST -> R.drawable.ic_w_dust
+        Sky.DRIZZLE -> R.drawable.ic_w_drizzle
+        Sky.RAIN -> R.drawable.ic_w_rain
+        Sky.SHOWERS -> if (day) R.drawable.ic_w_showers else R.drawable.ic_w_rain
+        Sky.SNOW -> R.drawable.ic_w_snow
+        Sky.STORM -> R.drawable.ic_w_storm
+    }
+
+    /** Darb's heads-up patterns, each with its own words here in English and Arabic. */
+    private val OUTLOOK_TEXT: Map<String, Int> = mapOf(
+        "AIR POOR {0}–{1} · GO EASY OUTDOORS" to R.string.air_poor,
+        "AIR VERY UNHEALTHY {0}–{1} · STAY IN, MASK OUT" to R.string.air_very_unhealthy,
+        "DOWN TO {0}° BY {1} · A LAYER FOR LATER" to R.string.down_to,
+        "DUST {0}–{1} · MASK, SHUT WINDOWS" to R.string.dust_range,
+        "DUSTY NOW · UNTIL {0} · MASK" to R.string.dusty_now,
+        "FOG UNTIL {0} · DRIVE CAREFULLY" to R.string.fog_until,
+        "FOG {0}–{1} · DRIVE CAREFULLY" to R.string.fog_range,
+        "HAZY {0}–{1} · ASTHMA? INHALER CLOSE" to R.string.hazy,
+        "RAIN NOW · CLEARS BY {0}" to R.string.rain_now,
+        "RAIN ON AND OFF ALL DAY · UMBRELLA" to R.string.rain_all_day,
+        "RAIN {0}–{1} · {2}% · UMBRELLA" to R.string.rain_range,
+        "STORMS NOW · UNTIL {0} · STAY IN" to R.string.storms_now,
+        "STORMS {0}–{1} · STAY IN" to R.string.storms_range,
+        "UP TO {0}° BY {1} · A LAYER TO TAKE OFF" to R.string.up_to,
+        "UV {0} AT {1} · SHADE AT MIDDAY" to R.string.uv_shade,
+        "UV {0} AT {1} · SUNSCREEN, AVOID MIDDAY SUN" to R.string.uv_avoid,
+        "UV {0} AT {1} · SUNSCREEN, HAT" to R.string.uv_hat,
+        "WINDY FROM {0} · GUSTS {1} KM/H" to R.string.windy,
+        "FEELS {0}° · COAT, COVER HANDS AND EARS" to R.string.wear0,
+        "FEELS {0}° · WARM JACKET" to R.string.wear1,
+        "FEELS {0}° · LIGHT JACKET OR SWEATER" to R.string.wear2,
+        "FEELS {0}° · LONG SLEEVES OR A LIGHT LAYER" to R.string.wear3,
+        "FEELS {0}° · T-SHIRT WEATHER" to R.string.wear4,
+        "FEELS {0}° · LIGHT CLOTHES, WATER, SHADE" to R.string.wear5,
+        "FEELS {0}° · AVOID THE MIDDAY SUN, WATER" to R.string.wear6,
+    )
+
+    fun outlookText(key: String): Int? = OUTLOOK_TEXT[key]
+
+    /** Every pattern Darb's outlook can give has words here (checked by a unit test). */
+    val outlookKeys: Set<String> get() = OUTLOOK_TEXT.keys
+
+    fun lineText(w: Words, line: OutlookLine): String =
+        outlookText(line.text)?.let { w.s(it, *line.args.toTypedArray()) } ?: ""
+
+    /** The heads-up that matters most today, as the widget shows it. */
+    fun headsUp(w: Words, data: WeatherData, now: LocalDateTime, use24h: Boolean): OutlookLine? {
+        val today = now.toLocalDate()
+        val clock = { t: LocalDateTime ->
+            val h = w.hour(t, use24h)
+            if (t.toLocalDate().isAfter(today)) w.c.getString(R.string.tomorrow_at).replace("{0}", h) else h
+        }
+        val end = { t: LocalDateTime -> w.hour(t, use24h) }
+        val lines = Weather.outlook(data, now, clock, end).lines
+        return Weather.homeLines(lines).first.firstOrNull()
+    }
+
+    /** Daytime for an hour, from the day's sunrise and sunset (6 to 18 when they're missing). */
+    fun isDay(data: WeatherData, at: LocalDateTime): Boolean {
+        val d = data.days.firstOrNull { it.date == at.toLocalDate() }
+        val rise = d?.sunrise ?: at.toLocalDate().atTime(6, 0)
+        val set = d?.sunset ?: at.toLocalDate().atTime(18, 0)
+        return !at.isBefore(rise) && at.isBefore(set)
+    }
+
+    /** The hourly strip: every second hour from the next one, six of them (12 hours). */
+    fun stripHours(data: WeatherData, now: LocalDateTime): List<HourPoint> {
+        val from = now.withMinute(0).withSecond(0).withNano(0).plusHours(1)
+        return data.hours.filter { !it.at.isBefore(from) }.filterIndexed { i, _ -> i % 2 == 0 }.take(6)
+    }
+
+    private val H_T = intArrayOf(R.id.h0_t, R.id.h1_t, R.id.h2_t, R.id.h3_t, R.id.h4_t, R.id.h5_t)
+    private val H_I = intArrayOf(R.id.h0_i, R.id.h1_i, R.id.h2_i, R.id.h3_i, R.id.h4_i, R.id.h5_i)
+    private val H_V = intArrayOf(R.id.h0_v, R.id.h1_v, R.id.h2_v, R.id.h3_v, R.id.h4_v, R.id.h5_v)
+    private val LINES = intArrayOf(R.id.w_line0, R.id.w_line1, R.id.w_line2)
+
+    private fun weatherViews(c: Context, cfg: PrayerConfig, data: WeatherData?, now: LocalDateTime, shape: Shape): RemoteViews {
+        val w = Words(c)
+        val use24h = cfg.use24h(c)
+        val layout = when (shape) {
+            Shape.SMALL -> R.layout.weather_small
+            Shape.STRIP -> R.layout.weather_strip
+            Shape.WIDE -> R.layout.weather_wide
+        }
+        val rv = RemoteViews(c.packageName, layout)
+        direction(rv, w)
+        rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
+        if (shape != Shape.STRIP) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
+        if (data == null) {
+            rv.setTextViewText(R.id.w_temp, "")
+            rv.setTextViewText(R.id.w_sky, w.s(R.string.weather_waiting))
+            rv.setTextViewText(R.id.w_hilo, "")
+            rv.setImageViewResource(R.id.w_icon, R.drawable.ic_w_cloud)
+            if (shape == Shape.WIDE) {
+                LINES.forEach { rv.setViewVisibility(it, View.GONE) }
+                rv.setViewVisibility(R.id.w_hours, View.GONE)
+            }
+            return rv
+        }
+        val sky = data.sky
+        rv.setTextViewText(R.id.w_temp, w.s(R.string.degrees, Weather.fmt(data.temp)))
+        rv.setTextViewText(R.id.w_sky, w.s(skyText(sky)))
+        rv.setImageViewResource(R.id.w_icon, skyIcon(sky, data.isDay))
+        val today = data.today
+        val hilo = today?.let { w.s(R.string.hilo, Weather.fmt(it.max), Weather.fmt(it.min)) } ?: ""
+        val feels = w.s(R.string.feels_short, Weather.fmt(data.feels))
+        rv.setTextViewText(
+            R.id.w_hilo,
+            if (shape == Shape.SMALL || hilo.isEmpty()) hilo.ifEmpty { feels } else w.s(R.string.joined, hilo, feels),
+        )
+        rv.setContentDescription(android.R.id.background, listOf(w.s(R.string.degrees, Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
+        if (shape == Shape.WIDE) {
+            val line = headsUp(w, data, now, use24h)
+            LINES.forEachIndexed { i, id ->
+                val show = line != null && line.level.coerceIn(0, 2) == i
+                rv.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
+                if (show) rv.setTextViewText(id, lineText(w, line!!))
+            }
+            val hours = stripHours(data, now)
+            rv.setViewVisibility(R.id.w_hours, if (hours.isEmpty()) View.GONE else View.VISIBLE)
+            for (i in 0 until 6) {
+                val h = hours.getOrNull(i)
+                rv.setTextViewText(H_T[i], h?.let { w.hour(it.at, use24h) } ?: "")
+                rv.setTextViewText(H_V[i], h?.let { w.s(R.string.degrees, Weather.fmt(it.temp)) } ?: "")
+                if (h != null) rv.setImageViewResource(H_I[i], skyIcon(Weather.sky(h.code, h.dust, h.pm10), isDay(data, h.at)))
+                rv.setViewVisibility(H_I[i], if (h == null) View.INVISIBLE else View.VISIBLE)
+            }
+        }
+        return rv
+    }
+
+    // ---- Minute tick -----------------------------------------------------------------------
+
+    /**
+     * The next redraw at the start of the coming minute. Not a wake-up alarm: with the screen
+     * off nothing runs, and the tick that was due comes as soon as the phone wakes.
+     */
+    private fun scheduleTick(ctx: Context, any: Boolean) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(
+            ctx, 7, Intent(ctx, TickReceiver::class.java).setAction(ACTION_TICK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (!any) { am.cancel(pi); return }
+        val now = System.currentTimeMillis()
+        val at = (now / 60_000L + 1) * 60_000L + 500L
+        try {
+            if (dev.darb.widgets.athan.Athan.canExact(ctx)) am.setExact(AlarmManager.RTC, at, pi)
+            else am.setWindow(AlarmManager.RTC, at, 30_000L, pi)
+        } catch (e: SecurityException) {
+            am.setWindow(AlarmManager.RTC, at, 30_000L, pi)
+        }
+    }
+
+    /** Asks the home screen to add a widget (One UI shows its own "Add" sheet). */
+    fun requestPin(ctx: Context, weather: Boolean): Boolean {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        if (!mgr.isRequestPinAppWidgetSupported) return false
+        val cls = if (weather) WeatherWidget::class.java else PrayerWidget::class.java
+        return runCatching { mgr.requestPinAppWidget(ComponentName(ctx, cls), null, null) }.getOrDefault(false)
+    }
+}

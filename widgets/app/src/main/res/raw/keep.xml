@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The athan recordings and every widget icon are looked up at runtime: keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/athan_*,@drawable/ic_w_*,@drawable/ic_alert_*,@drawable/w_chip,@drawable/w_none,@layout/*" />

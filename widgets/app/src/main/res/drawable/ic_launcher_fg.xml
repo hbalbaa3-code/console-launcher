@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon (a first version, Darb's palette): an amber crescent with a sage cloud. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFD99A28" android:pathData="M58,30 A24,24 0 1,0 77,64 A18.5,18.5 0 1,1 58,30 Z" />
+    <path android:fillColor="#FF829B79" android:pathData="M52,80 H74 A8.5,8.5 0 0,0 75.3,63.1 A11.5,11.5 0 0,0 53.6,60.6 A9.7,9.7 0 0,0 52,80 Z" />
+</vector>

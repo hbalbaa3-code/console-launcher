@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget text: the phone's own font (One UI's on a Samsung), sizes in sp so they follow
+         the font size setting. -->
+    <style name="WText">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/w_text</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WText.Label">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/w_text2</item>
+    </style>
+    <style name="WText.Hero">
+        <item name="android:textSize">26sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WText.Temp">
+        <item name="android:textSize">36sp</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="WText.Accent">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/w_accent</item>
+    </style>
+    <style name="WText.Body">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WText.Small">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/w_text2</item>
+    </style>
+    <style name="WText.Tiny">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/w_text2</item>
+    </style>
+</resources>

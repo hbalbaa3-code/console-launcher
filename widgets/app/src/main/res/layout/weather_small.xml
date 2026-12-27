@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="top">
+<TextView android:id="@+id/w_temp" style="@style/WText.Temp"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_temp"
+    android:layout_weight="1" />
+<ImageView android:id="@+id/w_icon" android:layout_width="40dp" android:layout_height="40dp"
+    android:src="@drawable/ic_w_fair_day" android:importantForAccessibility="no" />
+</LinearLayout>
+<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+<TextView android:id="@+id/w_sky" style="@style/WText.Body"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/sky_fair" />
+<TextView android:id="@+id/w_hilo" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_hilo"
+    android:layout_marginTop="3dp" />
+<TextView android:id="@+id/w_place" style="@style/WText.Tiny"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_place"
+    android:layout_marginTop="3dp" />
+</LinearLayout>

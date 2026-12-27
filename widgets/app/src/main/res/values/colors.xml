@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours. Android 12+ (values-v31) takes them from the phone's own palette, which
+     One UI sets from the wallpaper or the chosen colour palette; these are the fallback. -->
+<resources>
+    <color name="w_bg">#FFF7F7FA</color>
+    <color name="w_text">#FF1B1B1F</color>
+    <color name="w_text2">#FF5E5E66</color>
+    <color name="w_accent">#FF3F5FB0</color>
+    <color name="w_chip">#FFDDE3F7</color>
+    <color name="w_warn">#FFB3261E</color>
+    <color name="w_cloud">#FF98A3AE</color>
+    <color name="w_moon">#FFB9A86A</color>
+    <color name="notice_tint">#FF3F5FB0</color>
+    <!-- Fixed colours of the weather pictures (the same in light and dark). -->
+    <color name="w_sun">#FFFFB300</color>
+    <color name="w_rain">#FF3D8FE0</color>
+    <color name="w_snow">#FF8CBDF0</color>
+    <color name="w_bolt">#FFFFC21A</color>
+    <color name="w_dust">#FFC39A5B</color>
+    <color name="icon_bg">#FF080909</color>
+</resources>
