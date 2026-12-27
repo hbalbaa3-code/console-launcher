@@ -41,6 +41,15 @@
             </intent-filter>
         </activity>
 
+        <!-- The weather widget opened up: Darb's weather sheet over the home screen. -->
+        <activity
+            android:name=".ui.WeatherActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.darb.widgets.weather"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Widgets.Sheet" />
+
         <receiver
             android:name=".widget.PrayerWidget"
             android:exported="false"
@@ -62,6 +71,7 @@
         </receiver>
 
         <receiver android:name=".widget.TickReceiver" android:exported="false" />
+        <receiver android:name=".widget.UpdateReceiver" android:exported="false" />
 
         <service
             android:name=".widget.WeatherJob"

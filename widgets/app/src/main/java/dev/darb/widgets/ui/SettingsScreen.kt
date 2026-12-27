@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import dev.darb.widgets.R
 import dev.darb.widgets.WidgetsApp
 import dev.darb.widgets.athan.Athan
+import dev.darb.widgets.athan.AthanLog
 import dev.darb.widgets.core.AlertMode
 import dev.darb.widgets.core.Hijri
 import dev.darb.widgets.core.Lang
@@ -87,7 +88,7 @@ private val GROUP = RoundedCornerShape(26.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
+fun SettingsScreen(app: WidgetsApp, resumed: Int, section: Pair<String, Int>?, onLanguage: () -> Unit) {
     val ctx = LocalContext.current
     val cfg by app.prayer.config.collectAsState()
     val weather by app.weather.state.collectAsState()
@@ -147,6 +148,16 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
 
     val surfaces = LocalSurfaces.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The prayer widget opens here at the athan settings.
+    androidx.compose.runtime.LaunchedEffect(section) {
+        if (section?.first == MainActivity.SECTION_ATHAN) {
+            scroll.state.heightOffset = scroll.state.heightOffsetLimit
+            list.scrollToItem(if (playing != null) 9 else 8)
+        }
+    }
+    var athanLog by remember(resumed, playing) { mutableStateOf(AthanLog.read(ctx)) }
+    val previewTag by Athan.previewTag.collectAsState()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = surfaces.page,
@@ -159,6 +170,7 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
         },
     ) { pad ->
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -271,6 +283,14 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
                     Divider()
                     Item(w.s(R.string.fajr_recording), cfg.fajrName ?: w.s(R.string.built_in_fajr)) { dialog = "rec:fajr" }
                     Divider()
+                    PreviewRow(w.s(R.string.preview_athan), previewTag == "regular") {
+                        if (playing != null) Athan.stop(ctx) else Athan.preview(ctx, Prayer.DHUHR, AlertMode.ATHAN, "regular")
+                    }
+                    Divider()
+                    PreviewRow(w.s(R.string.preview_fajr_athan), previewTag == "fajr") {
+                        if (playing != null) Athan.stop(ctx) else Athan.preview(ctx, Prayer.FAJR, AlertMode.ATHAN, "fajr")
+                    }
+                    Divider()
                     SwitchRow(w.s(R.string.respect_silent), w.s(R.string.respect_silent_desc), cfg.respectSilent) { on ->
                         app.prayer.update { it.copy(respectSilent = on) }
                     }
@@ -301,6 +321,49 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
                         if (!batteryOk) {
                             Divider()
                             FixRow(w.s(R.string.fix_battery), w.s(R.string.fix)) { openAppSettings(ctx) }
+                        }
+                    }
+                }
+            }
+            // What the athan actually did, newest first: alarm set, arrived, played, skipped.
+            item {
+                Group {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            Text(w.s(R.string.athan_log), style = MaterialTheme.typography.bodyLarge)
+                            if (athanLog.isNotEmpty()) Text(w.s(R.string.last_n, minOf(athanLog.size, 12).toString()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (athanLog.isNotEmpty()) TextButton(onClick = { AthanLog.clear(ctx); athanLog = emptyList() }) { Text(w.s(R.string.clear)) }
+                    }
+                    if (athanLog.isEmpty()) {
+                        Text(
+                            w.s(R.string.athan_log_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                        )
+                    } else {
+                        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp, top = 4.dp)) {
+                            athanLog.takeLast(12).asReversed().forEach { e ->
+                                val tone = when (e.kind) {
+                                    AthanLog.Kind.FAILED -> MaterialTheme.colorScheme.error
+                                    AthanLog.Kind.SKIPPED -> MaterialTheme.colorScheme.tertiary
+                                    AthanLog.Kind.PLAYED -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                androidx.compose.foundation.layout.Row(Modifier.padding(vertical = 3.dp)) {
+                                    Text(AthanLog.clock(e.at, w.arabic).let(w::digits), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(76.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            w.s(AthanLog.kindText(e.kind)) + (e.prayer?.let { " · " + w.prayer(it) } ?: ""),
+                                            style = MaterialTheme.typography.labelLarge, color = tone,
+                                        )
+                                        val d = AthanLog.describe(w, e.detail)
+                                        if (d.isNotEmpty()) Text(d, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -625,6 +688,21 @@ private fun SwitchRow(title: String, summary: String?, checked: Boolean, onChang
         }
         Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun PreviewRow(title: String, playing: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.FilledTonalIconButton(onClick = onClick) {
+            androidx.compose.material3.Icon(
+                painterResource(if (playing) R.drawable.ic_stop else R.drawable.ic_play), contentDescription = title,
+            )
+        }
     }
 }
 

@@ -30,6 +30,7 @@ import dev.darb.widgets.core.WeatherData
 import dev.darb.widgets.core.Words
 import dev.darb.widgets.ui.MainActivity
 import java.time.LocalDateTime
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 /** The prayer widget: next prayer, time left, and the day's five times when there is room. */
@@ -65,8 +66,26 @@ class TickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = Widgets.updateAll(context)
 }
 
+/** The weather widget's update button: fetch now, whatever the age of the last reading. */
+class UpdateReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (!DirectBoot.unlocked(context)) return
+        val done = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            try {
+                kotlinx.coroutines.withTimeoutOrNull(9_000L) { WeatherJob.update(context.applicationContext) }
+            } finally {
+                Widgets.updating = false
+                Widgets.updateAll(context)
+                done.finish()
+            }
+        }
+    }
+}
+
 object Widgets {
     private const val ACTION_TICK = "dev.darb.widgets.TICK"
+    private const val ACTION_UPDATE = "dev.darb.widgets.UPDATE"
 
     /**
      * The four shapes: a small square, a one-row strip, a wide card without its bottom row
@@ -108,6 +127,9 @@ object Widgets {
     fun weatherIds(ctx: Context): IntArray =
         AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, WeatherWidget::class.java))
 
+    /** True while the update button's fetch runs, so the button shows it is working. */
+    @Volatile var updating = false
+
     /** Redraws every placed widget from the saved settings and the last weather reading. */
     fun updateAll(ctx: Context) {
         // Before the first unlock after a restart the settings can't be read; the widgets keep
@@ -140,10 +162,40 @@ object Widgets {
         }
     }
 
-    private fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    /** The prayer widget opens the app at its athan settings. */
+    private fun openAthan(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 0,
+        Intent(ctx, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_SECTION, MainActivity.SECTION_ATHAN)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    /** The weather widget opens up into the full weather sheet. */
+    private fun openWeather(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 1,
+        Intent(ctx, dev.darb.widgets.ui.WeatherActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** The weather widget's own update button. */
+    private fun updateWeather(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+        ctx, 2, Intent(ctx, UpdateReceiver::class.java).setAction(ACTION_UPDATE),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** How far the time has run from the last prayer to the next one, 0..1000. */
+    fun progress(cfg: PrayerConfig, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Int {
+        val params = cfg.params
+        val next = PrayerCalc.next(now, cfg.lat, cfg.lng, params, zone).at
+        val today = PrayerCalc.day(now.toLocalDate(), cfg.lat, cfg.lng, params, zone).times
+        val prev = today.values.filter { !it.isAfter(now) }.maxOrNull()
+            ?: PrayerCalc.day(now.toLocalDate().minusDays(1), cfg.lat, cfg.lng, params, zone).times.getValue(Prayer.ISHA)
+        val total = java.time.Duration.between(prev, next).seconds.coerceAtLeast(1)
+        val done = java.time.Duration.between(prev, now).seconds.coerceIn(0, total)
+        return (done * 1000 / total).toInt()
+    }
 
     /** Arabic runs right to left on the widget even when the phone's own language doesn't. */
     private fun direction(rv: RemoteViews, w: Words) {
@@ -242,7 +294,8 @@ object Widgets {
             rv.setTextViewText(R.id.p_place, placeName(w, cfg))
         }
         rv.setContentDescription(android.R.id.background, listOf(s.label, s.name, s.count, s.time).joinToString(", "))
-        rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
+        if (shape != Shape.STRIP) rv.setProgressBar(R.id.p_prog, 1000, progress(cfg, now), false)
+        rv.setOnClickPendingIntent(android.R.id.background, openAthan(c))
         return rv
     }
 
@@ -319,17 +372,20 @@ object Widgets {
     fun lineText(w: Words, line: OutlookLine): String =
         outlookText(line.text)?.let { w.s(it, *line.args.toTypedArray()) } ?: ""
 
-    /** The heads-up that matters most today, as the widget shows it. */
-    fun headsUp(w: Words, data: WeatherData, now: LocalDateTime, use24h: Boolean): OutlookLine? {
+    /** Darb's outlook for the hours ahead, its times in the app's clock ("tmrw 09:00" for tomorrow). */
+    fun outlook(w: Words, data: WeatherData, now: LocalDateTime, use24h: Boolean): dev.darb.widgets.core.Outlook {
         val today = now.toLocalDate()
         val clock = { t: LocalDateTime ->
             val h = w.hour(t, use24h)
             if (t.toLocalDate().isAfter(today)) w.c.getString(R.string.tomorrow_at).replace("{0}", h) else h
         }
         val end = { t: LocalDateTime -> w.hour(t, use24h) }
-        val lines = Weather.outlook(data, now, clock, end).lines
-        return Weather.homeLines(lines).first.firstOrNull()
+        return Weather.outlook(data, now, clock, end)
     }
+
+    /** The heads-up that matters most today, as the widget shows it, and how many more wait in the sheet. */
+    fun headsUp(w: Words, data: WeatherData, now: LocalDateTime, use24h: Boolean): OutlookLine? =
+        Weather.homeLines(outlook(w, data, now, use24h).lines).first.firstOrNull()
 
     /** Daytime for an hour, from the day's sunrise and sunset (6 to 18 when they're missing). */
     fun isDay(data: WeatherData, at: LocalDateTime): Boolean {
@@ -361,7 +417,11 @@ object Widgets {
         }
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
-        rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
+        rv.setOnClickPendingIntent(android.R.id.background, openWeather(c))
+        rv.setOnClickPendingIntent(R.id.w_refresh, updateWeather(c))
+        val busy = updating || (c.applicationContext as WidgetsApp).weather.state.value.loading
+        rv.setViewVisibility(R.id.w_refresh, if (busy) View.INVISIBLE else View.VISIBLE)
+        rv.setViewVisibility(R.id.w_busy, if (busy) View.VISIBLE else View.GONE)
         rv.size(c, R.id.w_temp, if (shape == Shape.STRIP) 24f else 32f)
         rv.size(c, R.id.w_sky, 14f)
         rv.size(c, R.id.w_hilo, 13f)
@@ -391,11 +451,13 @@ object Widgets {
         )
         rv.setContentDescription(android.R.id.background, listOf(w.deg(Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
-            val line = headsUp(w, data, now, use24h)
+            val (shown, more) = Weather.homeLines(outlook(w, data, now, use24h).lines)
+            val line = shown.firstOrNull()
+            val extra = more + (shown.size - 1).coerceAtLeast(0)
             LINES.forEachIndexed { i, id ->
                 val show = line != null && line.level.coerceIn(0, 2) == i
                 rv.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
-                if (show) rv.setTextViewText(id, lineText(w, line!!))
+                if (show) rv.setTextViewText(id, lineText(w, line!!) + if (extra > 0) "  " + w.s(R.string.more_n, extra.toString()) else "")
             }
         }
         if (shape == Shape.WIDE) {

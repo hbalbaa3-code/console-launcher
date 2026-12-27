@@ -213,6 +213,7 @@ object Athan {
             exact = false
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
+        AthanLog.armed(ctx, next.first, at, exact)
         _armed.value = next
     }
 
@@ -228,7 +229,13 @@ object Athan {
     fun fire(ctx: Context, p: Prayer, atMillis: Long) {
         val c = config(ctx)
         val mode = c.alertFor(p)
-        val stale = atMillis > 0 && System.currentTimeMillis() - atMillis > STALE_MS
+        val now = System.currentTimeMillis()
+        val stale = atMillis > 0 && now - atMillis > STALE_MS
+        if (atMillis > 0) AthanLog.add(ctx, AthanLog.Kind.FIRED, p, AthanLog.lateness(atMillis, now))
+        when {
+            mode == AlertMode.OFF -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "ALERT TURNED OFF")
+            stale -> AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, "TOO LATE TO PLAY (OVER ${STALE_MS / 60_000} MIN)")
+        }
         if (mode != AlertMode.OFF && !stale) alert(ctx, p, mode, c, atMillis)
         schedule(ctx, c)
         // The prayer that just came in now shows as "now" on the widgets.
@@ -238,6 +245,7 @@ object Athan {
     private fun alert(ctx: Context, p: Prayer, mode: String, c: PrayerConfig, atMillis: Long) {
         if (mode == AlertMode.NOTIFY) {
             notice(ctx, p, withSound = true, atMillis, c.use24h(ctx))
+            AthanLog.add(ctx, AthanLog.Kind.NOTICE, p, "NOTIFICATION" + if (canNotify(ctx)) "" else " (BLOCKED: NOTIFICATIONS OFF)")
             return
         }
         val audio = ctx.getSystemService(AudioManager::class.java)
@@ -245,6 +253,7 @@ object Athan {
         val silenced = c.respectSilent && audio != null && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
         if (inCall || silenced) {
             notice(ctx, p, withSound = false, atMillis, c.use24h(ctx))
+            AthanLog.add(ctx, AthanLog.Kind.SKIPPED, p, if (inCall) "IN A CALL · SILENT NOTICE" else "PHONE ON SILENT · SILENT NOTICE")
             return
         }
         val started = runCatching {
@@ -258,6 +267,7 @@ object Athan {
         if (started.isFailure) {
             Log.w(TAG, "athan service refused", started.exceptionOrNull())
             notice(ctx, p, withSound = true, atMillis, c.use24h(ctx))
+            AthanLog.add(ctx, AthanLog.Kind.FAILED, p, "ANDROID REFUSED TO START PLAYBACK · NOTICE SHOWN")
         }
     }
 

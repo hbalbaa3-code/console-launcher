@@ -49,6 +49,9 @@ class AthanService : Service() {
             startForeground(Athan.NOTIF_PLAYING, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } catch (e: Exception) {
             Log.w(TAG, "could not go foreground", e)
+            if (intent.getStringExtra(Athan.EXTRA_TAG) == null) {
+                AthanLog.add(this, AthanLog.Kind.FAILED, prayer, "COULD NOT START PLAYING (" + e.javaClass.simpleName + ")")
+            }
             stopSelf()
             return START_NOT_STICKY
         }
@@ -62,7 +65,13 @@ class AthanService : Service() {
         // the audio focus seconds after it sounds, not 10 minutes later.
         handler.removeCallbacks(finish)
         handler.postDelayed(finish, MAX_MS)
-        if (rec == null || !playRecording(rec)) playBeep()
+        val preview = intent.getStringExtra(Athan.EXTRA_TAG) != null
+        if (rec != null && playRecording(rec)) {
+            if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, "ATHAN")
+        } else {
+            if (!preview) AthanLog.add(this, AthanLog.Kind.PLAYED, prayer, if (mode == AlertMode.ATHAN) "BEEP (RECORDING COULD NOT PLAY)" else "BEEP")
+            playBeep()
+        }
         return START_NOT_STICKY
     }
 

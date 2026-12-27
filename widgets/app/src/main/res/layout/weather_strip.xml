@@ -28,4 +28,12 @@
     android:text="@string/preview_hilo"
     android:layout_marginTop="1dp" />
 </LinearLayout>
+<FrameLayout android:id="@+id/w_refresh_box" android:layout_width="32dp" android:layout_height="32dp"
+    android:layout_marginStart="4dp">
+<ImageView android:id="@+id/w_refresh" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp"
+    android:src="@drawable/ic_refresh" android:contentDescription="@string/weather_update" />
+<ProgressBar android:id="@+id/w_busy" style="@android:style/Widget.Material.ProgressBar.Small"
+    android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center"
+    android:indeterminateTint="@color/w_text2" android:visibility="gone" />
+</FrameLayout>
 </LinearLayout>

@@ -197,7 +197,7 @@ object Weather {
         }
         if (win.isEmpty()) return Outlook(title, emptyList())
         // Hours someone is up and about: clothing advice ignores 00:00–05:59.
-        val awake = WeatherRules.awake(win)
+        val awake = WeatherExplain.awake(win)
         val out = ArrayList<OutlookLine>()
         fun t(h: HourPoint) = clock(h.at)
         fun until(h: HourPoint) = endClock(h.at.plusHours(1))
@@ -230,16 +230,16 @@ object Weather {
 
         // Haze (below dust level): worth knowing with asthma or allergies.
         if (out.none { it.text.startsWith("DUST") }) {
-            runs(win) { WeatherRules.dustBand(it.dust ?: 0.0) == 2 }.firstOrNull()?.let { run ->
+            runs(win) { WeatherExplain.dustBand(it.dust ?: 0.0) == 2 }.firstOrNull()?.let { run ->
                 out += OutlookLine("HAZY {0}–{1} · ASTHMA? INHALER CLOSE", listOf(t(run.first()), until(run.last())), 0)
             }
         }
 
         // Air (PM10, mostly local pollution): poor or worse, unless the dust line covers it.
         if (out.none { it.text.startsWith("DUST") }) {
-            runs(win) { WeatherRules.pm10Band(it.pm10 ?: 0.0) >= 2 }.firstOrNull()?.let { run ->
+            runs(win) { WeatherExplain.pm10Band(it.pm10 ?: 0.0) >= 2 }.firstOrNull()?.let { run ->
                 val worst = run.maxOf { it.pm10 ?: 0.0 }
-                out += if (WeatherRules.pm10Band(worst) >= 4) {
+                out += if (WeatherExplain.pm10Band(worst) >= 4) {
                     OutlookLine("AIR VERY UNHEALTHY {0}–{1} · STAY IN, MASK OUT", listOf(t(run.first()), until(run.last())), 2)
                 } else {
                     OutlookLine("AIR POOR {0}–{1} · GO EASY OUTDOORS", listOf(t(run.first()), until(run.last())), 1)
@@ -253,13 +253,13 @@ object Weather {
         val hottest = awake.maxBy { it.feels }
         val lo = coldest.feels
         val hi = hottest.feels
-        val wear = WeatherRules.wearBand(lo, hi)
+        val wear = WeatherExplain.wearBand(lo, hi)
         val range = if (fmt(lo) == fmt(hi)) fmt(lo) else fmt(lo) + "–" + fmt(hi)
         out += OutlookLine(
-            WeatherRules.WEAR_LINE[wear], listOf(range),
+            WeatherExplain.WEAR_LINE[wear], listOf(range),
             when { wear == 6 && hi >= 44.0 -> 2; wear <= 2 || wear >= 5 -> 1; else -> 0 },
         )
-        if (hi - lo >= WeatherRules.SWING && wear < 5) {
+        if (hi - lo >= WeatherExplain.SWING && wear < 5) {
             out += if (coldest.at.isAfter(hottest.at)) {
                 OutlookLine("DOWN TO {0}° BY {1} · A LAYER FOR LATER", listOf(fmt(lo), t(coldest)), 0)
             } else {
@@ -268,13 +268,13 @@ object Weather {
         }
 
         // Wind: sustained FRESH (29+) or gusts 35+; severe from gusts of 50 (as the WIND panel).
-        win.firstOrNull { it.wind >= WeatherRules.WIND_WATCH || it.gust >= WeatherRules.GUST_WATCH }?.let { h ->
+        win.firstOrNull { it.wind >= WeatherExplain.WIND_WATCH || it.gust >= WeatherExplain.GUST_WATCH }?.let { h ->
             val g = win.maxOf { maxOf(it.gust, it.wind) }
-            out += OutlookLine("WINDY FROM {0} · GUSTS {1} KM/H", listOf(t(h), fmt(g)), if (g >= WeatherRules.GUST_SEVERE) 2 else 1)
+            out += OutlookLine("WINDY FROM {0} · GUSTS {1} KM/H", listOf(t(h), fmt(g)), if (g >= WeatherExplain.GUST_SEVERE) 2 else 1)
         }
 
         // Fog or mist: forecast as fog, or air at its dew point (as the HUMIDITY panel).
-        runs(win, WeatherRules::foggy).firstOrNull()?.let { run ->
+        runs(win, WeatherExplain::foggy).firstOrNull()?.let { run ->
             out += if (run.first().at == hourNow) {
                 OutlookLine("FOG UNTIL {0} · DRIVE CAREFULLY", listOf(until(run.last())), 1)
             } else {
@@ -284,7 +284,7 @@ object Weather {
 
         // Sun: from UV 3 (moderate), as the UV panel.
         awake.maxByOrNull { it.uv }?.let { h ->
-            when (WeatherRules.uvBand(h.uv)) {
+            when (WeatherExplain.uvBand(h.uv)) {
                 0 -> {}
                 1 -> out += OutlookLine("UV {0} AT {1} · SHADE AT MIDDAY", listOf(fmt(h.uv), t(h)), 0)
                 2 -> out += OutlookLine("UV {0} AT {1} · SUNSCREEN, HAT", listOf(fmt(h.uv), t(h)), 1)

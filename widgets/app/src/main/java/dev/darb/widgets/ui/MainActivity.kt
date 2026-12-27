@@ -1,6 +1,7 @@
 package dev.darb.widgets.ui
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +27,20 @@ class MainActivity : ComponentActivity() {
     /** Bumped on every return to the screen, so permission and battery rows are read again. */
     private val resumed = mutableIntStateOf(0)
 
+    /** Where to open: the prayer widget opens the athan settings. Bumped so the same tap scrolls again. */
+    private val section = androidx.compose.runtime.mutableStateOf<Pair<String, Int>?>(null)
+
+    private fun take(intent: Intent?) {
+        val s = intent?.getStringExtra(EXTRA_SECTION) ?: return
+        section.value = s to ((section.value?.second ?: 0) + 1)
+        intent.removeExtra(EXTRA_SECTION)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Lang.context(newBase))
     }
@@ -34,9 +49,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as WidgetsApp
+        if (savedInstanceState == null) take(intent)
         setContent {
             AppTheme {
-                SettingsScreen(app = app, resumed = resumed.intValue, onLanguage = { relaunch() })
+                SettingsScreen(app = app, resumed = resumed.intValue, section = section.value, onLanguage = { relaunch() })
             }
         }
     }
@@ -60,6 +76,11 @@ class MainActivity : ComponentActivity() {
         Athan.ensureChannels(this)
         Widgets.updateAll(this)
         recreate()
+    }
+
+    companion object {
+        const val EXTRA_SECTION = "section"
+        const val SECTION_ATHAN = "athan"
     }
 
     override fun onDestroy() {

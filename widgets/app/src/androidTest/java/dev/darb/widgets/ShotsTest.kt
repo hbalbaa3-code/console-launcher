@@ -13,6 +13,8 @@ import dev.darb.widgets.widget.WeatherJob
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import androidx.test.uiautomator.Until
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -54,6 +56,39 @@ class ShotsTest {
         // A widget that fails to inflate shows the launcher's "can't load" text instead.
         assertNull("a widget failed to load", device.findObject(By.textContains("load widget")))
         assertNull("a widget failed to load", device.findObject(By.textContains("Problem loading")))
+
+        val words = dev.darb.widgets.core.Words(Lang.context(ctx))
+        // Tapping the weather widget opens the whole weather sheet.
+        device.findObject(By.res(ctx.packageName, "w_sky"))?.click()
+        assertTrue("the weather widget didn't open the weather sheet", device.wait(Until.hasObject(By.text(words.s(R.string.tap_reading))), 8000))
+        save("sheet")
+        // Tap a reading: its explanation opens under it.
+        device.findObject(By.text(words.s(R.string.g_feels)))?.click()
+        assertTrue("a reading didn't open its explanation", device.wait(Until.hasObject(By.text(words.s(R.string.what_to_do))), 5000))
+        save("sheet-open")
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
+        save("sheet2")
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
+        save("sheet3")
+        device.pressBack()
+
+        // Tapping the prayer widget opens the athan settings.
+        inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        device.waitForIdle()
+        device.findObject(By.res(ctx.packageName, "p_name"))?.click()
+        assertTrue("the prayer widget didn't open the athan settings", device.wait(Until.hasObject(By.text(words.s(R.string.athan_recording))), 8000))
+        save("athan")
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
+        save("athan2")
+
+        // The weather widget's own update button.
+        inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        device.waitForIdle()
+        val before = app.weather.state.value.data?.fetchedAt ?: 0L
+        device.findObject(By.res(ctx.packageName, "w_refresh"))?.click()
+        Thread.sleep(6000)
+        File(ctx.getExternalFilesDir(null), "shots").resolve("$tag-info.txt")
+            .appendText("update button: before=$before after=${app.weather.state.value.data?.fetchedAt}\n")
 
         inst.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         device.waitForIdle()

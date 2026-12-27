@@ -54,6 +54,18 @@ class WeatherJob : JobService() {
             Widgets.updateAll(ctx)
         }
 
+        /** The update button (widget or sheet): the widgets show it working, then the new reading. */
+        suspend fun update(ctx: Context) {
+            Widgets.updating = true
+            Widgets.updateAll(ctx)
+            try {
+                refresh(ctx, force = true)
+            } finally {
+                Widgets.updating = false
+                Widgets.updateAll(ctx)
+            }
+        }
+
         fun backgroundLocation(ctx: Context): Boolean =
             ctx.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED

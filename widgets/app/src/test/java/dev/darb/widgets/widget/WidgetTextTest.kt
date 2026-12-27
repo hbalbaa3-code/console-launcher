@@ -14,7 +14,7 @@ class WidgetTextTest {
     @Test fun `every heads-up Darb's outlook can give has words here`() {
         val src = listOf(File("src/main/java/dev/darb/widgets/core/Weather.kt"), File("app/src/main/java/dev/darb/widgets/core/Weather.kt"))
             .first { it.exists() }.readText() +
-            listOf(File("src/main/java/dev/darb/widgets/core/WeatherRules.kt"), File("app/src/main/java/dev/darb/widgets/core/WeatherRules.kt"))
+            listOf(File("src/main/java/dev/darb/widgets/core/WeatherExplain.kt"), File("app/src/main/java/dev/darb/widgets/core/WeatherExplain.kt"))
                 .first { it.exists() }.readText()
         val keys = (Regex("OutlookLine\\(\"([A-Z][^\"]*)\"").findAll(src) + Regex("^\\s+\"(FEELS [^\"]*)\",", RegexOption.MULTILINE).findAll(src))
             .map { it.groupValues[1] }.toSet()
