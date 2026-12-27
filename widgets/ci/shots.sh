@@ -26,6 +26,12 @@ sleep 2
 adb wait-for-device
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1 || true
 adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Africa/Cairo || true
+# The stock launcher isn't needed (the stand-in home screen holds the widgets) and its
+# "isn't responding" box would cover the screenshots.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+  adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1 || true
+done
 log "time zone: $(adb shell getprop persist.sys.timezone | tr -d '\r')"
 adb logcat -c || true
 

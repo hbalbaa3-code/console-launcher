@@ -75,11 +75,18 @@ object Widgets {
     private enum class Shape { SMALL, STRIP, MEDIUM, WIDE }
 
     /**
-     * The size (dp) each shape needs. Heights grow with the phone's font size, and a little
-     * for Arabic (taller lines), so big text gets the roomier shape instead of cut-off lines.
+     * How much the widgets' text follows the phone's font size: fully up to 15% larger, no
+     * further, so the biggest settings make the text larger without pushing lines out of the
+     * widget's cells (One UI's own widgets don't grow past their cells either).
      */
+    fun textScale(c: Context): Float = c.resources.configuration.fontScale.coerceIn(0.85f, 1.15f)
+
+    /** How much taller a widget's lines run than at normal size: font size, and Arabic's taller lines. */
+    private fun lineScale(c: Context): Float = textScale(c) * (if (Words(c).arabic) 1.1f else 1f)
+
+    /** The size (dp) each shape needs; a widget shorter than the wide card's gets the medium one. */
     private fun sizes(c: Context, wide: Float): Map<Shape, SizeF> {
-        val f = c.resources.configuration.fontScale.coerceAtLeast(1f) * (if (Words(c).arabic) 1.1f else 1f)
+        val f = lineScale(c).coerceAtLeast(1f)
         return mapOf(
             Shape.SMALL to SizeF(100f, 100f),
             Shape.STRIP to SizeF(200f, 40f * f),
@@ -89,7 +96,11 @@ object Widgets {
     }
 
     /** Text is big enough (font size, Arabic) that the small prayer widget drops its label. */
-    private fun big(c: Context): Boolean = c.resources.configuration.fontScale * (if (Words(c).arabic) 1.1f else 1f) >= 1.2f
+    private fun big(c: Context): Boolean = lineScale(c) >= 1.2f
+
+    /** Sets a text size (sp at the normal font size) with [textScale] applied. */
+    private fun RemoteViews.size(c: Context, id: Int, sp: Float) =
+        setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_DIP, sp * textScale(c))
 
     fun prayerIds(ctx: Context): IntArray =
         AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, PrayerWidget::class.java))
@@ -109,9 +120,9 @@ object Widgets {
         val c = Lang.context(ctx)
         val cfg = app.prayer.config.value
         val now = LocalDateTime.now()
-        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 150f) { shape -> prayerViews(c, cfg, now, shape) }) }
+        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 140f) { shape -> prayerViews(c, cfg, now, shape) }) }
         val data = app.weather.state.value.data
-        for (id in weather) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 160f) { shape -> weatherViews(c, cfg, data, now, shape) }) }
+        for (id in weather) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 150f) { shape -> weatherViews(c, cfg, data, now, shape) }) }
         scheduleTick(ctx, prayer.isNotEmpty() || weather.isNotEmpty())
     }
 
@@ -200,6 +211,13 @@ object Widgets {
         }
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
+        rv.size(c, R.id.p_label, 12f)
+        rv.size(c, R.id.p_name, if (shape == Shape.STRIP) 15f else 24f)
+        rv.size(c, R.id.p_count, when (shape) { Shape.SMALL -> 14f; Shape.STRIP -> 13f; else -> 15f })
+        rv.size(c, R.id.p_time, 13f)
+        rv.size(c, R.id.p_hijri, 12f)
+        rv.size(c, R.id.p_place, 12f)
+        for (i in 0 until 5) { rv.size(c, CELL_NAME[i], 12f); rv.size(c, CELL_TIME[i], 13f) }
         rv.setTextViewText(R.id.p_name, s.name)
         rv.setTextViewText(R.id.p_count, s.count)
         rv.setTextViewText(R.id.p_time, s.time)
@@ -341,6 +359,12 @@ object Widgets {
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
         rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
+        rv.size(c, R.id.w_temp, if (shape == Shape.STRIP) 24f else 32f)
+        rv.size(c, R.id.w_sky, 14f)
+        rv.size(c, R.id.w_hilo, 13f)
+        rv.size(c, R.id.w_place, 12f)
+        LINES.forEach { rv.size(c, it, 13f) }
+        for (i in 0 until 6) { rv.size(c, H_T[i], 11f); rv.size(c, H_V[i], 13f) }
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
         if (data == null) {
             rv.setTextViewText(R.id.w_temp, "")
