@@ -64,6 +64,16 @@ class Words(val c: Context) {
      */
     fun deg(v: String): String = digits("\u2066$v°\u2069")
 
+    /** "31.20° N, 29.92° E" / «٣١٫٢٠° شمالًا، ٢٩٫٩٢° شرقًا». */
+    fun coords(lat: Double, lng: Double): String {
+        fun n(v: Double) = "%.2f".format(Locale.US, kotlin.math.abs(v)).let { if (arabic) it.replace('.', '٫') else it }
+        return s(
+            R.string.coords,
+            s(if (lat >= 0) R.string.lat_n else R.string.lat_s, n(lat)),
+            s(if (lng >= 0) R.string.lng_e else R.string.lng_w, n(lng)),
+        )
+    }
+
     /** 0-9 → ٠-٩ in Arabic. */
     fun digits(s: String): String = Text.digits(s, arabic)
 

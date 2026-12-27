@@ -169,7 +169,10 @@ object Widgets {
         val day = PrayerCalc.day(now.toLocalDate(), cfg.lat, cfg.lng, params, zone)
         val next = PrayerCalc.next(now, cfg.lat, cfg.lng, params, zone)
         val recent = PrayerCalc.recent(day.times, now)
-        val rowTimes = Prayer.entries.map { p -> w.digits(day.times.getValue(p).toLocalTime().let { t -> dev.darb.widgets.core.Text.clock(t, use24h, "") }) }
+        // After Isha the row already shows tomorrow's times, the day the next prayer is on.
+        val rowDay = if (next.at.toLocalDate().isAfter(now.toLocalDate()) && recent == null)
+            PrayerCalc.day(next.at.toLocalDate(), cfg.lat, cfg.lng, params, zone) else day
+        val rowTimes = Prayer.entries.map { p -> w.digits(rowDay.times.getValue(p).toLocalTime().let { t -> dev.darb.widgets.core.Text.clock(t, use24h, "") }) }
         val mode = cfg.alertFor(next.prayer)
         return if (recent != null) {
             PrayerState(
@@ -246,7 +249,7 @@ object Widgets {
     fun placeName(w: Words, cfg: PrayerConfig): String = when {
         !cfg.located -> w.s(R.string.cairo)
         cfg.place != null -> cfg.place.substringAfterLast(" · ")
-        else -> w.digits(dev.darb.widgets.core.Geo.coordLabel(cfg.lat, cfg.lng))
+        else -> w.coords(cfg.lat, cfg.lng)
     }
 
     // ---- Weather ---------------------------------------------------------------------------

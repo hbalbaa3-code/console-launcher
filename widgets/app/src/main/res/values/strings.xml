@@ -115,6 +115,11 @@
     <string name="located_ok">Location set: {0}</string>
     <string name="locate_failed">Couldn\'t get a location. Check that location is on.</string>
     <string name="location_denied">Location access is off for this app</string>
+    <string name="lat_n">{0}° N</string>
+    <string name="lat_s">{0}° S</string>
+    <string name="lng_e">{0}° E</string>
+    <string name="lng_w">{0}° W</string>
+    <string name="coords">{0}, {1}</string>
     <string name="enter_coordinates">Enter coordinates</string>
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>

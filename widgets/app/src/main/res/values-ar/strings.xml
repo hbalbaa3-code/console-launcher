@@ -115,6 +115,11 @@
     <string name="located_ok">تم تحديد الموقع: {0}</string>
     <string name="locate_failed">تعذّر تحديد الموقع. تأكد من تشغيل خدمة الموقع.</string>
     <string name="location_denied">الوصول إلى الموقع متوقف لهذا التطبيق</string>
+    <string name="lat_n">{0}° شمالًا</string>
+    <string name="lat_s">{0}° جنوبًا</string>
+    <string name="lng_e">{0}° شرقًا</string>
+    <string name="lng_w">{0}° غربًا</string>
+    <string name="coords">{0}، {1}</string>
     <string name="enter_coordinates">إدخال الإحداثيات</string>
     <string name="latitude">خط العرض</string>
     <string name="longitude">خط الطول</string>

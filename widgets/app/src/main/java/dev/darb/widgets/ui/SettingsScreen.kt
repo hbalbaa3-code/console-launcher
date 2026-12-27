@@ -222,7 +222,7 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, onLanguage: () -> Unit) {
                         if (!app.prayer.hasLocationPermission()) locationAsk.launch(Manifest.permission.ACCESS_COARSE_LOCATION) else locateNow()
                     }
                     Divider()
-                    Item(w.s(R.string.enter_coordinates), w.digits(dev.darb.widgets.core.Geo.coordLabel(cfg.lat, cfg.lng))) { dialog = "coords" }
+                    Item(w.s(R.string.enter_coordinates), w.coords(cfg.lat, cfg.lng)) { dialog = "coords" }
                     if (cfg.autoLocate && app.prayer.hasLocationPermission()) {
                         val bg = remember(resumed) { WeatherJob.backgroundLocation(ctx) }
                         Divider()
