@@ -304,8 +304,8 @@ private fun Readings(w: Words, d: WeatherData, use24h: Boolean, nowMs: Long) {
                             .clickable(onClickLabel = w.s(R.string.what_it_means)) { open = if (on) null else g }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+                        Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.titleMedium, color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
