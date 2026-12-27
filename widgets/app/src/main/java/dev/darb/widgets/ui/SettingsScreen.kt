@@ -542,12 +542,12 @@ private fun WeatherCard(w: Words, cfg: PrayerConfig, state: WeatherState, now: L
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(Widgets.skyIcon(data.sky, data.isDay)), null, Modifier.size(56.dp))
                 Spacer(Modifier.width(14.dp))
-                Text(w.s(R.string.degrees, Weather.fmt(data.temp)), fontSize = 44.sp, fontWeight = FontWeight.Light)
+                Text(w.deg(Weather.fmt(data.temp)), fontSize = 44.sp, fontWeight = FontWeight.Light)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(w.s(Widgets.skyText(data.sky)), style = MaterialTheme.typography.titleMedium)
-                    data.today?.let { Text(w.s(R.string.hilo, Weather.fmt(it.max), Weather.fmt(it.min)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Text(w.s(R.string.feels_short, Weather.fmt(data.feels)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    data.today?.let { Text(w.s(R.string.hilo, w.deg(Weather.fmt(it.max)), w.deg(Weather.fmt(it.min))), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Text(w.s(R.string.feels_short, w.deg(Weather.fmt(data.feels))), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(8.dp))

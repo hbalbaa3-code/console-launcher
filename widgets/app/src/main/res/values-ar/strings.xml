@@ -48,9 +48,8 @@
     <string name="sky_showers">زخات</string>
     <string name="sky_snow">ثلج</string>
     <string name="sky_storm">عاصفة رعدية</string>
-    <string name="degrees">{0}°</string>
-    <string name="hilo">↑{0}° ↓{1}°</string>
-    <string name="feels_short">المحسوسة {0}°</string>
+    <string name="hilo">↑{0} ↓{1}</string>
+    <string name="feels_short">المحسوسة {0}</string>
     <string name="joined">{0} · {1}</string>
     <string name="humidity">الرطوبة {0}٪</string>
     <string name="wind">الرياح {0} كم/س</string>

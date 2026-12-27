@@ -68,12 +68,28 @@ class TickReceiver : BroadcastReceiver() {
 object Widgets {
     private const val ACTION_TICK = "dev.darb.widgets.TICK"
 
-    /** Size breakpoints (dp): a small square, a one-row strip, and the wide two-row card. */
-    private val SMALL = SizeF(100f, 100f)
-    private val STRIP = SizeF(200f, 40f)
-    private val WIDE = SizeF(200f, 150f)
+    /**
+     * The four shapes: a small square, a one-row strip, a wide card without its bottom row
+     * (the five times, or the next hours), and the full wide card.
+     */
+    private enum class Shape { SMALL, STRIP, MEDIUM, WIDE }
 
-    private enum class Shape { SMALL, STRIP, WIDE }
+    /**
+     * The size (dp) each shape needs. Heights grow with the phone's font size, and a little
+     * for Arabic (taller lines), so big text gets the roomier shape instead of cut-off lines.
+     */
+    private fun sizes(c: Context, wide: Float): Map<Shape, SizeF> {
+        val f = c.resources.configuration.fontScale.coerceAtLeast(1f) * (if (Words(c).arabic) 1.1f else 1f)
+        return mapOf(
+            Shape.SMALL to SizeF(100f, 100f),
+            Shape.STRIP to SizeF(200f, 40f * f),
+            Shape.MEDIUM to SizeF(200f, 100f * f),
+            Shape.WIDE to SizeF(200f, wide * f),
+        )
+    }
+
+    /** Text is big enough (font size, Arabic) that the small prayer widget drops its label. */
+    private fun big(c: Context): Boolean = c.resources.configuration.fontScale * (if (Words(c).arabic) 1.1f else 1f) >= 1.2f
 
     fun prayerIds(ctx: Context): IntArray =
         AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, PrayerWidget::class.java))
@@ -93,28 +109,25 @@ object Widgets {
         val c = Lang.context(ctx)
         val cfg = app.prayer.config.value
         val now = LocalDateTime.now()
-        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(ctx, mgr, id) { shape -> prayerViews(c, cfg, now, shape) }) }
+        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 150f) { shape -> prayerViews(c, cfg, now, shape) }) }
         val data = app.weather.state.value.data
-        for (id in weather) runCatching { mgr.updateAppWidget(id, views(ctx, mgr, id) { shape -> weatherViews(c, cfg, data, now, shape) }) }
+        for (id in weather) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 160f) { shape -> weatherViews(c, cfg, data, now, shape) }) }
         scheduleTick(ctx, prayer.isNotEmpty() || weather.isNotEmpty())
     }
 
     /** One set of views per size on Android 12+ (the launcher picks as it resizes); older: by the widget's size now. */
-    private fun views(ctx: Context, mgr: AppWidgetManager, id: Int, build: (Shape) -> RemoteViews): RemoteViews =
-        if (Build.VERSION.SDK_INT >= 31) {
-            RemoteViews(mapOf(SMALL to build(Shape.SMALL), STRIP to build(Shape.STRIP), WIDE to build(Shape.WIDE)))
+    private fun views(c: Context, mgr: AppWidgetManager, id: Int, wide: Float, build: (Shape) -> RemoteViews): RemoteViews {
+        val sizes = sizes(c, wide)
+        return if (Build.VERSION.SDK_INT >= 31) {
+            RemoteViews(sizes.entries.associate { (shape, size) -> size to build(shape) })
         } else {
             val o = mgr.getAppWidgetOptions(id)
-            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
-            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-            build(
-                when {
-                    w >= WIDE.width && h >= WIDE.height -> Shape.WIDE
-                    w >= STRIP.width && h < SMALL.height -> Shape.STRIP
-                    else -> Shape.SMALL
-                },
-            )
+            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).toFloat()
+            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).toFloat()
+            val fits = sizes.filterValues { w >= it.width && h >= it.height }
+            build(fits.maxByOrNull { it.value.width * it.value.height }?.key ?: Shape.STRIP)
         }
+    }
 
     private fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
         ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -182,6 +195,7 @@ object Widgets {
         val layout = when (shape) {
             Shape.SMALL -> R.layout.prayer_small
             Shape.STRIP -> R.layout.prayer_strip
+            Shape.MEDIUM -> R.layout.prayer_medium
             Shape.WIDE -> R.layout.prayer_wide
         }
         val rv = RemoteViews(c.packageName, layout)
@@ -189,7 +203,8 @@ object Widgets {
         rv.setTextViewText(R.id.p_name, s.name)
         rv.setTextViewText(R.id.p_count, s.count)
         rv.setTextViewText(R.id.p_time, s.time)
-        if (shape != Shape.STRIP) rv.setTextViewText(R.id.p_label, s.label)
+        if (shape == Shape.SMALL || shape == Shape.MEDIUM) rv.setTextViewText(R.id.p_label, s.label)
+        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_head, if (big(c)) View.GONE else View.VISIBLE)
         rv.setViewVisibility(R.id.p_alert, if (s.sound || s.notify) View.VISIBLE else View.GONE)
         rv.setImageViewResource(R.id.p_alert, if (s.sound) R.drawable.ic_alert_sound else R.drawable.ic_alert_notify)
         if (shape == Shape.WIDE) {
@@ -198,6 +213,8 @@ object Widgets {
                 rv.setTextViewText(CELL_TIME[i], s.times[i])
                 rv.setInt(CELL[i], "setBackgroundResource", if (Prayer.entries[i] == s.next) R.drawable.w_chip else R.drawable.w_none)
             }
+        }
+        if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
             val hijri = if (cfg.showHijri) Hijri.label(w, now.toLocalDate(), cfg.hijriAdjust) else ""
             rv.setTextViewText(R.id.p_hijri, hijri)
             rv.setViewVisibility(R.id.p_hijri, if (hijri.isEmpty()) View.GONE else View.VISIBLE)
@@ -318,48 +335,49 @@ object Widgets {
         val layout = when (shape) {
             Shape.SMALL -> R.layout.weather_small
             Shape.STRIP -> R.layout.weather_strip
+            Shape.MEDIUM -> R.layout.weather_medium
             Shape.WIDE -> R.layout.weather_wide
         }
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
         rv.setOnClickPendingIntent(android.R.id.background, openApp(c))
-        if (shape != Shape.STRIP) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
+        if (shape == Shape.WIDE || shape == Shape.MEDIUM) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
         if (data == null) {
             rv.setTextViewText(R.id.w_temp, "")
             rv.setTextViewText(R.id.w_sky, w.s(R.string.weather_waiting))
             rv.setTextViewText(R.id.w_hilo, "")
             rv.setImageViewResource(R.id.w_icon, R.drawable.ic_w_cloud)
-            if (shape == Shape.WIDE) {
-                LINES.forEach { rv.setViewVisibility(it, View.GONE) }
-                rv.setViewVisibility(R.id.w_hours, View.GONE)
-            }
+            if (shape == Shape.WIDE || shape == Shape.MEDIUM) LINES.forEach { rv.setViewVisibility(it, View.GONE) }
+            if (shape == Shape.WIDE) rv.setViewVisibility(R.id.w_hours, View.GONE)
             return rv
         }
         val sky = data.sky
-        rv.setTextViewText(R.id.w_temp, w.s(R.string.degrees, Weather.fmt(data.temp)))
+        rv.setTextViewText(R.id.w_temp, w.deg(Weather.fmt(data.temp)))
         rv.setTextViewText(R.id.w_sky, w.s(skyText(sky)))
         rv.setImageViewResource(R.id.w_icon, skyIcon(sky, data.isDay))
         val today = data.today
-        val hilo = today?.let { w.s(R.string.hilo, Weather.fmt(it.max), Weather.fmt(it.min)) } ?: ""
-        val feels = w.s(R.string.feels_short, Weather.fmt(data.feels))
+        val hilo = today?.let { w.s(R.string.hilo, w.deg(Weather.fmt(it.max)), w.deg(Weather.fmt(it.min))) } ?: ""
+        val feels = w.s(R.string.feels_short, w.deg(Weather.fmt(data.feels)))
         rv.setTextViewText(
             R.id.w_hilo,
-            if (shape == Shape.SMALL || hilo.isEmpty()) hilo.ifEmpty { feels } else w.s(R.string.joined, hilo, feels),
+            if (shape == Shape.SMALL || hilo.isEmpty() || big(c)) hilo.ifEmpty { feels } else w.s(R.string.joined, hilo, feels),
         )
-        rv.setContentDescription(android.R.id.background, listOf(w.s(R.string.degrees, Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
-        if (shape == Shape.WIDE) {
+        rv.setContentDescription(android.R.id.background, listOf(w.deg(Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
+        if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
             val line = headsUp(w, data, now, use24h)
             LINES.forEachIndexed { i, id ->
                 val show = line != null && line.level.coerceIn(0, 2) == i
                 rv.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
                 if (show) rv.setTextViewText(id, lineText(w, line!!))
             }
+        }
+        if (shape == Shape.WIDE) {
             val hours = stripHours(data, now)
             rv.setViewVisibility(R.id.w_hours, if (hours.isEmpty()) View.GONE else View.VISIBLE)
             for (i in 0 until 6) {
                 val h = hours.getOrNull(i)
                 rv.setTextViewText(H_T[i], h?.let { w.hour(it.at, use24h) } ?: "")
-                rv.setTextViewText(H_V[i], h?.let { w.s(R.string.degrees, Weather.fmt(it.temp)) } ?: "")
+                rv.setTextViewText(H_V[i], h?.let { w.deg(Weather.fmt(it.temp)) } ?: "")
                 if (h != null) rv.setImageViewResource(H_I[i], skyIcon(Weather.sky(h.code, h.dust, h.pm10), isDay(data, h.at)))
                 rv.setViewVisibility(H_I[i], if (h == null) View.INVISIBLE else View.VISIBLE)
             }

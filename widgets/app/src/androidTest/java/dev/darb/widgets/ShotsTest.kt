@@ -45,6 +45,8 @@ class ShotsTest {
             c.copy(place = name, alerts = listOf(AlertMode.NOTIFY, AlertMode.OFF, AlertMode.OFF, AlertMode.ATHAN, AlertMode.OFF))
         }
         runBlocking { runCatching { WeatherJob.refresh(ctx, force = true) } }
+        File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }.resolve("$tag-info.txt")
+            .writeText("place=$name\nweather=${app.weather.state.value.data != null} error=${app.weather.state.value.error}\nzone=${java.time.ZoneId.systemDefault()}\n")
 
         inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         device.waitForIdle()

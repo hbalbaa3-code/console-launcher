@@ -8,8 +8,8 @@
     android:orientation="horizontal"
     android:paddingStart="18dp"
     android:paddingEnd="18dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
     android:gravity="center_vertical">
 <ImageView android:id="@+id/w_icon" android:layout_width="32dp" android:layout_height="32dp"
     android:src="@drawable/ic_w_fair_day" android:importantForAccessibility="no" />
@@ -17,7 +17,7 @@
     android:layout_width="wrap_content" android:layout_height="wrap_content"
     android:text="@string/preview_temp"
     android:layout_marginStart="10dp"
-    android:textSize="26sp" />
+    android:textSize="24sp" />
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" 
     android:layout_marginStart="12dp">
 <TextView android:id="@+id/w_sky" style="@style/WText.Body"
@@ -26,6 +26,6 @@
 <TextView android:id="@+id/w_hilo" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_hilo"
-    android:layout_marginTop="2dp" />
+    android:layout_marginTop="1dp" />
 </LinearLayout>
 </LinearLayout>

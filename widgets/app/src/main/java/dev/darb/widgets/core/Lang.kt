@@ -58,6 +58,12 @@ class Words(val c: Context) {
 
     fun plural(@PluralsRes id: Int, n: Int): String = c.resources.getQuantityString(id, n).replace("{0}", digits(n.toString()))
 
+    /**
+     * A temperature, "16°" / «١٦°»: kept left to right inside Arabic text, so the degree sign
+     * stays after the number instead of jumping to its other side.
+     */
+    fun deg(v: String): String = digits("\u2066$v°\u2069")
+
     /** 0-9 → ٠-٩ in Arabic. */
     fun digits(s: String): String = Text.digits(s, arabic)
 

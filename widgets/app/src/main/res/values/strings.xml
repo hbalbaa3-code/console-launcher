@@ -48,9 +48,8 @@
     <string name="sky_showers">Showers</string>
     <string name="sky_snow">Snow</string>
     <string name="sky_storm">Thunderstorm</string>
-    <string name="degrees">{0}°</string>
-    <string name="hilo">↑{0}° ↓{1}°</string>
-    <string name="feels_short">Feels {0}°</string>
+    <string name="hilo">↑{0} ↓{1}</string>
+    <string name="feels_short">Feels {0}</string>
     <string name="joined">{0} · {1}</string>
     <string name="humidity" formatted="false">Humidity {0}%</string>
     <string name="wind">Wind {0} km/h</string>
