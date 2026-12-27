@@ -91,7 +91,7 @@ class ShotsTest {
         device.waitForIdle()
         val before = app.weather.state.value.data?.fetchedAt ?: 0L
         device.findObject(By.res(ctx.packageName, "w_refresh"))?.click()
-        Thread.sleep(6000)
+        Thread.sleep(8000)
         File(ctx.getExternalFilesDir(null), "shots").resolve("$tag-info.txt")
             .appendText("update button: before=$before after=${app.weather.state.value.data?.fetchedAt}\n")
 

@@ -52,11 +52,14 @@ run() { # tag lang night font
   adb shell cmd uimode night "$night" >/dev/null 2>&1 || true
   adb shell settings put system font_scale "$font"
   sleep 2
+  adb logcat -d -b crash >> "$OUT/crash-runs.txt" 2>/dev/null || true
+  adb logcat -c || true
   log "$tag"
   timeout 300 adb shell am instrument -w -r -e class dev.darb.widgets.ShotsTest -e lang "$lang" -e tag "$tag" \
     "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$OUT/$tag.txt" 2>&1
   if grep -q '^OK (' "$OUT/$tag.txt"; then echo "| $tag | pass |" >> "$OUT/report.md"
-  else FAILS=$((FAILS+1)); echo "| $tag | FAIL: $(grep -m1 -E 'Error|Exception|FAIL' "$OUT/$tag.txt" | tr '|' '/' | cut -c1-160) |" >> "$OUT/report.md"; fi
+  else adb logcat -d -b all 2>/dev/null | grep -iE "darb|AndroidRuntime|am_anr|am_kill|am_proc_died|ANR in|lowmemory|DEBUG" | tail -150 > "$OUT/$tag-log.txt"
+    FAILS=$((FAILS+1)); echo "| $tag | FAIL: $(grep -m1 -E 'Error|Exception|FAIL' "$OUT/$tag.txt" | tr '|' '/' | cut -c1-160) |" >> "$OUT/report.md"; fi
   adb shell am force-stop "$PKG"
 }
 
@@ -68,7 +71,7 @@ run en-big en no 1.3
 run ar-big ar yes 1.3
 
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "$OUT/shots/" >/dev/null 2>&1 || log "no shots pulled"
-adb logcat -d -b crash > "$OUT/crash.txt" 2>/dev/null || true
+{ cat "$OUT/crash-runs.txt" 2>/dev/null; adb logcat -d -b crash 2>/dev/null; } > "$OUT/crash.txt" || true
 if grep -q "$PKG" "$OUT/crash.txt"; then
   FAILS=$((FAILS+1)); echo; echo "Crash in logcat:" >> "$OUT/report.md"; grep -A12 "$PKG" "$OUT/crash.txt" | head -40 >> "$OUT/report.md"
 fi

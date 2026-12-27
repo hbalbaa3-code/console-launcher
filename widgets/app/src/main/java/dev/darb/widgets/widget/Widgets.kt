@@ -70,16 +70,22 @@ class TickReceiver : BroadcastReceiver() {
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!DirectBoot.unlocked(context)) return
+        val app = context.applicationContext
         val done = goAsync()
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+        // The fetch runs on its own; the broadcast is let go after a few seconds at most, so a
+        // slow network never holds it past Android's limit (that would close the app).
+        val work = UPDATES.launch { WeatherJob.update(app) }
+        UPDATES.launch {
             try {
-                kotlinx.coroutines.withTimeoutOrNull(9_000L) { WeatherJob.update(context.applicationContext) }
+                kotlinx.coroutines.withTimeoutOrNull(7_000L) { work.join() }
             } finally {
-                Widgets.updating = false
-                Widgets.updateAll(context)
                 done.finish()
             }
         }
+    }
+
+    private companion object {
+        val UPDATES = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     }
 }
 
