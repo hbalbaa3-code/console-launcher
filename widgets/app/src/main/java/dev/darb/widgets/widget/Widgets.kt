@@ -295,6 +295,8 @@ object Widgets {
         }
         rv.setContentDescription(android.R.id.background, listOf(s.label, s.name, s.count, s.time).joinToString(", "))
         if (shape != Shape.STRIP) rv.setProgressBar(R.id.p_prog, 1000, progress(cfg, now), false)
+        // At big text the small shape keeps the time and drops the bar.
+        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_prog, if (big(c)) View.GONE else View.VISIBLE)
         rv.setOnClickPendingIntent(android.R.id.background, openAthan(c))
         return rv
     }
@@ -447,17 +449,26 @@ object Widgets {
         val feels = w.s(R.string.feels_short, w.deg(Weather.fmt(data.feels)))
         rv.setTextViewText(
             R.id.w_hilo,
-            if (shape == Shape.SMALL || hilo.isEmpty() || big(c)) hilo.ifEmpty { feels } else w.s(R.string.joined, hilo, feels),
+            if (shape != Shape.STRIP || hilo.isEmpty() || big(c)) hilo.ifEmpty { feels } else w.s(R.string.joined, hilo, feels),
         )
         rv.setContentDescription(android.R.id.background, listOf(w.deg(Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
-            val (shown, more) = Weather.homeLines(outlook(w, data, now, use24h).lines)
-            val line = shown.firstOrNull()
-            val extra = more + (shown.size - 1).coerceAtLeast(0)
+            // Darb's heads-ups, the most important first: one per level (a red, a blue, a plain
+            // one), as many as the shape has room for; the rest wait in the sheet ("+2 more").
+            val all = outlook(w, data, now, use24h).lines
+            val room = if (shape == Shape.MEDIUM) (if (big(c)) 2 else 3) else (if (big(c)) 1 else 2)
+            val picks = all.groupBy { it.level.coerceIn(0, 2) }.mapValues { it.value.first() }
+                .entries.sortedByDescending { it.key }.take(room)
+            val more = all.size - picks.size
             LINES.forEachIndexed { i, id ->
-                val show = line != null && line.level.coerceIn(0, 2) == i
-                rv.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
-                if (show) rv.setTextViewText(id, lineText(w, line!!) + if (extra > 0) "  " + w.s(R.string.more_n, extra.toString()) else "")
+                val level = i
+                val line = picks.firstOrNull { it.key == level }?.value
+                rv.setViewVisibility(id, if (line != null) View.VISIBLE else View.GONE)
+                if (line != null) {
+                    val last = picks.last().key == level
+                    rv.setInt(id, "setMaxLines", if (picks.size > 1) 1 else 2)
+                    rv.setTextViewText(id, lineText(w, line) + if (last && more > 0) "  " + w.s(R.string.more_n, more.toString()) else "")
+                }
             }
         }
         if (shape == Shape.WIDE) {

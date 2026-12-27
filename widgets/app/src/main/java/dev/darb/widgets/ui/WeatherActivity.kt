@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -145,7 +146,7 @@ private fun WeatherSheet(app: WidgetsApp, onClose: () -> Unit) {
                 .padding(top = 24.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(LocalSurfaces.current.group)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .navigationBarsPadding(),
         ) {
@@ -153,6 +154,7 @@ private fun WeatherSheet(app: WidgetsApp, onClose: () -> Unit) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
             }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
@@ -211,6 +213,7 @@ private fun WeatherSheet(app: WidgetsApp, onClose: () -> Unit) {
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
+            }
         }
     }
 }
@@ -254,7 +257,7 @@ private fun Outlook(w: Words, d: WeatherData, use24h: Boolean, nowMs: Long) {
     if (o.lines.isEmpty()) return
     Column(
         Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
             w.s(when (o.title) { "TONIGHT & TOMORROW" -> R.string.tonight_tomorrow; "REST OF TODAY" -> R.string.rest_today; else -> R.string.today }),
@@ -287,7 +290,7 @@ private fun Readings(w: Words, d: WeatherData, use24h: Boolean, nowMs: Long) {
         add(Triple(Gauge.WIND, w.s(R.string.g_wind), w.digits(Weather.fmt(d.windKmh)) + " " + w.s(R.string.km_h) + " · " + WeatherText.say(w, Weather.compass(d.windFrom))))
         add(Triple(Gauge.UV, w.s(R.string.g_uv), uvNowPeak(w, d, use24h)))
         d.dust?.let { add(Triple(Gauge.DUST, w.s(R.string.g_dust), w.s(R.string.ug_m3, Weather.fmt(it)))) }
-        d.pm10?.let { add(Triple(Gauge.PM10, w.s(R.string.g_pm10), w.s(R.string.ug_m3, Weather.fmt(it)))) }
+        d.pm10?.let { add(Triple(Gauge.PM10, w.c.getString(R.string.g_pm10), w.s(R.string.ug_m3, Weather.fmt(it)))) }
     }
     var open by remember { mutableStateOf<Gauge?>(null) }
     Column(Modifier.padding(top = 16.dp)) {
@@ -297,7 +300,7 @@ private fun Readings(w: Words, d: WeatherData, use24h: Boolean, nowMs: Long) {
                     val on = open == g
                     Column(
                         Modifier.weight(1f).heightIn(min = 72.dp).clip(RoundedCornerShape(18.dp))
-                            .background(if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .background(if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
                             .clickable(onClickLabel = w.s(R.string.what_it_means)) { open = if (on) null else g }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
@@ -336,9 +339,17 @@ private fun uvNowPeak(w: Words, d: WeatherData, use24h: Boolean): String {
 @Composable
 private fun GaugeDetail(w: Words, e: Explanation, label: String, value: String, onClose: () -> Unit) {
     val tone = levelColor(e.severity).let { if (e.severity == 0) MaterialTheme.colorScheme.tertiary else it }
+    // An explanation that opens near the bottom scrolls up into view.
+    val seen = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(e.gauge) {
+        delay(320)
+        seen.bringIntoView()
+    }
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            .bringIntoViewRequester(seen)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

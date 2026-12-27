@@ -60,11 +60,16 @@ class ShotsTest {
         val words = dev.darb.widgets.core.Words(Lang.context(ctx))
         // Tapping the weather widget opens the whole weather sheet.
         device.findObject(By.res(ctx.packageName, "w_sky"))?.click()
-        assertTrue("the weather widget didn't open the weather sheet", device.wait(Until.hasObject(By.text(words.s(R.string.tap_reading))), 8000))
+        assertTrue("the weather widget didn't open the weather sheet", device.wait(Until.hasObject(By.text(words.s(R.string.weather))), 8000))
         save("sheet")
         // Tap a reading: its explanation opens under it.
-        device.findObject(By.text(words.s(R.string.g_feels)))?.click()
-        assertTrue("a reading didn't open its explanation", device.wait(Until.hasObject(By.text(words.s(R.string.what_to_do))), 5000))
+        val feels = device.findObject(By.text(words.s(R.string.g_feels))) ?: run {
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 3, 30)
+            Thread.sleep(800)
+            device.findObject(By.text(words.s(R.string.g_feels)))
+        }
+        feels?.click()
+        assertTrue("a reading didn't open its explanation", device.wait(Until.hasObject(By.text(words.s(R.string.close))), 5000))
         save("sheet-open")
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
         save("sheet2")

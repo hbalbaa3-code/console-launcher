@@ -44,20 +44,6 @@
     android:indeterminateTint="@color/w_text2" android:visibility="gone" />
 </FrameLayout>
 </LinearLayout>
-<TextView android:id="@+id/w_line0" style="@style/WText.Small"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
-    android:singleLine="false"
-    android:maxLines="2" />
-<TextView android:id="@+id/w_line1" style="@style/WText.Small"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
-    android:singleLine="false"
-    android:maxLines="2"
-    android:textColor="@color/w_accent"
-    android:visibility="gone" />
 <TextView android:id="@+id/w_line2" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
@@ -66,5 +52,19 @@
     android:maxLines="2"
     android:textColor="@color/w_warn"
     android:visibility="gone" />
+<TextView android:id="@+id/w_line1" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_line"
+    android:layout_marginTop="6dp"
+    android:singleLine="false"
+    android:maxLines="2"
+    android:textColor="@color/w_accent"
+    android:visibility="gone" />
+<TextView android:id="@+id/w_line0" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_line"
+    android:layout_marginTop="6dp"
+    android:singleLine="false"
+    android:maxLines="2" />
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>
