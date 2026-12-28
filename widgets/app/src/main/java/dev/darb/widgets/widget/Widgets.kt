@@ -97,7 +97,7 @@ object Widgets {
      * The four shapes: a small square, a one-row strip, a wide card without its bottom row
      * (the five times, or the next hours), and the full wide card.
      */
-    private enum class Shape { SMALL, STRIP, MEDIUM, WIDE }
+    enum class Shape { SMALL, STRIP, MEDIUM, WIDE }
 
     /**
      * How much the widgets' text follows the phone's font size: fully up to 15% larger, no
