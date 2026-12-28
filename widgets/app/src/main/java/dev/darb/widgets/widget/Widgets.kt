@@ -312,14 +312,15 @@ object Widgets {
             Shape.SMALL -> when { t.h >= 210f -> 1.4f; t.h >= 150f -> 1.2f; else -> 1f }
             Shape.WIDE -> if (list) (1f + (t.h - LIST_FROM) / 320f).coerceAtMost(1.3f) else (1f + (t.h - 140f) / 220f).coerceIn(1f, 1.3f)
             else -> 1f
-        }
+        }.let { if (big(c)) minOf(it, 1.1f) else it }
+        val kRow = minOf(k, 1.15f)
         val extra = list || (shape == Shape.WIDE && t.h >= 150f) || (shape == Shape.MEDIUM && (big(c) || t.h >= 120f))
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
         rv.size(c, R.id.p_label, 12f * k.coerceAtMost(1.2f))
         rv.size(c, R.id.p_name, if (shape == Shape.STRIP) 15f else 24f * k)
-        rv.size(c, R.id.p_count, when (shape) { Shape.SMALL -> 14f * k; Shape.STRIP -> 13f; else -> 15f * k })
-        rv.size(c, R.id.p_time, 13f * k.coerceAtMost(1.25f))
+        rv.size(c, R.id.p_count, when (shape) { Shape.SMALL -> 14f * kRow; Shape.STRIP -> 13f; else -> 15f * kRow })
+        rv.size(c, R.id.p_time, 13f * kRow)
         rv.size(c, R.id.p_hijri, 12f * k.coerceAtMost(1.2f))
         rv.size(c, R.id.p_place, 12f * k.coerceAtMost(1.2f))
         rv.setTextViewText(R.id.p_name, s.name)
@@ -362,7 +363,7 @@ object Widgets {
             rv.setViewVisibility(R.id.p_extra, if (extra) View.VISIBLE else View.GONE)
             if (shape == Shape.MEDIUM) rv.setViewVisibility(R.id.p_gap, if (extra) View.GONE else View.VISIBLE)
             if (extra) {
-                rv.size(c, R.id.p_extra, 13f * k.coerceAtMost(1.25f))
+                rv.size(c, R.id.p_extra, 13f * kRow)
                 rv.setTextViewText(R.id.p_extra, nightLine(w, cfg, now, use24h, sunrise = !list))
             }
         }
@@ -532,13 +533,15 @@ object Widgets {
         rv.setViewVisibility(R.id.w_busy, if (busy) View.VISIBLE else View.GONE)
         val lines = data?.let { outlook(w, it, now, use24h).lines }.orEmpty()
         val fill = weatherFill(shape, t.h, lines.size, data?.days?.size ?: 0, data?.today?.sunrise != null)
-        val k = fill.k
+        // Height grows the type; a row's width doesn't, so lines grow less, and not at big text.
+        val k = if (big(c)) minOf(fill.k, 1.05f) else fill.k
+        val kRow = minOf(k, 1.15f)
         rv.size(c, R.id.w_temp, if (shape == Shape.STRIP) 24f else 32f * k)
-        rv.size(c, R.id.w_sky, 14f * k)
-        rv.size(c, R.id.w_hilo, 13f * k)
+        rv.size(c, R.id.w_sky, 14f * kRow)
+        rv.size(c, R.id.w_hilo, 13f * kRow)
         rv.size(c, R.id.w_place, 12f * k.coerceAtMost(1.2f))
-        LINES.forEach { rv.size(c, it, 13f * k) }
-        for (i in 0 until 6) { rv.size(c, H_T[i], 11f * k); rv.size(c, H_V[i], 13f * k) }
+        LINES.forEach { rv.size(c, it, 13f * kRow) }
+        for (i in 0 until 6) { rv.size(c, H_T[i], 11f * kRow); rv.size(c, H_V[i], 13f * kRow) }
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
         if (data == null) {
             rv.setTextViewText(R.id.w_temp, "")
@@ -598,7 +601,7 @@ object Widgets {
                 val d = week.getOrNull(i)
                 rv.setViewVisibility(DAY[i], if (d == null) View.GONE else View.VISIBLE)
                 if (d == null) continue
-                rv.size(c, DAY_N[i], 14f * k); rv.size(c, DAY_LO[i], 13f * k); rv.size(c, DAY_HI[i], 14f * k); rv.size(c, DAY_R[i], 12f * k)
+                rv.size(c, DAY_N[i], 14f * kRow); rv.size(c, DAY_LO[i], 13f * kRow); rv.size(c, DAY_HI[i], 14f * kRow); rv.size(c, DAY_R[i], 12f * kRow)
                 rv.setTextViewText(DAY_N[i], if (i == 0) w.s(R.string.today) else d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale))
                 rv.setImageViewResource(DAY_I[i], skyIcon(Weather.sky(d.code), true))
                 rv.setTextViewText(DAY_LO[i], w.deg(Weather.fmt(d.min)))
@@ -610,7 +613,7 @@ object Widgets {
             rv.setViewVisibility(R.id.w_sun, if (fill.sun) View.VISIBLE else View.GONE)
             if (fill.sun && today?.sunrise != null && today.sunset != null) {
                 val mins = Weather.minutesUntil(today.sunrise, today.sunset)
-                rv.size(c, R.id.w_sun, 13f * k)
+                rv.size(c, R.id.w_sun, 13f * kRow)
                 rv.setTextViewText(R.id.w_sun, w.s(R.string.sun_line, w.time(today.sunrise, use24h), w.time(today.sunset, use24h), (mins / 60).toString(), "%02d".format(java.util.Locale.US, mins % 60)))
             }
         }
