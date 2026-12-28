@@ -117,7 +117,7 @@ object Widgets {
      */
     data class Tier(val shape: Shape, val w: Float, val h: Float)
 
-    private val TALL = floatArrayOf(165f, 195f, 230f, 270f, 320f, 390f, 470f)
+    private val TALL = floatArrayOf(150f, 165f, 195f, 230f, 270f, 320f, 390f)
 
     private fun tiers(wide: Float): List<Tier> = buildList {
         add(Tier(Shape.SMALL, 100f, 100f))
@@ -125,6 +125,7 @@ object Widgets {
         add(Tier(Shape.SMALL, 100f, 210f))
         add(Tier(Shape.STRIP, 200f, 40f))
         add(Tier(Shape.MEDIUM, 200f, 100f))
+        add(Tier(Shape.MEDIUM, 200f, 120f))
         add(Tier(Shape.WIDE, 200f, wide))
         TALL.filter { it > wide }.forEach { add(Tier(Shape.WIDE, 200f, it)) }
     }
@@ -309,10 +310,10 @@ object Widgets {
         // Type grows with the height the widget has, so a taller widget is fuller, not emptier.
         val k = when (shape) {
             Shape.SMALL -> when { t.h >= 210f -> 1.4f; t.h >= 150f -> 1.2f; else -> 1f }
-            Shape.WIDE -> if (list) (1f + (t.h - LIST_FROM) / 320f).coerceAtMost(1.4f) else (1f + (t.h - 140f) / 180f).coerceIn(1f, 1.45f)
+            Shape.WIDE -> if (list) (1f + (t.h - LIST_FROM) / 320f).coerceAtMost(1.3f) else (1f + (t.h - 140f) / 220f).coerceIn(1f, 1.3f)
             else -> 1f
         }
-        val extra = list || (shape == Shape.WIDE && t.h >= 195f)
+        val extra = list || (shape == Shape.WIDE && t.h >= 150f) || (shape == Shape.MEDIUM && (big(c) || t.h >= 120f))
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
         rv.size(c, R.id.p_label, 12f * k.coerceAtMost(1.2f))
@@ -334,7 +335,7 @@ object Widgets {
                 rv.setTextViewText(CELL_NAME[i], w.prayer(Prayer.entries[i]))
                 rv.setTextViewText(CELL_TIME[i], s.times[i])
                 rv.setInt(CELL[i], "setBackgroundResource", if (Prayer.entries[i] == s.next) R.drawable.w_chip else R.drawable.w_none)
-                val pad = (4f + 6f * (k - 1f) / 0.45f).toInt()
+                val pad = (4f + 6f * (k - 1f) / 0.3f).toInt()
                 rv.setViewPadding(CELL[i], 0, dp(c, pad), 0, dp(c, pad))
             }
         }
@@ -359,6 +360,7 @@ object Widgets {
             rv.setViewVisibility(R.id.p_hijri, if (hijri.isEmpty()) View.GONE else View.VISIBLE)
             rv.setTextViewText(R.id.p_place, placeName(w, cfg))
             rv.setViewVisibility(R.id.p_extra, if (extra) View.VISIBLE else View.GONE)
+            if (shape == Shape.MEDIUM) rv.setViewVisibility(R.id.p_gap, if (extra) View.GONE else View.VISIBLE)
             if (extra) {
                 rv.size(c, R.id.p_extra, 13f * k.coerceAtMost(1.25f))
                 rv.setTextViewText(R.id.p_extra, nightLine(w, cfg, now, use24h, sunrise = !list))
@@ -507,7 +509,7 @@ object Widgets {
         val sun = hours && days > 0 && hasSun && left >= 23f
         if (sun) left -= 23f
         val text = 44f + (if (hours) 38f else 0f) + 16f * lines + 22f * days + (if (sun) 17f else 0f)
-        val k = (1f + left.coerceAtLeast(0f) / text).coerceIn(1f, 1.5f)
+        val k = (1f + left.coerceAtLeast(0f) / text).coerceIn(1f, 1.3f)
         return WeatherFill(lines, days, sun, k)
     }
 
@@ -563,6 +565,8 @@ object Widgets {
             // Darb's heads-ups, most important first, as many as the height holds; the rest
             // wait in the sheet ("+2 more").
             val more = lines.size - fill.lines
+            // Weighted rows share any height left; the plain gap only when there are none.
+            rv.setViewVisibility(R.id.w_gap, if (shape == Shape.WIDE || fill.lines > 0) View.GONE else View.VISIBLE)
             LINES.forEachIndexed { i, id ->
                 val line = lines.getOrNull(i)?.takeIf { i < fill.lines }
                 rv.setViewVisibility(id, if (line != null) View.VISIBLE else View.GONE)
@@ -590,7 +594,6 @@ object Widgets {
             val hi = data.days.take(5).maxOfOrNull { it.max } ?: 1.0
             val span = (hi - lo).takeIf { it > 0.5 } ?: 1.0
             val locale = w.c.resources.configuration.locales[0]
-            rv.setViewVisibility(R.id.w_gap2, if (week.isEmpty()) View.GONE else View.VISIBLE)
             for (i in 0 until 5) {
                 val d = week.getOrNull(i)
                 rv.setViewVisibility(DAY[i], if (d == null) View.GONE else View.VISIBLE)

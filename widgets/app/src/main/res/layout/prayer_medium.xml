@@ -53,11 +53,14 @@
     android:maxWidth="150dp" />
 </LinearLayout>
 </LinearLayout>
-<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 <TextView android:id="@+id/p_extra" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
-    android:layout_marginTop="2dp"
+    android:layout_marginTop="4dp"
+    android:singleLine="false"
+    android:maxLines="2"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
-<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+<FrameLayout android:id="@+id/p_gap" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>

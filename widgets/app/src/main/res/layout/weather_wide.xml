@@ -50,6 +50,8 @@
     android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
 <TextView android:id="@+id/w_line1" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -57,6 +59,8 @@
     android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
 <TextView android:id="@+id/w_line2" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -64,6 +68,8 @@
     android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
 <TextView android:id="@+id/w_line3" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -71,9 +77,11 @@
     android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
-<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:id="@+id/w_hours" android:gravity="center_vertical">
+<FrameLayout android:id="@+id/w_gap" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:id="@+id/w_hours" android:gravity="center_vertical" android:layout_weight="1.3" android:layout_marginTop="4dp">
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
     android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
 <TextView android:id="@+id/h0_t" style="@style/WText.Tiny"
@@ -171,7 +179,6 @@
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
-<FrameLayout android:id="@+id/w_gap2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" />
 <LinearLayout android:id="@+id/w_d0" android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
 <TextView android:id="@+id/d0_n" style="@style/WText.Body"
@@ -315,6 +322,8 @@
 <TextView android:id="@+id/w_sun" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
+    android:layout_marginTop="4dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
     android:visibility="gone" />
 </LinearLayout>
