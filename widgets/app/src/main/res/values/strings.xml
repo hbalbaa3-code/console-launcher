@@ -221,6 +221,10 @@
     <string name="no_reading">No reading yet</string>
     <string name="athan_log">Athan log</string>
     <string name="more_n">+{0} more</string>
+    <string name="sunrise_name">Sunrise</string>
+    <string name="p_sunrise">Sunrise {0}</string>
+    <string name="p_last_third">Last third of the night {0}</string>
+    <string name="preview_rain" formatted="false">60%</string>
     <string name="athan_log_empty">Nothing yet. Each alarm, athan and skip shows here.</string>
     <string name="al_late">{0} late</string>
     <string name="al_too_late">Too late to play (over {0})</string>

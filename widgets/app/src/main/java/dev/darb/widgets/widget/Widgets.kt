@@ -110,14 +110,23 @@ object Widgets {
     private fun lineScale(c: Context): Float = textScale(c) * (if (Words(c).arabic) 1.1f else 1f)
 
     /** The size (dp) each shape needs; a widget shorter than the wide card's gets the medium one. */
-    private fun sizes(c: Context, wide: Float): Map<Shape, SizeF> {
-        val f = lineScale(c).coerceAtLeast(1f)
-        return mapOf(
-            Shape.SMALL to SizeF(100f, 100f),
-            Shape.STRIP to SizeF(200f, 40f * f),
-            Shape.MEDIUM to SizeF(200f, 100f * f),
-            Shape.WIDE to SizeF(200f, wide * f),
-        )
+    /**
+     * The sizes the launcher chooses between as the widget is resized, each drawn for its own
+     * height: [Tier.h] is that height at the normal font size, so each layout can fill it with
+     * more of Darb's content and bigger type instead of leaving an empty band.
+     */
+    data class Tier(val shape: Shape, val w: Float, val h: Float)
+
+    private val TALL = floatArrayOf(165f, 195f, 230f, 270f, 320f, 390f, 470f)
+
+    private fun tiers(wide: Float): List<Tier> = buildList {
+        add(Tier(Shape.SMALL, 100f, 100f))
+        add(Tier(Shape.SMALL, 100f, 150f))
+        add(Tier(Shape.SMALL, 100f, 210f))
+        add(Tier(Shape.STRIP, 200f, 40f))
+        add(Tier(Shape.MEDIUM, 200f, 100f))
+        add(Tier(Shape.WIDE, 200f, wide))
+        TALL.filter { it > wide }.forEach { add(Tier(Shape.WIDE, 200f, it)) }
     }
 
     /** Text is big enough (font size, Arabic) that the small prayer widget drops its label. */
@@ -148,24 +157,32 @@ object Widgets {
         val c = Lang.context(ctx)
         val cfg = app.prayer.config.value
         val now = LocalDateTime.now()
-        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 140f) { shape -> prayerViews(c, cfg, now, shape) }) }
+        for (id in prayer) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 140f) { t -> prayerViews(c, cfg, now, t) }) }
         val data = app.weather.state.value.data
-        for (id in weather) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 150f) { shape -> weatherViews(c, cfg, data, now, shape) }) }
+        for (id in weather) runCatching { mgr.updateAppWidget(id, views(c, mgr, id, 150f) { t -> weatherViews(c, cfg, data, now, t) }) }
         scheduleTick(ctx, prayer.isNotEmpty() || weather.isNotEmpty())
     }
 
     /** One set of views per size on Android 12+ (the launcher picks as it resizes); older: by the widget's size now. */
-    private fun views(c: Context, mgr: AppWidgetManager, id: Int, wide: Float, build: (Shape) -> RemoteViews): RemoteViews {
-        val sizes = sizes(c, wide)
+    private fun views(c: Context, mgr: AppWidgetManager, id: Int, wide: Float, build: (Tier) -> RemoteViews): RemoteViews {
+        val f = lineScale(c).coerceAtLeast(1f)
+        val all = tiers(wide)
+        val key = { t: Tier -> SizeF(t.w, if (t.shape == Shape.SMALL && t.h == 100f) t.h else t.h * f) }
         return if (Build.VERSION.SDK_INT >= 31) {
-            RemoteViews(sizes.entries.associate { (shape, size) -> size to build(shape) })
+            RemoteViews(all.associate { t -> key(t) to build(t) })
         } else {
             val o = mgr.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110).toFloat()
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110).toFloat()
-            val fits = sizes.filterValues { w >= it.width && h >= it.height }
-            build(fits.maxByOrNull { it.value.width * it.value.height }?.key ?: Shape.STRIP)
+            val fits = all.filter { t -> key(t).let { w >= it.width && h >= it.height } }
+            build(fits.maxByOrNull { key(it).width * 1000 + key(it).height } ?: all.first { it.shape == Shape.STRIP })
         }
+    }
+
+    /** Text colour by Darb's level: red to take care, accent to plan for, plain otherwise. */
+    private fun RemoteViews.tone(c: Context, id: Int, level: Int) {
+        val res = when (level) { 2 -> R.color.w_warn; 1 -> R.color.w_accent; else -> R.color.w_text2 }
+        if (Build.VERSION.SDK_INT >= 31) setColorStateList(id, "setTextColor", res) else setTextColor(id, c.getColor(res))
     }
 
     /** The prayer widget opens the app at its athan settings. */
@@ -260,37 +277,80 @@ object Widgets {
     private val CELL_NAME = intArrayOf(R.id.p0_n, R.id.p1_n, R.id.p2_n, R.id.p3_n, R.id.p4_n)
     private val CELL_TIME = intArrayOf(R.id.p0_t, R.id.p1_t, R.id.p2_t, R.id.p3_t, R.id.p4_t)
 
-    private fun prayerViews(c: Context, cfg: PrayerConfig, now: LocalDateTime, shape: Shape): RemoteViews {
+    private val ROW = intArrayOf(R.id.p_r0, R.id.p_r1, R.id.p_r2, R.id.p_r3, R.id.p_r4, R.id.p_r5)
+    private val ROW_NAME = intArrayOf(R.id.p_r0_n, R.id.p_r1_n, R.id.p_r2_n, R.id.p_r3_n, R.id.p_r4_n, R.id.p_r5_n)
+    private val ROW_TIME = intArrayOf(R.id.p_r0_t, R.id.p_r1_t, R.id.p_r2_t, R.id.p_r3_t, R.id.p_r4_t, R.id.p_r5_t)
+
+    /** From this height the day shows as a list of six (Darb's times with sunrise). */
+    private const val LIST_FROM = 270f
+
+    /** Sunrise and the last third of the night, from Darb's prayer details. */
+    private fun nightLine(w: Words, cfg: PrayerConfig, now: LocalDateTime, use24h: Boolean, sunrise: Boolean): String {
+        val p = cfg.params
+        val third = w.s(R.string.p_last_third, w.time(PrayerCalc.lastThird(now, cfg.lat, cfg.lng, p), use24h))
+        if (!sunrise) return third
+        val rise = PrayerCalc.day(now.toLocalDate(), cfg.lat, cfg.lng, p, ZoneId.systemDefault()).sunrise
+        return w.s(R.string.joined, w.s(R.string.p_sunrise, w.time(rise, use24h)), third)
+    }
+
+    private fun prayerViews(c: Context, cfg: PrayerConfig, now: LocalDateTime, t: Tier): RemoteViews {
+        val shape = t.shape
         val w = Words(c)
         val use24h = cfg.use24h(c)
         val s = prayerState(w, cfg, now, use24h)
-        val layout = when (shape) {
-            Shape.SMALL -> R.layout.prayer_small
-            Shape.STRIP -> R.layout.prayer_strip
-            Shape.MEDIUM -> R.layout.prayer_medium
-            Shape.WIDE -> R.layout.prayer_wide
+        val list = shape == Shape.WIDE && t.h >= LIST_FROM
+        val layout = when {
+            list -> R.layout.prayer_tall
+            shape == Shape.SMALL -> R.layout.prayer_small
+            shape == Shape.STRIP -> R.layout.prayer_strip
+            shape == Shape.MEDIUM -> R.layout.prayer_medium
+            else -> R.layout.prayer_wide
         }
+        // Type grows with the height the widget has, so a taller widget is fuller, not emptier.
+        val k = when (shape) {
+            Shape.SMALL -> when { t.h >= 210f -> 1.4f; t.h >= 150f -> 1.2f; else -> 1f }
+            Shape.WIDE -> if (list) (1f + (t.h - LIST_FROM) / 320f).coerceAtMost(1.4f) else (1f + (t.h - 140f) / 180f).coerceIn(1f, 1.45f)
+            else -> 1f
+        }
+        val extra = list || (shape == Shape.WIDE && t.h >= 195f)
         val rv = RemoteViews(c.packageName, layout)
         direction(rv, w)
-        rv.size(c, R.id.p_label, 12f)
-        rv.size(c, R.id.p_name, if (shape == Shape.STRIP) 15f else 24f)
-        rv.size(c, R.id.p_count, when (shape) { Shape.SMALL -> 14f; Shape.STRIP -> 13f; else -> 15f })
-        rv.size(c, R.id.p_time, 13f)
-        rv.size(c, R.id.p_hijri, 12f)
-        rv.size(c, R.id.p_place, 12f)
-        for (i in 0 until 5) { rv.size(c, CELL_NAME[i], 12f); rv.size(c, CELL_TIME[i], 13f) }
+        rv.size(c, R.id.p_label, 12f * k.coerceAtMost(1.2f))
+        rv.size(c, R.id.p_name, if (shape == Shape.STRIP) 15f else 24f * k)
+        rv.size(c, R.id.p_count, when (shape) { Shape.SMALL -> 14f * k; Shape.STRIP -> 13f; else -> 15f * k })
+        rv.size(c, R.id.p_time, 13f * k.coerceAtMost(1.25f))
+        rv.size(c, R.id.p_hijri, 12f * k.coerceAtMost(1.2f))
+        rv.size(c, R.id.p_place, 12f * k.coerceAtMost(1.2f))
         rv.setTextViewText(R.id.p_name, s.name)
         rv.setTextViewText(R.id.p_count, s.count)
         rv.setTextViewText(R.id.p_time, s.time)
         if (shape == Shape.SMALL || shape == Shape.MEDIUM) rv.setTextViewText(R.id.p_label, s.label)
-        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_head, if (big(c)) View.GONE else View.VISIBLE)
+        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_head, if (big(c) && t.h < 150f) View.GONE else View.VISIBLE)
         rv.setViewVisibility(R.id.p_alert, if (s.sound || s.notify) View.VISIBLE else View.GONE)
         rv.setImageViewResource(R.id.p_alert, if (s.sound) R.drawable.ic_alert_sound else R.drawable.ic_alert_notify)
-        if (shape == Shape.WIDE) {
+        if (shape == Shape.WIDE && !list) {
             for (i in 0 until 5) {
+                rv.size(c, CELL_NAME[i], 12f * k.coerceAtMost(1.25f)); rv.size(c, CELL_TIME[i], 13f * k)
                 rv.setTextViewText(CELL_NAME[i], w.prayer(Prayer.entries[i]))
                 rv.setTextViewText(CELL_TIME[i], s.times[i])
                 rv.setInt(CELL[i], "setBackgroundResource", if (Prayer.entries[i] == s.next) R.drawable.w_chip else R.drawable.w_none)
+                val pad = (4f + 6f * (k - 1f) / 0.45f).toInt()
+                rv.setViewPadding(CELL[i], 0, dp(c, pad), 0, dp(c, pad))
+            }
+        }
+        if (list) {
+            val p = cfg.params
+            val nextAt = PrayerCalc.next(now, cfg.lat, cfg.lng, p, ZoneId.systemDefault()).at
+            val dayOf = if (nextAt.toLocalDate().isAfter(now.toLocalDate()) && PrayerCalc.recent(PrayerCalc.day(now.toLocalDate(), cfg.lat, cfg.lng, p, ZoneId.systemDefault()).times, now) == null) nextAt.toLocalDate() else now.toLocalDate()
+            val day = PrayerCalc.day(dayOf, cfg.lat, cfg.lng, p, ZoneId.systemDefault())
+            val names = listOf(w.prayer(Prayer.FAJR), w.s(R.string.sunrise_name)) + Prayer.entries.drop(1).map { w.prayer(it) }
+            val times = listOf(day.times.getValue(Prayer.FAJR), day.sunrise) + Prayer.entries.drop(1).map { day.times.getValue(it) }
+            val nextRow = when (s.next) { Prayer.FAJR -> 0; else -> s.next.ordinal + 1 }
+            for (i in 0 until 6) {
+                rv.size(c, ROW_NAME[i], 15f * k); rv.size(c, ROW_TIME[i], 15f * k)
+                rv.setTextViewText(ROW_NAME[i], names[i])
+                rv.setTextViewText(ROW_TIME[i], w.time(times[i], use24h))
+                rv.setInt(ROW[i], "setBackgroundResource", if (i == nextRow) R.drawable.w_chip else R.drawable.w_none)
             }
         }
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
@@ -298,14 +358,21 @@ object Widgets {
             rv.setTextViewText(R.id.p_hijri, hijri)
             rv.setViewVisibility(R.id.p_hijri, if (hijri.isEmpty()) View.GONE else View.VISIBLE)
             rv.setTextViewText(R.id.p_place, placeName(w, cfg))
+            rv.setViewVisibility(R.id.p_extra, if (extra) View.VISIBLE else View.GONE)
+            if (extra) {
+                rv.size(c, R.id.p_extra, 13f * k.coerceAtMost(1.25f))
+                rv.setTextViewText(R.id.p_extra, nightLine(w, cfg, now, use24h, sunrise = !list))
+            }
         }
-        rv.setContentDescription(android.R.id.background, listOf(s.label, s.name, s.count, s.time).joinToString(", "))
         if (shape != Shape.STRIP) rv.setProgressBar(R.id.p_prog, 1000, progress(cfg, now), false)
         // At big text the small shape keeps the time and drops the bar.
-        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_prog, if (big(c)) View.GONE else View.VISIBLE)
+        if (shape == Shape.SMALL) rv.setViewVisibility(R.id.p_prog, if (big(c) && t.h < 150f) View.GONE else View.VISIBLE)
+        rv.setContentDescription(android.R.id.background, listOf(s.label, s.name, s.count, s.time).joinToString(", "))
         rv.setOnClickPendingIntent(android.R.id.background, openAthan(c))
         return rv
     }
+
+    private fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density).toInt()
 
     fun placeName(w: Words, cfg: PrayerConfig): String = when {
         !cfg.located -> w.s(R.string.cairo)
@@ -412,9 +479,40 @@ object Widgets {
     private val H_T = intArrayOf(R.id.h0_t, R.id.h1_t, R.id.h2_t, R.id.h3_t, R.id.h4_t, R.id.h5_t)
     private val H_I = intArrayOf(R.id.h0_i, R.id.h1_i, R.id.h2_i, R.id.h3_i, R.id.h4_i, R.id.h5_i)
     private val H_V = intArrayOf(R.id.h0_v, R.id.h1_v, R.id.h2_v, R.id.h3_v, R.id.h4_v, R.id.h5_v)
-    private val LINES = intArrayOf(R.id.w_line0, R.id.w_line1, R.id.w_line2)
+    private val LINES = intArrayOf(R.id.w_line0, R.id.w_line1, R.id.w_line2, R.id.w_line3)
 
-    private fun weatherViews(c: Context, cfg: PrayerConfig, data: WeatherData?, now: LocalDateTime, shape: Shape): RemoteViews {
+    private val DAY = intArrayOf(R.id.w_d0, R.id.w_d1, R.id.w_d2, R.id.w_d3, R.id.w_d4)
+    private val DAY_N = intArrayOf(R.id.d0_n, R.id.d1_n, R.id.d2_n, R.id.d3_n, R.id.d4_n)
+    private val DAY_I = intArrayOf(R.id.d0_i, R.id.d1_i, R.id.d2_i, R.id.d3_i, R.id.d4_i)
+    private val DAY_LO = intArrayOf(R.id.d0_lo, R.id.d1_lo, R.id.d2_lo, R.id.d3_lo, R.id.d4_lo)
+    private val DAY_HI = intArrayOf(R.id.d0_hi, R.id.d1_hi, R.id.d2_hi, R.id.d3_hi, R.id.d4_hi)
+    private val DAY_BAR = intArrayOf(R.id.d0_bar, R.id.d1_bar, R.id.d2_bar, R.id.d3_bar, R.id.d4_bar)
+    private val DAY_R = intArrayOf(R.id.d0_r, R.id.d1_r, R.id.d2_r, R.id.d3_r, R.id.d4_r)
+
+    /**
+     * What the weather widget fits at a height (dp at the normal font size): how many of
+     * Darb's heads-ups, week rows and the sun line, and how much the type grows to use the
+     * rest. Pure, so the robot and the tests can check that no band is left.
+     */
+    data class WeatherFill(val lines: Int, val days: Int, val sun: Boolean, val k: Float)
+
+    fun weatherFill(shape: Shape, h: Float, lineCount: Int, dayCount: Int, hasSun: Boolean): WeatherFill {
+        if (shape == Shape.SMALL || shape == Shape.STRIP) return WeatherFill(0, 0, false, if (shape == Shape.SMALL) (h / 100f).coerceIn(1f, 1.35f) else 1f)
+        val hours = shape == Shape.WIDE
+        var left = h - 24f - 44f - (if (hours) 38f else 0f)
+        var lines = 0
+        while (lines < minOf(lineCount, 4) && left >= 21f) { lines++; left -= 21f }
+        var days = 0
+        if (hours && left >= 52f) while (days < minOf(dayCount, 5) && left >= 26f) { days++; left -= 26f }
+        val sun = hours && days > 0 && hasSun && left >= 23f
+        if (sun) left -= 23f
+        val text = 44f + (if (hours) 38f else 0f) + 16f * lines + 22f * days + (if (sun) 17f else 0f)
+        val k = (1f + left.coerceAtLeast(0f) / text).coerceIn(1f, 1.5f)
+        return WeatherFill(lines, days, sun, k)
+    }
+
+    private fun weatherViews(c: Context, cfg: PrayerConfig, data: WeatherData?, now: LocalDateTime, t: Tier): RemoteViews {
+        val shape = t.shape
         val w = Words(c)
         val use24h = cfg.use24h(c)
         val layout = when (shape) {
@@ -430,12 +528,15 @@ object Widgets {
         val busy = updating || (c.applicationContext as WidgetsApp).weather.state.value.loading
         rv.setViewVisibility(R.id.w_refresh, if (busy) View.INVISIBLE else View.VISIBLE)
         rv.setViewVisibility(R.id.w_busy, if (busy) View.VISIBLE else View.GONE)
-        rv.size(c, R.id.w_temp, if (shape == Shape.STRIP) 24f else 32f)
-        rv.size(c, R.id.w_sky, 14f)
-        rv.size(c, R.id.w_hilo, 13f)
-        rv.size(c, R.id.w_place, 12f)
-        LINES.forEach { rv.size(c, it, 13f) }
-        for (i in 0 until 6) { rv.size(c, H_T[i], 11f); rv.size(c, H_V[i], 13f) }
+        val lines = data?.let { outlook(w, it, now, use24h).lines }.orEmpty()
+        val fill = weatherFill(shape, t.h, lines.size, data?.days?.size ?: 0, data?.today?.sunrise != null)
+        val k = fill.k
+        rv.size(c, R.id.w_temp, if (shape == Shape.STRIP) 24f else 32f * k)
+        rv.size(c, R.id.w_sky, 14f * k)
+        rv.size(c, R.id.w_hilo, 13f * k)
+        rv.size(c, R.id.w_place, 12f * k.coerceAtMost(1.2f))
+        LINES.forEach { rv.size(c, it, 13f * k) }
+        for (i in 0 until 6) { rv.size(c, H_T[i], 11f * k); rv.size(c, H_V[i], 13f * k) }
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) rv.setTextViewText(R.id.w_place, placeName(w, cfg))
         if (data == null) {
             rv.setTextViewText(R.id.w_temp, "")
@@ -459,20 +560,16 @@ object Widgets {
         )
         rv.setContentDescription(android.R.id.background, listOf(w.deg(Weather.fmt(data.temp)), w.s(skyText(sky)), hilo, feels).joinToString(", "))
         if (shape == Shape.WIDE || shape == Shape.MEDIUM) {
-            // Darb's heads-ups, the most important first: one per level (a red, a blue, a plain
-            // one), as many as the shape has room for; the rest wait in the sheet ("+2 more").
-            val all = outlook(w, data, now, use24h).lines
-            val room = if (shape == Shape.MEDIUM) (if (big(c)) 2 else 3) else (if (big(c)) 1 else 2)
-            val picks = all.groupBy { it.level.coerceIn(0, 2) }.mapValues { it.value.first() }
-                .entries.sortedByDescending { it.key }.take(room)
-            val more = all.size - picks.size
+            // Darb's heads-ups, most important first, as many as the height holds; the rest
+            // wait in the sheet ("+2 more").
+            val more = lines.size - fill.lines
             LINES.forEachIndexed { i, id ->
-                val level = i
-                val line = picks.firstOrNull { it.key == level }?.value
+                val line = lines.getOrNull(i)?.takeIf { i < fill.lines }
                 rv.setViewVisibility(id, if (line != null) View.VISIBLE else View.GONE)
                 if (line != null) {
-                    val last = picks.last().key == level
-                    rv.setInt(id, "setMaxLines", if (picks.size > 1) 1 else 2)
+                    rv.tone(c, id, line.level.coerceIn(0, 2))
+                    rv.setInt(id, "setMaxLines", if (fill.lines > 1) 1 else 2)
+                    val last = i == fill.lines - 1
                     rv.setTextViewText(id, lineText(w, line) + if (last && more > 0) "  " + w.s(R.string.more_n, more.toString()) else "")
                 }
             }
@@ -486,6 +583,32 @@ object Widgets {
                 rv.setTextViewText(H_V[i], h?.let { w.deg(Weather.fmt(it.temp)) } ?: "")
                 if (h != null) rv.setImageViewResource(H_I[i], skyIcon(Weather.sky(h.code, h.dust, h.pm10), isDay(data, h.at)))
                 rv.setViewVisibility(H_I[i], if (h == null) View.INVISIBLE else View.VISIBLE)
+            }
+            // Darb's week, as many days as fit, each bar the day's range within the week's.
+            val week = data.days.take(fill.days)
+            val lo = data.days.take(5).minOfOrNull { it.min } ?: 0.0
+            val hi = data.days.take(5).maxOfOrNull { it.max } ?: 1.0
+            val span = (hi - lo).takeIf { it > 0.5 } ?: 1.0
+            val locale = w.c.resources.configuration.locales[0]
+            rv.setViewVisibility(R.id.w_gap2, if (week.isEmpty()) View.GONE else View.VISIBLE)
+            for (i in 0 until 5) {
+                val d = week.getOrNull(i)
+                rv.setViewVisibility(DAY[i], if (d == null) View.GONE else View.VISIBLE)
+                if (d == null) continue
+                rv.size(c, DAY_N[i], 14f * k); rv.size(c, DAY_LO[i], 13f * k); rv.size(c, DAY_HI[i], 14f * k); rv.size(c, DAY_R[i], 12f * k)
+                rv.setTextViewText(DAY_N[i], if (i == 0) w.s(R.string.today) else d.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale))
+                rv.setImageViewResource(DAY_I[i], skyIcon(Weather.sky(d.code), true))
+                rv.setTextViewText(DAY_LO[i], w.deg(Weather.fmt(d.min)))
+                rv.setTextViewText(DAY_HI[i], w.deg(Weather.fmt(d.max)))
+                rv.setProgressBar(DAY_BAR[i], 100, (((d.min - lo) / span) * 100).toInt().coerceIn(0, 100), false)
+                rv.setInt(DAY_BAR[i], "setSecondaryProgress", (((d.max - lo) / span) * 100).toInt().coerceIn(2, 100))
+                rv.setTextViewText(DAY_R[i], if (d.rain >= 10) w.digits(d.rain.toString()) + (if (w.arabic) "٪" else "%") else "")
+            }
+            rv.setViewVisibility(R.id.w_sun, if (fill.sun) View.VISIBLE else View.GONE)
+            if (fill.sun && today?.sunrise != null && today.sunset != null) {
+                val mins = Weather.minutesUntil(today.sunrise, today.sunset)
+                rv.size(c, R.id.w_sun, 13f * k)
+                rv.setTextViewText(R.id.w_sun, w.s(R.string.sun_line, w.time(today.sunrise, use24h), w.time(today.sunset, use24h), (mins / 60).toString(), "%02d".format(java.util.Locale.US, mins % 60)))
             }
         }
         return rv

@@ -58,11 +58,29 @@ class WidgetHostActivity : Activity() {
             row.addView(view, LinearLayout.LayoutParams(dp(wDp), dp(hDp)).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
         }
         fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }.also { column.addView(it) }
-        row().let { add(PrayerWidget::class.java, 170, 170, it); add(WeatherWidget::class.java, 170, 170, it) }
-        row().let { add(PrayerWidget::class.java, 352, 180, it) }
-        row().let { add(WeatherWidget::class.java, 352, 190, it) }
-        row().let { add(PrayerWidget::class.java, 352, 84, it) }
-        row().let { add(WeatherWidget::class.java, 352, 84, it) }
+        // "set" picks the sizes: the usual cells, his A56 at 4x2, or taller widgets (resized up).
+        when (intent.getStringExtra("set")) {
+            "phone" -> {
+                row().let { add(PrayerWidget::class.java, 166, 173, it); add(WeatherWidget::class.java, 166, 173, it) }
+                row().let { add(WeatherWidget::class.java, 340, 173, it) }
+                row().let { add(PrayerWidget::class.java, 340, 173, it) }
+            }
+            "tall" -> {
+                row().let { add(PrayerWidget::class.java, 340, 250, it) }
+                row().let { add(WeatherWidget::class.java, 340, 330, it) }
+            }
+            "taller" -> {
+                row().let { add(PrayerWidget::class.java, 340, 320, it) }
+                row().let { add(WeatherWidget::class.java, 340, 400, it) }
+            }
+            else -> {
+                row().let { add(PrayerWidget::class.java, 170, 170, it); add(WeatherWidget::class.java, 170, 170, it) }
+                row().let { add(PrayerWidget::class.java, 352, 180, it) }
+                row().let { add(WeatherWidget::class.java, 352, 190, it) }
+                row().let { add(PrayerWidget::class.java, 352, 84, it) }
+                row().let { add(WeatherWidget::class.java, 352, 84, it) }
+            }
+        }
         val scroll = ScrollView(this).apply { addView(column) }
         val frame = FrameLayout(this).apply { background = wall; addView(scroll) }
         setContentView(frame)

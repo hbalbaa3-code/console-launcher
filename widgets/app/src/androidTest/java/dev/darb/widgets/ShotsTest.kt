@@ -24,6 +24,8 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ShotsTest {
+    private companion object { const val MAX_GAP_DP = 34 }
+
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val ctx = inst.targetContext
     private val device = UiDevice.getInstance(inst)
@@ -35,6 +37,36 @@ class ShotsTest {
         val bmp: Bitmap = inst.uiAutomation.takeScreenshot() ?: return
         val dir = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
         File(dir, "$tag-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * The biggest empty stretch, top to bottom, inside each widget on screen: the gaps between
+     * what it shows (text, icons, bars), and above the first and under the last. Over
+     * [MAX_GAP_DP] is a band, the kind he flagged on his phone.
+     */
+    private fun emptyBands(set: String): String {
+        val d = ctx.resources.displayMetrics.density
+        val out = StringBuilder()
+        device.findObjects(By.res("android", "background")).forEachIndexed { n, root ->
+            val box = root.visibleBounds
+            val spans = mutableListOf<IntArray>()
+            fun walk(o: androidx.test.uiautomator.UiObject2) {
+                val kids = o.children
+                if (kids.isEmpty()) {
+                    val b = o.visibleBounds
+                    if (b.height() > 0 && b.width() > 0 && o.className != "android.widget.FrameLayout") spans += intArrayOf(b.top, b.bottom)
+                } else kids.forEach { walk(it) }
+            }
+            walk(root)
+            spans.sortBy { it[0] }
+            var edge = box.top + (14 * d).toInt()
+            var worst = 0
+            for (sp in spans) { worst = maxOf(worst, sp[0] - edge); edge = maxOf(edge, sp[1]) }
+            worst = maxOf(worst, box.bottom - (14 * d).toInt() - edge)
+            val dp = (worst / d).toInt()
+            out.append("$set #$n ${(box.width() / d).toInt()}x${(box.height() / d).toInt()} dp: biggest gap $dp dp").append(if (dp > MAX_GAP_DP) " BAND" else "").append('\n')
+        }
+        return out.toString()
     }
 
     @Test fun widgetsAndScreen() {
@@ -56,6 +88,18 @@ class ShotsTest {
         // A widget that fails to inflate shows the launcher's "can't load" text instead.
         assertNull("a widget failed to load", device.findObject(By.textContains("load widget")))
         assertNull("a widget failed to load", device.findObject(By.textContains("Problem loading")))
+
+        // His A56 at 4x2, and widgets resized taller: each must be filled, with no empty band.
+        val bands = StringBuilder()
+        for (set in listOf("phone", "tall", "taller")) {
+            inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).putExtra("set", set).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            device.waitForIdle()
+            save("widgets-$set")
+            bands.append(emptyBands(set))
+        }
+        File(ctx.getExternalFilesDir(null), "shots").resolve("$tag-info.txt").appendText(bands.toString())
+        inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        device.waitForIdle()
 
         val words = dev.darb.widgets.core.Words(Lang.context(ctx))
         // Tapping the weather widget opens the whole weather sheet.
@@ -102,5 +146,6 @@ class ShotsTest {
         save("app2")
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
         save("app3")
+        assertTrue("a widget has an empty band:\n$bands", !bands.contains("BAND"))
     }
 }

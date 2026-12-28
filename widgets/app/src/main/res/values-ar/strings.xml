@@ -221,6 +221,10 @@
     <string name="no_reading">لا قراءة بعد</string>
     <string name="athan_log">سجل الأذان</string>
     <string name="more_n">و{0} غيرها</string>
+    <string name="sunrise_name">الشروق</string>
+    <string name="p_sunrise">الشروق {0}</string>
+    <string name="p_last_third">الثلث الأخير من الليل {0}</string>
+    <string name="preview_rain">٦٠٪</string>
     <string name="athan_log_empty">لا شيء بعد. يظهر هنا كل منبه وأذان وتخطٍّ.</string>
     <string name="al_late">متأخرًا {0}</string>
     <string name="al_too_late">فات وقت تشغيله (تأخر أكثر من {0})</string>

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="top">
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" >
+<TextView android:id="@+id/p_name" style="@style/WText.Hero"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/asr"
+    android:textSize="24sp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
+<TextView android:id="@+id/p_count" style="@style/WText.Accent"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_count" />
+<TextView android:id="@+id/p_time" style="@style/WText.Small"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_time"
+    android:layout_marginStart="8dp" />
+<ImageView android:id="@+id/p_alert" android:layout_width="14dp" android:layout_height="14dp"
+    android:src="@drawable/ic_alert_sound" android:importantForAccessibility="no"
+    android:layout_marginStart="5dp" />
+</LinearLayout>
+<ProgressBar android:id="@+id/p_prog" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="8dp"
+    android:max="1000" android:progress="400" android:progressDrawable="@drawable/w_progress" />
+</LinearLayout>
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"  
+    android:layout_marginStart="8dp">
+<ImageView android:id="@+id/p_icon" android:layout_width="18dp" android:layout_height="18dp"
+    android:src="@drawable/ic_crescent" android:importantForAccessibility="no"
+    android:layout_gravity="end" />
+<TextView android:id="@+id/p_hijri" style="@style/WText.Label"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_hijri"
+    android:layout_marginTop="4dp"
+    android:layout_gravity="end" />
+<TextView android:id="@+id/p_place" style="@style/WText.Label"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_place"
+    android:layout_marginTop="2dp"
+    android:layout_gravity="end"
+    android:maxWidth="150dp" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:layout_marginTop="10dp">
+<LinearLayout android:id="@+id/p_r0" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r0_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/fajr"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r0_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t0" />
+</LinearLayout>
+<LinearLayout android:id="@+id/p_r1" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r1_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/sunrise_name"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r1_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t1" />
+</LinearLayout>
+<LinearLayout android:id="@+id/p_r2" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r2_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/dhuhr"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r2_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t2" />
+</LinearLayout>
+<LinearLayout android:id="@+id/p_r3" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r3_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/asr"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r3_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t3" />
+</LinearLayout>
+<LinearLayout android:id="@+id/p_r4" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r4_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/maghrib"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r4_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t4" />
+</LinearLayout>
+<LinearLayout android:id="@+id/p_r5" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_none">
+<TextView android:id="@+id/p_r5_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/isha"
+    android:layout_weight="1" />
+<TextView android:id="@+id/p_r5_t" style="@style/WText.Body"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_t4" />
+</LinearLayout>
+</LinearLayout>
+<TextView android:id="@+id/p_extra" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_line"
+    android:layout_marginTop="8dp" />
+</LinearLayout>

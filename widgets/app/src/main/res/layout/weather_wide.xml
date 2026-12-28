@@ -44,28 +44,34 @@
     android:indeterminateTint="@color/w_text2" android:visibility="gone" />
 </FrameLayout>
 </LinearLayout>
-<TextView android:id="@+id/w_line2" style="@style/WText.Small"
+<TextView android:id="@+id/w_line0" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
+    android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
-    android:textColor="@color/w_warn"
     android:visibility="gone" />
 <TextView android:id="@+id/w_line1" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
+    android:layout_marginTop="5dp"
     android:singleLine="false"
     android:maxLines="2"
-    android:textColor="@color/w_accent"
     android:visibility="gone" />
-<TextView android:id="@+id/w_line0" style="@style/WText.Small"
+<TextView android:id="@+id/w_line2" style="@style/WText.Small"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/preview_line"
-    android:layout_marginTop="6dp"
+    android:layout_marginTop="5dp"
     android:singleLine="false"
-    android:maxLines="2" />
+    android:maxLines="2"
+    android:visibility="gone" />
+<TextView android:id="@+id/w_line3" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_line"
+    android:layout_marginTop="5dp"
+    android:singleLine="false"
+    android:maxLines="2"
+    android:visibility="gone" />
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:id="@+id/w_hours" android:gravity="center_vertical">
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
@@ -165,4 +171,150 @@
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
+<FrameLayout android:id="@+id/w_gap2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" />
+<LinearLayout android:id="@+id/w_d0" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+<TextView android:id="@+id/d0_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/today"
+    android:layout_weight="0.9" />
+<ImageView android:id="@+id/d0_i" android:layout_width="20dp" android:layout_height="20dp"
+    android:src="@drawable/ic_w_clear_day" android:importantForAccessibility="no" />
+<TextView android:id="@+id/d0_lo" style="@style/WText.Small"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.7"
+    android:gravity="end" />
+<ProgressBar android:id="@+id/d0_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="2.2"
+    android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+    android:max="100" android:progress="20" android:secondaryProgress="80" android:progressDrawable="@drawable/w_range" />
+<TextView android:id="@+id/d0_hi" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.6" />
+<TextView android:id="@+id/d0_r" style="@style/WText.Tiny"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_rain"
+    android:layout_weight="0.6"
+    android:gravity="end"
+    android:textColor="@color/w_rain" />
+</LinearLayout>
+<LinearLayout android:id="@+id/w_d1" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+<TextView android:id="@+id/d1_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/today"
+    android:layout_weight="0.9" />
+<ImageView android:id="@+id/d1_i" android:layout_width="20dp" android:layout_height="20dp"
+    android:src="@drawable/ic_w_clear_day" android:importantForAccessibility="no" />
+<TextView android:id="@+id/d1_lo" style="@style/WText.Small"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.7"
+    android:gravity="end" />
+<ProgressBar android:id="@+id/d1_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="2.2"
+    android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+    android:max="100" android:progress="20" android:secondaryProgress="80" android:progressDrawable="@drawable/w_range" />
+<TextView android:id="@+id/d1_hi" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.6" />
+<TextView android:id="@+id/d1_r" style="@style/WText.Tiny"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_rain"
+    android:layout_weight="0.6"
+    android:gravity="end"
+    android:textColor="@color/w_rain" />
+</LinearLayout>
+<LinearLayout android:id="@+id/w_d2" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+<TextView android:id="@+id/d2_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/today"
+    android:layout_weight="0.9" />
+<ImageView android:id="@+id/d2_i" android:layout_width="20dp" android:layout_height="20dp"
+    android:src="@drawable/ic_w_clear_day" android:importantForAccessibility="no" />
+<TextView android:id="@+id/d2_lo" style="@style/WText.Small"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.7"
+    android:gravity="end" />
+<ProgressBar android:id="@+id/d2_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="2.2"
+    android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+    android:max="100" android:progress="20" android:secondaryProgress="80" android:progressDrawable="@drawable/w_range" />
+<TextView android:id="@+id/d2_hi" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.6" />
+<TextView android:id="@+id/d2_r" style="@style/WText.Tiny"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_rain"
+    android:layout_weight="0.6"
+    android:gravity="end"
+    android:textColor="@color/w_rain" />
+</LinearLayout>
+<LinearLayout android:id="@+id/w_d3" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+<TextView android:id="@+id/d3_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/today"
+    android:layout_weight="0.9" />
+<ImageView android:id="@+id/d3_i" android:layout_width="20dp" android:layout_height="20dp"
+    android:src="@drawable/ic_w_clear_day" android:importantForAccessibility="no" />
+<TextView android:id="@+id/d3_lo" style="@style/WText.Small"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.7"
+    android:gravity="end" />
+<ProgressBar android:id="@+id/d3_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="2.2"
+    android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+    android:max="100" android:progress="20" android:secondaryProgress="80" android:progressDrawable="@drawable/w_range" />
+<TextView android:id="@+id/d3_hi" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.6" />
+<TextView android:id="@+id/d3_r" style="@style/WText.Tiny"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_rain"
+    android:layout_weight="0.6"
+    android:gravity="end"
+    android:textColor="@color/w_rain" />
+</LinearLayout>
+<LinearLayout android:id="@+id/w_d4" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp" android:visibility="gone">
+<TextView android:id="@+id/d4_n" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/today"
+    android:layout_weight="0.9" />
+<ImageView android:id="@+id/d4_i" android:layout_width="20dp" android:layout_height="20dp"
+    android:src="@drawable/ic_w_clear_day" android:importantForAccessibility="no" />
+<TextView android:id="@+id/d4_lo" style="@style/WText.Small"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.7"
+    android:gravity="end" />
+<ProgressBar android:id="@+id/d4_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+    android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="2.2"
+    android:layout_marginStart="8dp" android:layout_marginEnd="8dp"
+    android:max="100" android:progress="20" android:secondaryProgress="80" android:progressDrawable="@drawable/w_range" />
+<TextView android:id="@+id/d4_hi" style="@style/WText.Body"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_hour_temp"
+    android:layout_weight="0.6" />
+<TextView android:id="@+id/d4_r" style="@style/WText.Tiny"
+    android:layout_width="0dp" android:layout_height="wrap_content"
+    android:text="@string/preview_rain"
+    android:layout_weight="0.6"
+    android:gravity="end"
+    android:textColor="@color/w_rain" />
+</LinearLayout>
+<TextView android:id="@+id/w_sun" style="@style/WText.Small"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/preview_line"
+    android:layout_marginTop="6dp"
+    android:visibility="gone" />
 </LinearLayout>
