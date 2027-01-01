@@ -1,6 +1,6 @@
 # Qasd launcher (formerly Darb, and Console before that) — working notes
 
-Qasd (قصد) is the app's name since build-NEXT; it was Darb (درب) from build-200 and Console
+Qasd (قصد) is the app's name since build-211; it was Darb (درب) from build-200 and Console
 before. Internal names (package
 `dev.console.launcher`, `console_*` string ids, `console:*` settings ids, the `console-layout`
 file format, CI secret names) keep "console" on purpose: renaming them would break updates or

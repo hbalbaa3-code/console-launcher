@@ -3,7 +3,7 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
-## build-NEXT (1 Jan 2027)
+## build-211 (1 Jan 2027)
 
 Darb is now **Qasd** (قصد). Only the name changes: the look, the icon, the settings and your
 layout stay as they are, and this build installs over Darb like any other update.
