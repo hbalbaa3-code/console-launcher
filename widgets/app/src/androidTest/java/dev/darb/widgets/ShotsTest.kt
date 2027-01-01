@@ -130,6 +130,14 @@ class ShotsTest {
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 30)
         save("athan2")
 
+        // Tapping the qibla on the prayer widget opens Darb's qibla compass.
+        inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        device.waitForIdle()
+        device.findObject(By.res(ctx.packageName, "p_qibla_t"))?.click()
+        assertTrue("the qibla on the prayer widget didn't open the qibla compass", device.wait(Until.hasObject(By.text(words.s(R.string.qibla_compass))), 8000))
+        save("qibla")
+        device.pressBack()
+
         // The weather widget's own update button.
         inst.startActivitySync(Intent(ctx, WidgetHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         device.waitForIdle()

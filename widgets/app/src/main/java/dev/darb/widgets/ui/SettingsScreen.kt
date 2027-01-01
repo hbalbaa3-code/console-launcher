@@ -369,6 +369,18 @@ fun SettingsScreen(app: WidgetsApp, resumed: Int, section: Pair<String, Int>?, o
                 }
             }
 
+            // Darb's qibla: the bearing for the prayer place, and its live compass.
+            item { Header(w.s(R.string.qibla)) }
+            item {
+                Group {
+                    val qibla = remember(cfg.lat, cfg.lng) { dev.darb.widgets.core.Qibla.bearing(cfg.lat, cfg.lng) }
+                    val km = remember(cfg.lat, cfg.lng) { dev.darb.widgets.core.Qibla.roundedKm(dev.darb.widgets.core.Qibla.distanceKm(cfg.lat, cfg.lng)) }
+                    Item(w.s(R.string.qibla_compass), w.s(R.string.qibla_from_north, kotlin.math.round(qibla).toInt().toString(), km.toString())) {
+                        ctx.startActivity(Intent(ctx, QiblaActivity::class.java))
+                    }
+                }
+            }
+
             item { Header(w.s(R.string.section_language)) }
             item {
                 Group {

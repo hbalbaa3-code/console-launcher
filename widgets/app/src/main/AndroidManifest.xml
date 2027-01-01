@@ -50,6 +50,14 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.Widgets.Sheet" />
 
+        <!-- Darb's qibla compass, opened from the prayer widget's qibla and from the app. -->
+        <activity
+            android:name=".ui.QiblaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.darb.widgets.qibla"
+            android:launchMode="singleTask" />
+
         <receiver
             android:name=".widget.PrayerWidget"
             android:exported="false"

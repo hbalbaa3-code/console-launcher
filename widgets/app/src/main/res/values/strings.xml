@@ -222,6 +222,23 @@
     <string name="athan_log">Athan log</string>
     <string name="more_n">+{0} more</string>
     <string name="sunrise_name">Sunrise</string>
+    <string name="qibla">Qibla</string>
+    <string name="preview_qibla">Qibla 136°</string>
+    <string name="qibla_compass">Qibla compass</string>
+    <string name="qibla_short">Qibla {0}°</string>
+    <string name="qibla_desc">Qibla, {0}° from north</string>
+    <string name="qibla_from_north">{0}° from north · {1} km to Makkah</string>
+    <string name="qibla_no_compass">This phone has no compass. Face {0}° from north.</string>
+    <string name="qibla_waiting">Waiting for the compass</string>
+    <string name="qibla_facing">Facing the qibla</string>
+    <string name="qibla_turn_left">Turn left {0}°</string>
+    <string name="qibla_turn_right">Turn right {0}°</string>
+    <string name="qibla_turn_left_desc">Turn left {0} degrees</string>
+    <string name="qibla_turn_right_desc">Turn right {0} degrees</string>
+    <string name="qibla_unsure">The compass is unsure. Move the phone in a figure of eight, away from metal and magnets.</string>
+    <string name="qibla_hold_flat">Hold the phone flat, away from metal and magnets.</string>
+    <string name="qibla_north">N</string>
+    <string name="qibla_cairo">Worked out for Cairo · set your location in the app</string>
     <string name="p_sunrise">Sunrise {0}</string>
     <string name="p_last_third">Last third of the night {0}</string>
     <string name="preview_rain" formatted="false">60%</string>

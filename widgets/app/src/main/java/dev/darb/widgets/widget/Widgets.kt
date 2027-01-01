@@ -32,6 +32,7 @@ import dev.darb.widgets.ui.MainActivity
 import java.time.LocalDateTime
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** The prayer widget: next prayer, time left, and the day's five times when there is room. */
 class PrayerWidget : AppWidgetProvider() {
@@ -194,6 +195,54 @@ object Widgets {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    /** The qibla on the prayer widget opens Darb's qibla compass. */
+    private fun openQibla(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 3,
+        Intent(ctx, dev.darb.widgets.ui.QiblaActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private var dialCache: Pair<Int, android.graphics.Bitmap>? = null
+
+    /**
+     * The widget's small qibla dial: a ring with north marked at the top and the arrow at the
+     * qibla's bearing, drawn white and tinted by the widget's accent. One bitmap, shared by
+     * every size of the widget.
+     */
+    fun qiblaDial(c: Context, bearing: Int): android.graphics.Bitmap {
+        dialCache?.let { (b, bmp) -> if (b == bearing) return bmp }
+        val px = (20 * c.resources.displayMetrics.density).roundToInt().coerceAtLeast(24)
+        val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        val r = px / 2f
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = px * 0.07f
+        paint.alpha = 150
+        cv.drawCircle(r, r, r - paint.strokeWidth, paint)
+        // North: a short tick at the top of the ring.
+        paint.alpha = 255
+        paint.strokeWidth = px * 0.09f
+        cv.drawLine(r, px * 0.04f, r, px * 0.2f, paint)
+        // The arrow to the qibla.
+        cv.save()
+        cv.rotate(bearing.toFloat(), r, r)
+        paint.style = android.graphics.Paint.Style.FILL
+        val tip = android.graphics.Path().apply {
+            moveTo(r, px * 0.16f)
+            lineTo(r - px * 0.15f, r + px * 0.05f)
+            lineTo(r, r - px * 0.04f)
+            lineTo(r + px * 0.15f, r + px * 0.05f)
+            close()
+        }
+        cv.drawPath(tip, paint)
+        cv.drawCircle(r, r, px * 0.07f, paint)
+        cv.restore()
+        dialCache = bearing to bmp
+        return bmp
+    }
 
     /** The weather widget opens up into the full weather sheet. */
     private fun openWeather(ctx: Context): PendingIntent = PendingIntent.getActivity(
@@ -360,6 +409,15 @@ object Widgets {
             rv.setTextViewText(R.id.p_hijri, hijri)
             rv.setViewVisibility(R.id.p_hijri, if (hijri.isEmpty()) View.GONE else View.VISIBLE)
             rv.setTextViewText(R.id.p_place, placeName(w, cfg))
+            // Darb's qibla: the bearing from north for the prayer place; a tap opens its compass.
+            val qibla = dev.darb.widgets.core.Qibla.bearing(cfg.lat, cfg.lng).roundToInt()
+            rv.setImageViewBitmap(R.id.p_qibla_i, qiblaDial(c, qibla))
+            if (Build.VERSION.SDK_INT >= 31) rv.setColorStateList(R.id.p_qibla_i, "setImageTintList", R.color.w_accent)
+            else rv.setInt(R.id.p_qibla_i, "setColorFilter", c.getColor(R.color.w_accent))
+            rv.size(c, R.id.p_qibla_t, 12f * kRow.coerceAtMost(1.2f))
+            rv.setTextViewText(R.id.p_qibla_t, w.s(R.string.qibla_short, qibla.toString()))
+            rv.setContentDescription(R.id.p_qibla, w.s(R.string.qibla_desc, qibla.toString()))
+            rv.setOnClickPendingIntent(R.id.p_qibla, openQibla(c))
             rv.setViewVisibility(R.id.p_extra, if (extra) View.VISIBLE else View.GONE)
             if (shape == Shape.MEDIUM) rv.setViewVisibility(R.id.p_gap, if (extra) View.GONE else View.VISIBLE)
             if (extra) {
