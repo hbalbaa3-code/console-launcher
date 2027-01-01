@@ -545,7 +545,7 @@ class WeatherStore(context: Context) {
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
-            conn.setRequestProperty("User-Agent", "DarbWidgets")
+            conn.setRequestProperty("User-Agent", "QasdWidgets")
             conn.setRequestProperty("Accept", "application/json")
             val code = conn.responseCode
             if (code !in 200..299) throw HttpError(code)

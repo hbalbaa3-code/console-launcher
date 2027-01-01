@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- العربية، مكتوبة بالعربية وليست ترجمة للإنجليزية. -->
 <resources>
-    <string name="app_name">أدوات درب</string>
+    <string name="app_name">أدوات قصد</string>
     <string name="prayer_widget_name">مواقيت الصلاة</string>
     <string name="prayer_widget_desc">الصلاة القادمة والوقت المتبقي ومواقيت اليوم</string>
     <string name="weather_widget_name">الطقس</string>
@@ -102,7 +102,7 @@
     <string name="section_widgets">الأدوات</string>
     <string name="add_prayer_widget">إضافة أداة الصلاة</string>
     <string name="add_weather_widget">إضافة أداة الطقس</string>
-    <string name="add_widget_hint">ويمكنك أيضًا أن تلمس مطوّلًا مكانًا فارغًا في الشاشة الرئيسية، ثم تضغط «الأدوات» وتبحث عن «أدوات درب». ويمكن تغيير حجم الأداتين.</string>
+    <string name="add_widget_hint">ويمكنك أيضًا أن تلمس مطوّلًا مكانًا فارغًا في الشاشة الرئيسية، ثم تضغط «الأدوات» وتبحث عن «أدوات قصد». ويمكن تغيير حجم الأداتين.</string>
     <string name="pin_unsupported">لا تسمح هذه الشاشة الرئيسية بإضافة الأدوات من هنا، فأضفها من الشاشة الرئيسية نفسها.</string>
     <string name="section_location">الموقع</string>
     <string name="follow_location">تتبّع موقعي</string>

@@ -1,4 +1,4 @@
-name: Darb Widgets
+name: Qasd Widgets
 
 # The standalone prayer and weather widgets app (widgets/), apart from Darb itself: pushes to
 # the `widgets` branch build it, test it, publish a `widgets-N` release (never marked latest,
@@ -118,12 +118,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           N: ${{ needs.build.outputs.number }}
         run: |
-          cp "$(find out -name app-release.apk)" darb-widgets.apk
-          cp "$(find out -name mapping.txt)" darb-widgets-mapping.txt
+          cp "$(find out -name app-release.apk)" qasd-widgets.apk
+          cp "$(find out -name mapping.txt)" qasd-widgets-mapping.txt
           MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.commit.message' | head -1)
-          gh release create "widgets-$N" darb-widgets.apk darb-widgets-mapping.txt \
+          gh release create "widgets-$N" qasd-widgets.apk qasd-widgets-mapping.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Darb Widgets 1.0.$N" --notes "$MSG" --latest=false
+            --title "Qasd Widgets 1.0.$N" --notes "$MSG" --latest=false
       - name: Prune old widget releases
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English, written in English. The Arabic in values-ar is written in Arabic, not translated. -->
 <resources>
-    <string name="app_name">Darb Widgets</string>
+    <string name="app_name">Qasd Widgets</string>
     <string name="prayer_widget_name">Prayer times</string>
     <string name="prayer_widget_desc">Next prayer, time left and today\'s times</string>
     <string name="weather_widget_name">Weather</string>
@@ -102,7 +102,7 @@
     <string name="section_widgets">Widgets</string>
     <string name="add_prayer_widget">Add the prayer widget</string>
     <string name="add_weather_widget">Add the weather widget</string>
-    <string name="add_widget_hint">You can also touch and hold an empty spot on the home screen, tap Widgets, and look for Darb Widgets. Both widgets can be resized.</string>
+    <string name="add_widget_hint">You can also touch and hold an empty spot on the home screen, tap Widgets, and look for Qasd Widgets. Both widgets can be resized.</string>
     <string name="pin_unsupported">This home screen can\'t add widgets from here. Add them from the home screen instead.</string>
     <string name="section_location">Location</string>
     <string name="follow_location">Follow my location</string>
