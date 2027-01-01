@@ -3,6 +3,27 @@
 What changed in each build, newest first. The manual for the current build is the
 [README](README.md).
 
+## build-NEXT (1 Jan 2027)
+
+Darb is now **Qasd** (قصد). Only the name changes: the look, the icon, the settings and your
+layout stay as they are, and this build installs over Darb like any other update.
+
+- **The name under the icon** is Qasd in English and قصد in Arabic. Android's home-app picker
+  shows the same.
+- **Every place the app named itself** now says Qasd / قصد: the welcome screen, the boot
+  readout, the HUD header, settings (`QASD SETTINGS`, `QASD · LOOK`…, and in Arabic
+  «إعدادات قصد»، «قصد · المظهر»…), the home-app banners and flashes, the version line, the bug
+  report and crash note, the autostart hint and the import error. In Arabic sentences the name
+  is written «قصد», so it reads as a name and not the plain word. Typing `qasd` or `قصد` in the
+  drawer opens settings; `darb` and `console` still work.
+- **Layout exports** are now saved as `qasd-layout-DATE.json`. Files exported from Darb or
+  Console still import.
+- **Releases** now carry `qasd.apk` (was `darb.apk`) and are titled "Qasd 0.1.N".
+- **Store title** for later: "Qasd Launcher" / «قَصْد — شاشتك الرئيسية», in
+  [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+- **Not changed:** the icon (a new one waits on a mock-up), the package id, signing key and code
+  names.
+
 ## build-208 (22 Dec 2026)
 
 - **No empty band on home.** Home used to grow its clock and dock only once the weather card
