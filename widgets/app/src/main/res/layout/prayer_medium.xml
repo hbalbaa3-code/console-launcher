@@ -37,9 +37,20 @@
 </LinearLayout>
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"  
     android:layout_marginStart="8dp">
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_gravity="end">
+<LinearLayout android:id="@+id/p_qibla" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical">
+<ImageView android:id="@+id/p_qibla_i" android:layout_width="18dp" android:layout_height="18dp"
+    android:importantForAccessibility="no" />
+<TextView android:id="@+id/p_qibla_t" style="@style/WText.Label"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:text="@string/preview_qibla"
+    android:layout_marginStart="5dp" />
+</LinearLayout>
 <ImageView android:id="@+id/p_icon" android:layout_width="18dp" android:layout_height="18dp"
     android:src="@drawable/ic_crescent" android:importantForAccessibility="no"
-    android:layout_gravity="end" />
+    android:layout_marginStart="10dp" />
+</LinearLayout>
 <TextView android:id="@+id/p_hijri" style="@style/WText.Label"
     android:layout_width="wrap_content" android:layout_height="wrap_content"
     android:text="@string/preview_hijri"
@@ -51,16 +62,6 @@
     android:layout_marginTop="2dp"
     android:layout_gravity="end"
     android:maxWidth="150dp" />
-<LinearLayout android:id="@+id/p_qibla" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:orientation="horizontal" android:gravity="center_vertical" android:layout_gravity="end"
-    android:layout_marginTop="6dp" android:paddingTop="2dp" android:paddingBottom="2dp">
-<ImageView android:id="@+id/p_qibla_i" android:layout_width="20dp" android:layout_height="20dp"
-    android:importantForAccessibility="no" />
-<TextView android:id="@+id/p_qibla_t" style="@style/WText.Label"
-    android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:text="@string/preview_qibla"
-    android:layout_marginStart="5dp" />
-</LinearLayout>
 </LinearLayout>
 </LinearLayout>
 <TextView android:id="@+id/p_extra" style="@style/WText.Small"
